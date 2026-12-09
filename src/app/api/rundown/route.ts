@@ -1,0 +1,270 @@
+import { NextResponse } from "next/server";
+import type { ResultSetHeader, RowDataPacket } from "mysql2/promise";
+import { db } from "@/lib/db";
+import { requireApiUser } from "@/lib/apiAuth";
+import type { RundownSesi } from "@/types/management";
+
+export const runtime = "nodejs";
+
+interface RundownRow extends RowDataPacket {
+  id: string | number | bigint;
+  kegiatan_id: string | number | bigint;
+  judul: string;
+  tanggal: string;
+  waktu_mulai: string;
+  waktu_selesai: string;
+  urutan: number;
+  pembicara_id: string | number | bigint | null;
+  moderator: string;
+  created_at: Date | string;
+  updated_at?: Date | string;
+}
+
+interface ActivityAccessRow extends RowDataPacket {
+  dibuat_oleh: string | number | bigint | null;
+  status: "pending" | "approved" | "rejected";
+  is_draft: number | boolean;
+}
+
+interface ExistingRow extends RowDataPacket {
+  id: string | number | bigint;
+}
+
+type SessionFields = Omit<RundownSesi, "id" | "created_at" | "updated_at">;
+
+function mapRundown(row: RundownRow): RundownSesi {
+  return {
+    id: String(row.id),
+    kegiatan_id: String(row.kegiatan_id),
+    judul: row.judul,
+    tanggal: row.tanggal,
+    waktu_mulai: row.waktu_mulai.slice(0, 5),
+    waktu_selesai: row.waktu_selesai.slice(0, 5),
+    urutan: row.urutan,
+    pembicara_id: row.pembicara_id === null ? null : String(row.pembicara_id),
+    moderator: row.moderator ?? "",
+    created_at: row.created_at instanceof Date ? row.created_at.toISOString() : row.created_at,
+    updated_at: row.updated_at instanceof Date ? row.updated_at.toISOString() : row.updated_at,
+  };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isValidId(id: string): boolean {
+  return /^\d{1,20}$/.test(id);
+}
+
+function isDuplicateKeyError(error: unknown): boolean {
+  return typeof error === "object" && error !== null && "code" in error && error.code === "ER_DUP_ENTRY";
+}
+
+function isValidDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
+async function canAccessActivity(kegiatanId: string, user: { id: string; role: string }) {
+  const [rows] = await db.execute<ActivityAccessRow[]>(
+    "SELECT dibuat_oleh, status, is_draft FROM kegiatan WHERE id = ? LIMIT 1",
+    [kegiatanId],
+  );
+  const activity = rows[0];
+  if (!activity) return false;
+  if (user.role === "admin") return true;
+  if (user.role === "panitia") return String(activity.dibuat_oleh) === user.id;
+  return user.role === "mahasiswa" && activity.status === "approved" && !Boolean(activity.is_draft);
+}
+
+async function getById(id: string): Promise<RundownSesi | null> {
+  const [rows] = await db.execute<RundownRow[]>(
+    `SELECT id, kegiatan_id, judul, DATE_FORMAT(tanggal, '%Y-%m-%d') AS tanggal,
+            TIME_FORMAT(waktu_mulai, '%H:%i') AS waktu_mulai,
+            TIME_FORMAT(waktu_selesai, '%H:%i') AS waktu_selesai,
+            urutan, pembicara_id, moderator, created_at, updated_at
+     FROM rundown_sesi WHERE id = ? LIMIT 1`,
+    [id],
+  );
+  return rows[0] ? mapRundown(rows[0]) : null;
+}
+
+function parseSession(
+  body: Record<string, unknown>,
+  current?: RundownSesi,
+): { fields?: SessionFields; error?: string } {
+  const allowedFields = new Set([
+    "kegiatan_id", "judul", "tanggal", "waktu_mulai", "waktu_selesai",
+    "urutan", "pembicara_id", "moderator",
+  ]);
+  if (Object.keys(body).some((field) => !allowedFields.has(field))) {
+    return { error: "Ada kolom sesi yang tidak dapat diubah." };
+  }
+
+  const kegiatanId = body.kegiatan_id ?? current?.kegiatan_id;
+  const judul = body.judul ?? current?.judul;
+  const tanggal = body.tanggal ?? current?.tanggal;
+  const waktuMulai = body.waktu_mulai ?? current?.waktu_mulai;
+  const waktuSelesai = body.waktu_selesai ?? current?.waktu_selesai;
+  const urutan = body.urutan ?? current?.urutan;
+  const pembicaraId = body.pembicara_id ?? current?.pembicara_id ?? null;
+  const moderator = body.moderator ?? current?.moderator ?? "";
+
+  if (
+    typeof kegiatanId !== "string" ||
+    !isValidId(kegiatanId) ||
+    typeof judul !== "string" ||
+    !judul.trim() ||
+    judul.trim().length > 255 ||
+    typeof tanggal !== "string" ||
+    !isValidDate(tanggal) ||
+    typeof waktuMulai !== "string" ||
+    !/^([01]\d|2[0-3]):[0-5]\d$/.test(waktuMulai) ||
+    typeof waktuSelesai !== "string" ||
+    !/^([01]\d|2[0-3]):[0-5]\d$/.test(waktuSelesai) ||
+    waktuSelesai <= waktuMulai ||
+    typeof urutan !== "number" ||
+    !Number.isInteger(urutan) ||
+    urutan < 1 ||
+    urutan > 4_294_967_295 ||
+    (pembicaraId !== null && pembicaraId !== "" &&
+      (typeof pembicaraId !== "string" || !isValidId(pembicaraId))) ||
+    typeof moderator !== "string" ||
+    moderator.length > 150
+  ) {
+    return { error: "Periksa judul, tanggal, waktu, urutan, narasumber, dan moderator sesi." };
+  }
+
+  return {
+    fields: {
+      kegiatan_id: kegiatanId,
+      judul: judul.trim(),
+      tanggal,
+      waktu_mulai: waktuMulai,
+      waktu_selesai: waktuSelesai,
+      urutan,
+      pembicara_id: typeof pembicaraId === "string" && pembicaraId !== "" ? pembicaraId : null,
+      moderator: moderator.trim(),
+    },
+  };
+}
+
+async function validateReferencesAndSchedule(
+  fields: SessionFields,
+  excludeId: string | null,
+): Promise<string | null> {
+  if (fields.pembicara_id) {
+    const [speakerRows] = await db.execute<ExistingRow[]>(
+      "SELECT id FROM pembicara WHERE id = ? LIMIT 1",
+      [fields.pembicara_id],
+    );
+    if (speakerRows.length === 0) return "Narasumber tidak ditemukan.";
+  }
+
+  const [orderRows] = await db.execute<ExistingRow[]>(
+    `SELECT id FROM rundown_sesi
+     WHERE kegiatan_id = ? AND tanggal = ? AND urutan = ?
+       AND (? IS NULL OR id <> ?) LIMIT 1`,
+    [fields.kegiatan_id, fields.tanggal, fields.urutan, excludeId, excludeId],
+  );
+  if (orderRows.length > 0) return "Urutan sesi pada tanggal tersebut sudah digunakan.";
+
+  const [overlapRows] = await db.execute<ExistingRow[]>(
+    `SELECT id FROM rundown_sesi
+     WHERE kegiatan_id = ? AND tanggal = ?
+       AND waktu_mulai < ? AND waktu_selesai > ?
+       AND (? IS NULL OR id <> ?) LIMIT 1`,
+    [
+      fields.kegiatan_id,
+      fields.tanggal,
+      `${fields.waktu_selesai}:00`,
+      `${fields.waktu_mulai}:00`,
+      excludeId,
+      excludeId,
+    ],
+  );
+  return overlapRows.length > 0 ? "Jadwal sesi bertabrakan dengan sesi lain." : null;
+}
+
+export async function GET(request: Request) {
+  try {
+    const auth = await requireApiUser();
+    if (auth.response) return auth.response;
+
+    const kegiatanId = new URL(request.url).searchParams.get("kegiatan_id");
+    if (!kegiatanId || !isValidId(kegiatanId)) {
+      return NextResponse.json({ error: "ID kegiatan tidak valid." }, { status: 400 });
+    }
+    if (!(await canAccessActivity(kegiatanId, auth.user))) {
+      return NextResponse.json({ error: "Kegiatan tidak ditemukan." }, { status: 404 });
+    }
+
+    const [rows] = await db.execute<RundownRow[]>(
+      `SELECT id, kegiatan_id, judul, DATE_FORMAT(tanggal, '%Y-%m-%d') AS tanggal,
+              TIME_FORMAT(waktu_mulai, '%H:%i') AS waktu_mulai,
+              TIME_FORMAT(waktu_selesai, '%H:%i') AS waktu_selesai,
+              urutan, pembicara_id, moderator, created_at, updated_at
+       FROM rundown_sesi WHERE kegiatan_id = ?
+       ORDER BY tanggal ASC, urutan ASC, waktu_mulai ASC`,
+      [kegiatanId],
+    );
+    return NextResponse.json({ data: rows.map(mapRundown) });
+  } catch (error) {
+    console.error("MySQL rundown list error:", error);
+    return NextResponse.json({ error: "Rundown tidak dapat dimuat." }, { status: 500 });
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const auth = await requireApiUser(["admin", "panitia"]);
+    if (auth.response) return auth.response;
+
+    const body: unknown = await request.json().catch(() => null);
+    if (!isRecord(body)) {
+      return NextResponse.json({ error: "Data sesi tidak valid." }, { status: 400 });
+    }
+    const parsed = parseSession(body);
+    if (!parsed.fields) {
+      return NextResponse.json({ error: parsed.error }, { status: 400 });
+    }
+    if (!(await canAccessActivity(parsed.fields.kegiatan_id, auth.user))) {
+      return NextResponse.json({ error: "Kegiatan tidak ditemukan." }, { status: 404 });
+    }
+    const scheduleError = await validateReferencesAndSchedule(parsed.fields, null);
+    if (scheduleError) {
+      return NextResponse.json({ error: scheduleError }, { status: 409 });
+    }
+
+    const [insert] = await db.execute<ResultSetHeader>(
+      `INSERT INTO rundown_sesi
+        (kegiatan_id, judul, tanggal, waktu_mulai, waktu_selesai, urutan, pembicara_id, moderator)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        parsed.fields.kegiatan_id,
+        parsed.fields.judul,
+        parsed.fields.tanggal,
+        `${parsed.fields.waktu_mulai}:00`,
+        `${parsed.fields.waktu_selesai}:00`,
+        parsed.fields.urutan,
+        parsed.fields.pembicara_id,
+        parsed.fields.moderator,
+      ],
+    );
+    const session = await getById(String(insert.insertId));
+    if (!session) {
+      return NextResponse.json({ error: "Sesi tersimpan tetapi tidak dapat dimuat kembali." }, { status: 500 });
+    }
+    return NextResponse.json({ data: session }, { status: 201 });
+  } catch (error) {
+    console.error("MySQL rundown create error:", error);
+    if (isDuplicateKeyError(error)) {
+      return NextResponse.json(
+        { error: "Urutan sesi pada tanggal tersebut sudah digunakan." },
+        { status: 409 },
+      );
+    }
+    return NextResponse.json({ error: "Sesi gagal disimpan ke MySQL." }, { status: 500 });
+  }
+}
