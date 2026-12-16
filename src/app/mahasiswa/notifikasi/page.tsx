@@ -18,6 +18,7 @@ import {
   Check
 } from 'lucide-react';
 import MahasiswaSidebar from '@/components/MahasiswaSidebar';
+import LanguageSwitcher from '@/components/LanguageSwitcher';
 
 export default function NotifikasiSaya() {
   const { user } = useAuth('mahasiswa');
@@ -91,7 +92,8 @@ export default function NotifikasiSaya() {
             <Search className="absolute right-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
           </div>
 
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-3 sm:gap-6">
+            <LanguageSwitcher />
             <Link href="/mahasiswa/notifikasi" className="relative rounded-full p-2.5 text-gray-400 hover:bg-gray-50 transition-all">
               <Bell className="w-5 h-5 text-gray-400" />
               {unreadCount > 0 && (

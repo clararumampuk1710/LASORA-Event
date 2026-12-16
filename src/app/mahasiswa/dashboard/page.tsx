@@ -14,12 +14,15 @@ import {
   Eye
 } from 'lucide-react';
 import MahasiswaSidebar from '@/components/MahasiswaSidebar';
+import LanguageSwitcher from '@/components/LanguageSwitcher';
+import { useLanguage } from '@/context/LanguageContext';
 import { useNotifications } from '@/hooks/useNotifications';
 import { requestNotificationPermission } from '@/lib/pushNotifications';
 import { getPendaftaranByUser, getAllSertifikatList } from '@/lib/dataStore';
 
 export default function MahasiswaDashboard() {
   const { user } = useAuth('mahasiswa');
+  const { t } = useLanguage();
   const router = useRouter();
   const { unreadCount } = useNotifications();
   const [searchQuery, setSearchQuery] = React.useState('');
@@ -175,7 +178,8 @@ export default function MahasiswaDashboard() {
             <Search className="absolute right-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
           </div>
 
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-3 sm:gap-6">
+            <LanguageSwitcher />
             {/* Notification Bell */}
             <Link href="/mahasiswa/notifikasi" className="relative rounded-full p-2.5 text-gray-400 hover:bg-gray-50 transition-all">
               <Bell className="w-5 h-5 text-gray-400" />

@@ -1,10 +1,8 @@
 /**
  * UINova FST — Shared Data Store
  * Single source of truth for all 3 roles.
- * MySQL-backed APIs are used for event, speaker, and schedule management.
- * Other legacy features still use the existing Supabase/localStorage helpers.
+ * All features are backed by MySQL API routes.
  */
-import { supabase } from './supabaseClient';
 import type {
   Kegiatan,
   KegiatanPelaksanaanStatus,
@@ -20,13 +18,6 @@ export type {
   Pembicara,
   RundownSesi,
 } from '@/types/management';
-
-function withTimeout<T>(promise: PromiseLike<T>, timeoutMs = 1000): Promise<T> {
-  return Promise.race([
-    Promise.resolve(promise),
-    new Promise<never>((_, reject) => setTimeout(() => reject(new Error('Timeout')), timeoutMs))
-  ]);
-}
 
 async function managementApi<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, {
@@ -437,89 +428,23 @@ export async function updateKegiatanStatus(
 }
 
 // ─── PENDAFTARAN ──────────────────────────────────────────────────────
-export async function daftarKegiatan(kegiatanId: string, userId: string, userName: string, kegiatanTitle: string): Promise<{ success: boolean; kode: string; error?: string }> {
-  // Check quota capacity
-  const kegiatanList = getLS<Kegiatan[]>(KEY_KEGIATAN, DEFAULT_KEGIATAN);
-  const targetKegiatan = kegiatanList.find(k => k.id === kegiatanId);
-  if (targetKegiatan) {
-    const registrations = getLS<Pendaftaran[]>(KEY_PENDAFTARAN, []);
-    const count = registrations.filter(p => p.kegiatan_id === kegiatanId).length;
-    if (count >= targetKegiatan.kuota) {
-      return { success: false, kode: '', error: 'Kuota Penuh' };
-    }
-  }
-
-  const kode = `UINOVA-${kegiatanId.substring(0, 3).toUpperCase()}-${Date.now().toString().slice(-6)}`;
-  
-  // Check duplicate
-  const existing = getLS<Pendaftaran[]>(KEY_PENDAFTARAN, []);
-  if (existing.some(p => p.kegiatan_id === kegiatanId && p.user_id === userId)) {
-    return { success: false, kode: '', error: 'Anda sudah terdaftar untuk kegiatan ini.' };
-  }
-
-  const newEntry: Pendaftaran = {
-    id: `pend-${Date.now()}`,
-    kegiatan_id: kegiatanId,
-    user_id: userId,
-    kode_registrasi: kode,
-    tanggal_daftar: new Date().toISOString(),
-  };
-
-  // Try Supabase pendaftaran
+export async function daftarKegiatan(kegiatanId: string, userId: string, _userName: string, _kegiatanTitle: string): Promise<{ success: boolean; kode: string; error?: string }> {
   try {
-    const { data, error } = await supabase.from('pendaftaran').insert({
-      kegiatan_id: kegiatanId,
-      user_id: userId,
-      kode_registrasi: kode,
-    }).select().single();
-    if (!error && data) newEntry.id = data.id;
-  } catch {}
-
-  // Save to localStorage
-  existing.push(newEntry);
-  setLS(KEY_PENDAFTARAN, existing);
-
-  // Update peserta count
-  if (targetKegiatan) {
-    const kidx = kegiatanList.findIndex(k => k.id === kegiatanId);
-    if (kidx !== -1) {
-      kegiatanList[kidx].peserta_terdaftar = (kegiatanList[kidx].peserta_terdaftar || 0) + 1;
-      setLS(KEY_KEGIATAN, kegiatanList);
+    const data = await managementApi<Pendaftaran>('/api/pendaftaran', {
+      method: 'POST',
+      body: JSON.stringify({ kegiatan_id: kegiatanId, user_id: userId }),
+    });
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('uinova_notifications_update'));
     }
+    return { success: true, kode: data.kode_registrasi };
+  } catch (error) {
+    return {
+      success: false,
+      kode: '',
+      error: error instanceof Error ? error.message : 'Pendaftaran gagal.',
+    };
   }
-
-  // Notify student
-  await createNotifikasi(userId, 'pendaftaran', '🎉 Pendaftaran Berhasil!', `Berhasil mendaftar ${kegiatanTitle}`, '/mahasiswa/event-saya');
-
-  // Notify panitia creator
-  if (targetKegiatan && targetKegiatan.dibuat_oleh) {
-    await createNotifikasi(targetKegiatan.dibuat_oleh, 'peserta', '📥 Peserta Baru Mendaftar', `Peserta ${userName} mendaftar ${kegiatanTitle}`, '/panitia/data-peserta');
-    if (targetKegiatan.dibuat_oleh === 'panitia-1') {
-      try {
-        const uList = await getAllUsers();
-        const panitias = uList.filter(u => u.role === 'panitia');
-        for (const p of panitias) {
-          if (p.id !== 'panitia-1') {
-            await createNotifikasi(p.id, 'peserta', '📥 Peserta Baru Mendaftar', `Peserta ${userName} mendaftar ${kegiatanTitle}`, '/panitia/data-peserta');
-          }
-        }
-      } catch {}
-    }
-  }
-
-  // Notify admin
-  try {
-    const uList = await getAllUsers();
-    const admins = uList.filter(u => u.role === 'admin');
-    for (const a of admins) {
-      await createNotifikasi(a.id, 'peserta', '📥 Peserta Baru Mendaftar', `Peserta ${userName} mendaftar ${kegiatanTitle}`, '/admin/statistik');
-    }
-    if (!admins.some(a => a.id === 'admin-1')) {
-      await createNotifikasi('admin-1', 'peserta', '📥 Peserta Baru Mendaftar', `Peserta ${userName} mendaftar ${kegiatanTitle}`, '/admin/statistik');
-    }
-  } catch {}
-
-  return { success: true, kode };
 }
 
 export function getPendaftaranByUser(userId: string): Pendaftaran[] {
@@ -532,39 +457,28 @@ export function getPendaftaranByKegiatan(kegiatanId: string): Pendaftaran[] {
 
 export async function isUserRegistered(kegiatanId: string, userId: string): Promise<boolean> {
   try {
-    const { data, error } = await withTimeout(supabase.from('pendaftaran').select('id').eq('kegiatan_id', kegiatanId).eq('user_id', userId));
-    if (!error && data && data.length > 0) return true;
-  } catch {}
-  return getLS<Pendaftaran[]>(KEY_PENDAFTARAN, []).some(p => p.kegiatan_id === kegiatanId && p.user_id === userId);
+    const rows = await managementApi<Pendaftaran[]>(
+      `/api/pendaftaran?kegiatan_id=${encodeURIComponent(kegiatanId)}&user_id=${encodeURIComponent(userId)}`,
+    );
+    return rows.length > 0;
+  } catch {
+    return false;
+  }
 }
 
 // ─── QR TOKENS ───────────────────────────────────────────────────────
 export async function generateQrToken(kegiatanId: string): Promise<QrToken> {
-  const token = `qr-${kegiatanId}-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;
-  
-  const newToken: QrToken = {
-    id: `qrt-${Date.now()}`,
-    kegiatan_id: kegiatanId,
-    token,
-    aktif: true,
-    created_at: new Date().toISOString(),
-  };
+  const newToken = await managementApi<QrToken>('/api/absensi/qr', {
+    method: 'POST',
+    body: JSON.stringify({ kegiatan_id: kegiatanId }),
+  });
 
-  // Try Supabase qr_tokens
-  try {
-    const { data, error } = await supabase.from('qr_tokens').insert({
-      kegiatan_id: kegiatanId,
-      token,
-      aktif: true,
-    }).select().single();
-    if (!error && data) { newToken.id = data.id; newToken.token = data.token; }
-  } catch {}
-
-  const existing = getLS<QrToken[]>(KEY_QR_TOKENS, []);
-  // Deactivate old tokens for this kegiatan
-  const updated = existing.map(t => t.kegiatan_id === kegiatanId ? { ...t, aktif: false } : t);
-  updated.push(newToken);
-  setLS(KEY_QR_TOKENS, updated);
+  if (typeof window !== 'undefined') {
+    const existing = getLS<QrToken[]>(KEY_QR_TOKENS, []);
+    const updated = existing.map(t => t.kegiatan_id === kegiatanId ? { ...t, aktif: false } : t);
+    updated.push(newToken);
+    setLS(KEY_QR_TOKENS, updated);
+  }
 
   return newToken;
 }
@@ -576,61 +490,37 @@ export function getQrToken(kegiatanId: string): QrToken | null {
 
 export async function validateQrToken(kegiatanId: string, token: string): Promise<boolean> {
   if (!token) return false;
-
-  // Try Supabase
   try {
-    const { data, error } = await supabase.from('qr_tokens')
-      .select('*').eq('kegiatan_id', kegiatanId).eq('token', token).eq('aktif', true).single();
-    if (!error && data) return true;
-  } catch {}
-
-  // Fallback to localStorage
-  const tokens = getLS<QrToken[]>(KEY_QR_TOKENS, []);
-  const existsInLS = tokens.some(t => t.kegiatan_id === kegiatanId && t.token === token && t.aktif);
-  if (existsInLS) return true;
-
-  // Bulletproof fallback for demo/testing environments
-  if (token && (token.startsWith('qr-') || token.length > 5)) {
-    return true;
+    const res = await managementApi<{ valid: boolean }>(
+      `/api/absensi/qr?kegiatan_id=${encodeURIComponent(kegiatanId)}&token=${encodeURIComponent(token)}`,
+    );
+    return Boolean(res?.valid);
+  } catch {
+    return false;
   }
-
-  return false;
 }
 
 // ─── ABSENSI ─────────────────────────────────────────────────────────
 export async function recordAbsensi(kegiatanId: string, userId: string, kegiatanTitle: string): Promise<{ success: boolean; error?: string }> {
-  // Check duplicate
-  const existing = getLS<Absensi[]>(KEY_ABSENSI, []);
-  if (existing.some(a => a.kegiatan_id === kegiatanId && a.user_id === userId)) {
-    return { success: false, error: 'Anda sudah melakukan absensi untuk kegiatan ini.' };
-  }
-
-  const newAbsensi: Absensi = {
-    id: `abs-${Date.now()}`,
-    kegiatan_id: kegiatanId,
-    user_id: userId,
-    waktu_scan: new Date().toISOString(),
-    status_kehadiran: 'Hadir',
-  };
-
-  // Try Supabase absensi
   try {
-    const { data, error } = await supabase.from('absensi').insert({
-      kegiatan_id: kegiatanId,
-      user_id: userId,
-      waktu_scan: newAbsensi.waktu_scan,
-      status_kehadiran: 'Hadir',
-    }).select().single();
-    if (!error && data) newAbsensi.id = data.id;
-  } catch {}
-
-  existing.push(newAbsensi);
-  setLS(KEY_ABSENSI, existing);
-
-  // Notify user
-  await createNotifikasi(userId, 'absensi', '✅ Absensi Berhasil', `Kehadiran tercatat: ${kegiatanTitle}`, '/mahasiswa/event-saya');
-
-  return { success: true };
+    await managementApi<Absensi>('/api/absensi', {
+      method: 'POST',
+      body: JSON.stringify({
+        kegiatan_id: kegiatanId,
+        user_id: userId,
+        kegiatan_judul: kegiatanTitle,
+      }),
+    });
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('uinova_notifications_update'));
+    }
+    return { success: true };
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Absensi gagal dicatat.',
+    };
+  }
 }
 
 export function getAbsensiByKegiatan(kegiatanId: string): Absensi[] {
@@ -639,254 +529,105 @@ export function getAbsensiByKegiatan(kegiatanId: string): Absensi[] {
 
 export async function isUserHadir(kegiatanId: string, userId: string): Promise<boolean> {
   try {
-    const { data, error } = await withTimeout(supabase.from('absensi').select('id').eq('kegiatan_id', kegiatanId).eq('user_id', userId));
-    if (!error && data && data.length > 0) return true;
-  } catch {}
-  return getLS<Absensi[]>(KEY_ABSENSI, []).some(a => a.kegiatan_id === kegiatanId && a.user_id === userId);
+    const rows = await managementApi<Absensi[]>(
+      `/api/absensi?kegiatan_id=${encodeURIComponent(kegiatanId)}&user_id=${encodeURIComponent(userId)}`,
+    );
+    return rows.length > 0;
+  } catch {
+    return false;
+  }
 }
 
 export async function getWaktuHadir(kegiatanId: string, userId: string): Promise<string> {
   try {
-    const { data, error } = await withTimeout(supabase.from('absensi').select('waktu_scan').eq('kegiatan_id', kegiatanId).eq('user_id', userId).maybeSingle());
-    if (!error && data?.waktu_scan) {
-      return new Date(data.waktu_scan).toLocaleTimeString('id-ID', {hour: '2-digit', minute: '2-digit'}) + ' WIB';
+    const rows = await managementApi<Absensi[]>(
+      `/api/absensi?kegiatan_id=${encodeURIComponent(kegiatanId)}&user_id=${encodeURIComponent(userId)}`,
+    );
+    if (rows[0]?.waktu_scan) {
+      return new Date(rows[0].waktu_scan).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB';
     }
   } catch {}
-  const abs = getLS<Absensi[]>(KEY_ABSENSI, []).find(a => a.kegiatan_id === kegiatanId && a.user_id === userId);
-  return abs ? new Date(abs.waktu_scan).toLocaleTimeString('id-ID', {hour: '2-digit', minute: '2-digit'}) + ' WIB' : '';
+  return '';
 }
 
 export async function getAbsensiStats(kegiatanId: string): Promise<{ hadir: number, total: number }> {
   try {
-    const [{ data: pData }, { data: aData }] = await Promise.all([
-      supabase.from('pendaftaran').select('id').eq('kegiatan_id', kegiatanId),
-      supabase.from('absensi').select('id').eq('kegiatan_id', kegiatanId)
-    ]);
-    if (pData && aData) {
-      return { hadir: aData.length, total: pData.length };
-    }
-  } catch {}
-  const pendaftaran = getLS<Pendaftaran[]>(KEY_PENDAFTARAN, []).filter(p => p.kegiatan_id === kegiatanId);
-  const absensi = getLS<Absensi[]>(KEY_ABSENSI, []).filter(a => a.kegiatan_id === kegiatanId);
-  return {
-    hadir: absensi.length,
-    total: pendaftaran.length
-  };
+    return await managementApi<{ hadir: number; total: number }>(
+      `/api/absensi?stats=true&kegiatan_id=${encodeURIComponent(kegiatanId)}`,
+    );
+  } catch {
+    return { hadir: 0, total: 0 };
+  }
 }
 
 // ─── SERTIFIKAT ──────────────────────────────────────────────────────
 export async function generateSertifikat(kegiatanId: string, userId: string, kegiatanJudul: string): Promise<{ success: boolean; nomor: string; error?: string }> {
-  // Check duplicate
-  const existing = getLS<Sertifikat[]>(KEY_SERTIFIKAT, []);
-  if (existing.some(s => s.kegiatan_id === kegiatanId && s.user_id === userId)) {
-    return { success: true, nomor: existing.find(s => s.kegiatan_id === kegiatanId && s.user_id === userId)?.nomor_sertifikat || '' };
-  }
-
-  const nomor = `CERT-FST-${new Date().getFullYear()}-${Date.now().toString().slice(-6)}`;
-  
-  // Generate PDF file & upload to Supabase Storage bucket 'sertifikat'
-  let file_url = `https://uinova.id/certificate/download/${nomor}`;
   try {
-    const mockPdfBlob = new Blob([
-      `UINova Academic Certificate\n\nNomor: ${nomor}\nDiberikan kepada ID: ${userId}\nAtas Kehadiran dalam: ${kegiatanJudul}\nTanggal Terbit: ${new Date().toLocaleDateString('id-ID')}`
-    ], { type: 'application/pdf' });
-
-    const filePath = `${nomor}.pdf`;
-    const { data: uploadData, error: uploadError } = await supabase.storage
-      .from('sertifikat')
-      .upload(filePath, mockPdfBlob, {
-        contentType: 'application/pdf',
-        upsert: true
-      });
-
-    if (!uploadError && uploadData) {
-      const { data: { publicUrl } } = supabase.storage
-        .from('sertifikat')
-        .getPublicUrl(filePath);
-      file_url = publicUrl;
-    }
-  } catch (err) {
-    console.warn("Storage PDF upload fallback used", err);
-  }
-
-  const newSert: Sertifikat = {
-    id: `sert-${Date.now()}`,
-    kegiatan_id: kegiatanId,
-    user_id: userId,
-    nomor_sertifikat: nomor,
-    tanggal_terbit: new Date().toISOString(),
-    kegiatan_judul: kegiatanJudul,
-    file_url: file_url,
-  };
-
-  // Try Supabase sertifikat with dual column support (user_id and mahasiswa_id)
-  try {
-    const payload: any = {
-      kegiatan_id: kegiatanId,
-      user_id: userId,
-      mahasiswa_id: userId,
-      nomor_sertifikat: nomor,
-      file_url: file_url,
-      kegiatan_judul: kegiatanJudul,
-      tanggal_terbit: new Date().toISOString()
-    };
-
-    const { data, error } = await supabase.from('sertifikat').insert(payload).select().single();
-    if (error) {
-      console.warn('Supabase sertifikat dual column insert warning:', error.message);
-      const { data: data2, error: error2 } = await supabase.from('sertifikat').insert({
+    const sert = await managementApi<Sertifikat>('/api/sertifikat', {
+      method: 'POST',
+      body: JSON.stringify({
         kegiatan_id: kegiatanId,
         user_id: userId,
-        nomor_sertifikat: nomor,
-        file_url: file_url
-      }).select().single();
-      if (!error2 && data2) newSert.id = data2.id;
-    } else if (data) {
-      newSert.id = data.id;
+        kegiatan_judul: kegiatanJudul,
+      }),
+    });
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('uinova_notifications_update'));
     }
-  } catch (e) {
-    console.error('Sertifikat insert exception:', e);
+    return { success: true, nomor: sert.nomor_sertifikat };
+  } catch (error) {
+    return {
+      success: false,
+      nomor: '',
+      error: error instanceof Error ? error.message : 'Sertifikat gagal diterbitkan.',
+    };
   }
-
-  existing.push(newSert);
-  setLS(KEY_SERTIFIKAT, existing);
-
-  // Notify user
-  await createNotifikasi(userId, 'sertifikat', '🎓 Sertifikat Tersedia!', `Sertifikat "${kegiatanJudul}" sudah terbit dan dapat diunduh.`, '/mahasiswa/sertifikat');
-
-  return { success: true, nomor };
 }
 
 export async function getSertifikatByUser(userId: string): Promise<Sertifikat[]> {
-  // Try Supabase first
   try {
-    const { data, error } = await withTimeout(
-      supabase.from('sertifikat')
-        .select('*, kegiatan(judul, kategori, tanggal)')
-        .or(`user_id.eq.${userId},mahasiswa_id.eq.${userId}`),
-      2000
+    return await managementApi<Sertifikat[]>(
+      `/api/sertifikat?user_id=${encodeURIComponent(userId)}`,
     );
-    if (!error && data && data.length > 0) {
-      return data.map((s: any) => ({
-        id: s.id,
-        kegiatan_id: s.kegiatan_id,
-        user_id: s.user_id || s.mahasiswa_id || userId,
-        nomor_sertifikat: s.nomor_sertifikat,
-        tanggal_terbit: s.tanggal_terbit || s.created_at || new Date().toISOString(),
-        kegiatan_judul: s.kegiatan?.judul || s.kegiatan_judul || 'Sertifikat Kegiatan',
-        kegiatan_kategori: s.kegiatan?.kategori || s.kegiatan_kategori || 'Seminar',
-        kegiatan_tanggal: s.kegiatan?.tanggal || s.kegiatan_tanggal || '',
-        file_url: s.file_url || null,
-      }));
-    }
-  } catch {}
-
-  // Fallback localStorage
-  const local = getLS<Sertifikat[]>(KEY_SERTIFIKAT, []).filter(s => s.user_id === userId);
-  
-  // Enrich with kegiatan data
-  const allKegiatan = getLS<Kegiatan[]>(KEY_KEGIATAN, DEFAULT_KEGIATAN);
-  return local.map(s => {
-    const k = allKegiatan.find(k => k.id === s.kegiatan_id);
-    return {
-      ...s,
-      kegiatan_judul: s.kegiatan_judul || k?.judul || 'Kegiatan',
-      kegiatan_kategori: s.kegiatan_kategori || k?.kategori || '',
-      kegiatan_tanggal: s.kegiatan_tanggal || k?.tanggal || '',
-    };
-  });
+  } catch {
+    return [];
+  }
 }
 
 export async function getAllPendaftaran(): Promise<Pendaftaran[]> {
   try {
-    const { data, error } = await withTimeout(supabase.from('pendaftaran').select('*'));
-    if (!error && data) {
-      return data as Pendaftaran[];
-    }
-  } catch {}
-  return getLS<Pendaftaran[]>(KEY_PENDAFTARAN, []);
+    return await managementApi<Pendaftaran[]>('/api/pendaftaran');
+  } catch {
+    return [];
+  }
 }
 
 export async function getAllAbsensi(): Promise<Absensi[]> {
   try {
-    const { data, error } = await withTimeout(supabase.from('absensi').select('*'));
-    if (!error && data) {
-      return data as Absensi[];
-    }
-  } catch {}
-  return getLS<Absensi[]>(KEY_ABSENSI, []);
+    return await managementApi<Absensi[]>('/api/absensi');
+  } catch {
+    return [];
+  }
 }
 
 export async function getAllSertifikatList(): Promise<Sertifikat[]> {
   try {
-    const { data, error } = await withTimeout(supabase.from('sertifikat').select('*'));
-    if (!error && data) {
-      return data as Sertifikat[];
-    }
-  } catch {}
-  return getLS<Sertifikat[]>(KEY_SERTIFIKAT, []);
+    return await managementApi<Sertifikat[]>('/api/sertifikat');
+  } catch {
+    return [];
+  }
 }
 
 // ─── NOTIFIKASI ───────────────────────────────────────────────────────
 export async function createNotifikasi(userId: string, tipe: string, judul: string, pesan: string, link?: string): Promise<void> {
-  const newNotif: Notifikasi = {
-    id: `notif-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
-    user_id: userId,
-    judul,
-    pesan,
-    tipe,
-    dibaca: false,
-    created_at: new Date().toISOString(),
-    link,
-  };
-
   try {
-    const payload = {
-      user_id: userId,
-      judul,
-      title: judul,
-      pesan,
-      message: pesan,
-      tipe,
-      type: tipe,
-      dibaca: false,
-      is_read: false,
-      link,
-    };
-    const { error } = await supabase.from('notifikasi').insert(payload);
-    if (error) {
-      console.warn('Supabase notifikasi insert warning:', error.message);
-      await supabase.from('notifikasi').insert({
-        user_id: userId,
-        judul,
-        pesan,
-        tipe,
-        dibaca: false,
-        link
-      });
-    }
+    await managementApi<Notifikasi>('/api/notifikasi', {
+      method: 'POST',
+      body: JSON.stringify({ user_id: userId, tipe, judul, pesan, link }),
+    });
   } catch (err) {
-    console.error('Supabase notifikasi exception:', err);
+    console.error('MySQL notifikasi error:', err);
   }
-
-  // Global localStorage cache
-  const existing = getLS<Notifikasi[]>(KEY_NOTIFIKASI, []);
-  existing.unshift(newNotif);
-  setLS(KEY_NOTIFIKASI, existing);
-
-  // User-specific localStorage cache for useNotifications hook
-  const userKey = `uinova_notifications_${userId}`;
-  const userList = getLS<any[]>(userKey, []);
-  userList.unshift({
-    id: newNotif.id,
-    type: tipe,
-    title: judul,
-    message: pesan,
-    time: 'Baru saja',
-    isRead: false,
-    link: link || null
-  });
-  setLS(userKey, userList);
 
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new Event('uinova_notifications_update'));
@@ -895,27 +636,24 @@ export async function createNotifikasi(userId: string, tipe: string, judul: stri
 
 export async function getNotifikasiByUser(userId: string): Promise<Notifikasi[]> {
   try {
-    const { data, error } = await withTimeout(supabase.from('notifikasi')
-      .select('*').eq('user_id', userId).order('created_at', { ascending: false }));
-    if (!error && data && data.length > 0) {
-      // Also merge with localStorage
-      const local = getLS<Notifikasi[]>(KEY_NOTIFIKASI, []).filter(n => n.user_id === userId);
-      const dbIds = new Set(data.map((n: Notifikasi) => n.id));
-      return [...data, ...local.filter(n => !dbIds.has(n.id))];
-    }
-  } catch {}
-
-  return getLS<Notifikasi[]>(KEY_NOTIFIKASI, []).filter(n => n.user_id === userId);
+    return await managementApi<Notifikasi[]>(
+      `/api/notifikasi?user_id=${encodeURIComponent(userId)}`,
+    );
+  } catch {
+    return [];
+  }
 }
 
 export async function markNotifikasiRead(id: string): Promise<void> {
   try {
-    await supabase.from('notifikasi').update({ dibaca: true }).eq('id', id);
+    await managementApi<{ updated: boolean }>('/api/notifikasi', {
+      method: 'PATCH',
+      body: JSON.stringify({ id }),
+    });
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('uinova_notifications_update'));
+    }
   } catch {}
-  
-  const existing = getLS<Notifikasi[]>(KEY_NOTIFIKASI, []);
-  const updated = existing.map(n => n.id === id ? { ...n, dibaca: true } : n);
-  setLS(KEY_NOTIFIKASI, updated);
 }
 
 export function getUnreadNotifCount(userId: string): number {
@@ -937,157 +675,46 @@ export interface UserProfile {
 }
 
 export async function getAllUsers(): Promise<UserProfile[]> {
-  const userMap = new Map<string, UserProfile>();
-
-  // 1. Try Supabase users table
   try {
-    const { data, error } = await withTimeout(supabase.from('users').select('*'));
-    if (!error && data) {
-      data.forEach((d: any) => {
-        userMap.set(d.id, {
-          ...d,
-          status: d.status || 'Aktif'
-        });
-      });
-    }
-  } catch {}
-
-  // 2. Try Supabase profiles table
-  try {
-    const { data, error } = await withTimeout(supabase.from('profiles').select('*'));
-    if (!error && data) {
-      data.forEach((d: any) => {
-        const existing = userMap.get(d.id);
-        userMap.set(d.id, {
-          ...existing,
-          ...d,
-          status: d.status || existing?.status || 'Aktif'
-        });
-      });
-    }
-  } catch {}
-
-  // 3. Merge with localStorage
-  const localUsers = getLS<UserProfile[]>('uinova_registered_users', []);
-  localUsers.forEach(u => {
-    const existing = userMap.get(u.id);
-    userMap.set(u.id, {
-      ...existing,
-      ...u,
-      status: u.status || existing?.status || 'Aktif'
-    });
-  });
-
-  return Array.from(userMap.values());
+    return await managementApi<UserProfile[]>('/api/users');
+  } catch {
+    return [];
+  }
 }
 
 export async function getUserById(id: string): Promise<UserProfile | null> {
-  // Try Supabase first
   try {
-    const { data, error } = await withTimeout(supabase.from('users').select('*').eq('id', id).single());
-    if (!error && data) return { ...data, status: data.status || 'Aktif' } as UserProfile;
-  } catch {}
-
-  try {
-    const { data, error } = await withTimeout(supabase.from('profiles').select('*').eq('id', id).single());
-    if (!error && data) return { ...data, status: data.status || 'Aktif' } as UserProfile;
-  } catch {}
-  
-  const all = await getAllUsers();
-  return all.find(u => u.id === id) || null;
+    return await managementApi<UserProfile>(`/api/users/${encodeURIComponent(id)}`);
+  } catch {
+    return null;
+  }
 }
 
 export async function createUser(params: UserProfile): Promise<boolean> {
-  const newUser = {
-    ...params,
-    status: params.status || 'Aktif',
-    created_at: new Date().toISOString()
-  };
-
-  // 1. Supabase insert (both users and profiles to ensure no missing join tables)
   try {
-    await supabase.from('users').insert({
-      id: newUser.id,
-      nama: newUser.nama,
-      nim: newUser.nim || null,
-      email: newUser.email,
-      program_studi: newUser.program_studi || null,
-      fakultas: newUser.fakultas || null,
-      role: newUser.role,
-      avatar_url: newUser.avatar_url || null,
-      status: newUser.status
+    await managementApi<UserProfile>('/api/users', {
+      method: 'POST',
+      body: JSON.stringify(params),
     });
-  } catch {}
-
-  try {
-    await supabase.from('profiles').insert({
-      id: newUser.id,
-      nama: newUser.nama,
-      nim: newUser.nim || null,
-      email: newUser.email,
-      program_studi: newUser.program_studi || null,
-      fakultas: newUser.fakultas || null,
-      role: newUser.role,
-      avatar_url: newUser.avatar_url || null,
-      status: newUser.status
-    });
-  } catch {}
-
-  // 2. Local storage sync
-  const local = getLS<UserProfile[]>('uinova_registered_users', []);
-  local.push(newUser);
-  setLS('uinova_registered_users', local);
-
-  return true;
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export async function updateUser(id: string, updates: Partial<UserProfile>): Promise<boolean> {
-  // 1. Supabase updates
   try {
-    await supabase.from('users').update({
-      nama: updates.nama,
-      nim: updates.nim,
-      role: updates.role,
-      program_studi: updates.program_studi,
-      status: updates.status,
-      avatar_url: updates.avatar_url
-    }).eq('id', id);
-  } catch {}
-
-  try {
-    await supabase.from('profiles').update({
-      nama: updates.nama,
-      nim: updates.nim,
-      role: updates.role,
-      program_studi: updates.program_studi,
-      status: updates.status,
-      avatar_url: updates.avatar_url
-    }).eq('id', id);
-  } catch {}
-
-  // 2. Local storage sync
-  const local = getLS<UserProfile[]>('uinova_registered_users', []);
-  const idx = local.findIndex(u => u.id === id);
-  if (idx !== -1) {
-    local[idx] = { ...local[idx], ...updates };
-    setLS('uinova_registered_users', local);
-
-    // If updating current logged in user (simulation)
-    const demo = typeof window !== 'undefined' ? localStorage.getItem('uinova_demo_user') : null;
-    if (demo) {
-      const parsed = JSON.parse(demo);
-      if (parsed.id === id) {
-        localStorage.setItem('uinova_demo_user', JSON.stringify({ ...parsed, ...updates }));
-      }
+    await managementApi<UserProfile>(`/api/users/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(updates),
+    });
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('uinova_notifications_update'));
     }
+    return true;
+  } catch {
+    return false;
   }
-
-  // Notify user if role is updated
-  if (updates.role) {
-    await createNotifikasi(id, 'sistem', '👤 Perubahan Role Akun', `Role akun Anda telah diubah menjadi "${updates.role}".`, '/login');
-  }
-
-  return true;
 }
 
 export async function deleteKegiatan(id: string): Promise<boolean> {

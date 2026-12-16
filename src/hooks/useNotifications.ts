@@ -1,5 +1,4 @@
-import { useState, useEffect } from 'react';
-import { supabase } from '@/lib/supabaseClient';
+import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 
 export interface UINovaNotification {
@@ -20,45 +19,47 @@ export function useNotifications() {
   const { user } = useAuth();
   const userId = user?.id ?? null;
 
-  const fetchNotifications = async () => {
+  const fetchNotifications = useCallback(async () => {
     if (!userId) {
       setNotifications([]);
       return;
     }
     try {
-      const { data, error } = await supabase
-        .from('notifikasi')
-        .select('*')
-        .eq('user_id', userId)
-        .order('created_at', { ascending: false });
-
-      if (!error && data) {
-        const formatted = data.map((n: any) => ({
-          id: n.id,
-          type: n.type || n.tipe || 'pengingat',
-          title: n.title || n.judul || 'Notifikasi Baru',
-          message: n.message || n.pesan || '',
-          time: n.time || 'Baru saja',
-          isRead: n.is_read || n.dibaca || false,
-          isUrgent: n.is_urgent || false,
-          showDownload: n.show_download || false,
-          showZoomBtn: n.show_zoom || false,
-          link: n.link || null
-        }));
-        setNotifications(formatted);
-      } else {
-        const localKey = `uinova_notifications_${userId}`;
-        const stored = localStorage.getItem(localKey);
-        if (stored) {
-          setNotifications(JSON.parse(stored));
-        } else {
-          setNotifications([]);
-        }
+      const response = await fetch('/api/notifikasi');
+      if (!response.ok) {
+        setNotifications([]);
+        return;
       }
-    } catch (err) {
+      const payload: unknown = await response.json().catch(() => null);
+      const data =
+        typeof payload === 'object' && payload !== null && 'data' in payload && Array.isArray(payload.data)
+          ? payload.data
+          : [];
+
+      const formatted: UINovaNotification[] = data.map((n: Record<string, unknown>) => ({
+        id: String(n.id ?? ''),
+        type: String(n.type ?? n.tipe ?? 'pengingat'),
+        title: String(n.title ?? n.judul ?? 'Notifikasi Baru'),
+        message: String(n.message ?? n.pesan ?? ''),
+        time: n.created_at
+          ? new Date(String(n.created_at)).toLocaleString('id-ID', {
+              day: '2-digit',
+              month: 'short',
+              hour: '2-digit',
+              minute: '2-digit',
+            })
+          : 'Baru saja',
+        isRead: Boolean(n.is_read ?? n.dibaca ?? false),
+        isUrgent: Boolean(n.is_urgent ?? false),
+        showDownload: Boolean(n.show_download ?? false),
+        showZoomBtn: Boolean(n.show_zoom ?? false),
+        link: typeof n.link === 'string' ? n.link : null,
+      }));
+      setNotifications(formatted);
+    } catch {
       setNotifications([]);
     }
-  };
+  }, [userId]);
 
   useEffect(() => {
     fetchNotifications();
@@ -67,102 +68,60 @@ export function useNotifications() {
       fetchNotifications();
     };
     window.addEventListener('uinova_notifications_update', handleUpdate);
-    return () => window.removeEventListener('uinova_notifications_update', handleUpdate);
-  }, [userId]);
 
-  // Set up Supabase Realtime Subscription
-  useEffect(() => {
-    if (!userId) return;
-
-    const channel = supabase
-      .channel(`realtime_notifications_${userId}`)
-      .on('postgres_changes', { 
-        event: '*', 
-        schema: 'public', 
-        table: 'notifikasi',
-        filter: `user_id=eq.${userId}` 
-      }, () => {
-        fetchNotifications();
-      })
-      .subscribe();
+    const intervalId = userId ? setInterval(fetchNotifications, 15000) : null;
 
     return () => {
-      supabase.removeChannel(channel);
+      window.removeEventListener('uinova_notifications_update', handleUpdate);
+      if (intervalId) clearInterval(intervalId);
     };
-  }, [userId]);
+  }, [userId, fetchNotifications]);
 
   const addNotification = async (notif: Omit<UINovaNotification, 'id' | 'time' | 'isRead'>) => {
     if (!userId) return;
-    const newNotif = {
-      user_id: userId,
-      tipe: notif.type,
-      judul: notif.title,
-      pesan: notif.message,
-      dibaca: false,
-      is_read: false,
-      is_urgent: notif.isUrgent || false,
-      show_download: notif.showDownload || false,
-      show_zoom: notif.showZoomBtn || false,
-      link: notif.link || null
-    };
-
     try {
-      await supabase.from('notifikasi').insert(newNotif);
-    } catch (err) {}
+      await fetch('/api/notifikasi', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          user_id: userId,
+          tipe: notif.type,
+          judul: notif.title,
+          pesan: notif.message,
+          link: notif.link || null,
+        }),
+      });
+    } catch {}
 
-    // Update local storage cache
-    const localKey = `uinova_notifications_${userId}`;
-    const currentStored = localStorage.getItem(localKey);
-    const currentList = currentStored ? JSON.parse(currentStored) : [];
-    const updated = [
-      {
-        ...notif,
-        id: `notif-${Date.now()}`,
-        time: 'Baru saja',
-        isRead: false
-      },
-      ...currentList
-    ];
-    localStorage.setItem(localKey, JSON.stringify(updated));
-    setNotifications(updated);
+    await fetchNotifications();
     window.dispatchEvent(new Event('uinova_notifications_update'));
   };
 
   const markAllAsRead = async () => {
     if (!userId) return;
     try {
-      await supabase
-        .from('notifikasi')
-        .update({ dibaca: true, is_read: true })
-        .eq('user_id', userId);
-    } catch (err) {}
+      await fetch('/api/notifikasi', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ markAll: true }),
+      });
+    } catch {}
 
-    const localKey = `uinova_notifications_${userId}`;
-    const currentStored = localStorage.getItem(localKey);
-    if (currentStored) {
-      const updated = JSON.parse(currentStored).map((n: any) => ({ ...n, isRead: true }));
-      localStorage.setItem(localKey, JSON.stringify(updated));
-      setNotifications(updated);
-    }
+    setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
     window.dispatchEvent(new Event('uinova_notifications_update'));
   };
 
   const markAsRead = async (id: string) => {
     if (!userId) return;
     try {
-      await supabase
-        .from('notifikasi')
-        .update({ dibaca: true, is_read: true })
-        .eq('id', id);
-    } catch (err) {}
+      await fetch('/api/notifikasi', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id }),
+      });
+    } catch {}
 
-    const localKey = `uinova_notifications_${userId}`;
-    const currentStored = localStorage.getItem(localKey);
-    if (currentStored) {
-      const updated = JSON.parse(currentStored).map((n: any) => n.id === id ? { ...n, isRead: true } : n);
-      localStorage.setItem(localKey, JSON.stringify(updated));
-      setNotifications(updated);
-    }
+    setNotifications(prev => prev.map(n => n.id === id ? { ...n, isRead: true } : n));
     window.dispatchEvent(new Event('uinova_notifications_update'));
   };
 
@@ -173,6 +132,6 @@ export function useNotifications() {
     unreadCount,
     addNotification,
     markAllAsRead,
-    markAsRead
+    markAsRead,
   };
 }

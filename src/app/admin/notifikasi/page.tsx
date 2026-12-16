@@ -11,8 +11,8 @@ import {
   Clock,
   Volume2
 } from 'lucide-react';
-import { supabase } from '@/lib/supabaseClient';
 import AdminSidebar from '@/components/AdminSidebar';
+import LanguageSwitcher from '@/components/LanguageSwitcher';
 import { getLS, seedDefaultData } from '@/lib/dataStore';
 interface AdminNotification {
   id: string;
@@ -52,23 +52,19 @@ export default function AdminNotifikasi() {
     if (!user) return;
     setLoadingNotifs(true);
     try {
-      const { data, error } = await supabase
-        .from('notifikasi')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false });
-      if (!error && data) {
-        setNotifications(data.map((n: any) => ({
-          id: n.id,
-          title: n.title || n.judul || 'Notifikasi',
-          message: n.message || n.pesan || '',
-          time: n.time || 'Baru saja',
-          read: n.is_read || n.dibaca || false,
-          type: (n.type === 'verifikasi' || n.type === 'sistem') ? 'verifikasi' : 'pengguna',
-          link: n.link || null
-        })));
-      }
-    } catch (err) {}
+      const response = await fetch('/api/notifikasi');
+      const payload = await response.json().catch(() => null);
+      const data = response.ok && Array.isArray(payload?.data) ? payload.data : [];
+      setNotifications(data.map((n: any) => ({
+        id: String(n.id),
+        title: n.title || n.judul || 'Notifikasi',
+        message: n.message || n.pesan || '',
+        time: n.created_at ? new Date(n.created_at).toLocaleString('id-ID') : 'Baru saja',
+        read: Boolean(n.is_read ?? n.dibaca ?? false),
+        type: (n.type === 'verifikasi' || n.type === 'sistem' || n.tipe === 'verifikasi' || n.tipe === 'sistem') ? 'verifikasi' : 'pengguna',
+        link: n.link || null
+      })));
+    } catch {}
     setLoadingNotifs(false);
   };
 
@@ -86,21 +82,23 @@ export default function AdminNotifikasi() {
   const markAllAsRead = async () => {
     if (!user) return;
     try {
-      await supabase
-        .from('notifikasi')
-        .update({ is_read: true })
-        .eq('user_id', user.id);
-    } catch (err) {}
+      await fetch('/api/notifikasi', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ markAll: true }),
+      });
+    } catch {}
     setNotifications(prev => prev.map(n => ({ ...n, read: true })));
   };
 
   const markAsRead = async (id: string) => {
     try {
-      await supabase
-        .from('notifikasi')
-        .update({ is_read: true })
-        .eq('id', id);
-    } catch (err) {}
+      await fetch('/api/notifikasi', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id }),
+      });
+    } catch {}
     setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n));
   };
 
@@ -132,7 +130,8 @@ export default function AdminNotifikasi() {
             <Search className="absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3 sm:gap-4">
+            <LanguageSwitcher />
             <button className="relative rounded-full p-2 text-gray-400 hover:bg-gray-50 transition-all">
               <Bell className="w-4.5 h-4.5 text-gray-500 animate-pulse" />
             </button>

@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/hooks/useAuth';
+import { useLanguage } from '@/context/LanguageContext';
 import { 
   LayoutDashboard, 
   CheckSquare, 
@@ -21,6 +22,7 @@ interface SidebarProps {
 
 export default function AdminSidebar({ activeTab }: SidebarProps) {
   const { logout } = useAuth('admin');
+  const { t } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
 
@@ -42,37 +44,37 @@ export default function AdminSidebar({ activeTab }: SidebarProps) {
     {
       key: 'beranda' as const,
       href: '/admin/dashboard',
-      label: 'Dashboard',
+      label: t('nav.dashboard'),
       icon: LayoutDashboard
     },
     {
       key: 'verifikasi' as const,
       href: '/admin/verifikasi',
-      label: 'Verifikasi Kegiatan',
+      label: t('nav.verification'),
       icon: CheckSquare
     },
     {
       key: 'pengguna' as const,
       href: '/admin/pengguna',
-      label: 'Kelola Pengguna',
+      label: t('nav.users'),
       icon: Users
     },
     {
       key: 'fakultas' as const,
       href: '/admin/fakultas',
-      label: 'Kelola Kegiatan',
+      label: t('nav.manageEvents'),
       icon: Building
     },
     {
       key: 'statistik' as const,
       href: '/admin/statistik',
-      label: 'Laporan & Statistik',
+      label: t('nav.statistics'),
       icon: TrendingUp
     },
     {
       key: 'profil' as const,
       href: '/admin/profil',
-      label: 'Profil',
+      label: t('nav.profile'),
       icon: User
     }
   ];
@@ -160,7 +162,7 @@ export default function AdminSidebar({ activeTab }: SidebarProps) {
                 <LogOut className="w-5 h-5 text-white/70" />
               </button>
               <div className="absolute left-full ml-4 top-1/2 -translate-y-1/2 px-2.5 py-1.5 bg-gray-800 text-white text-[10px] font-bold rounded-lg opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity whitespace-nowrap z-50 shadow-lg">
-                Keluar
+                {t('common.logout')}
               </div>
             </div>
           </div>
@@ -226,7 +228,7 @@ export default function AdminSidebar({ activeTab }: SidebarProps) {
               className="flex items-center gap-3.5 px-4 py-3.5 text-xs font-bold rounded-2xl text-white/70 hover:bg-white/10 hover:text-white transition-all w-full text-left cursor-pointer border-t border-white/5 pt-6"
             >
               <LogOut className="w-4 h-4 text-white/70" />
-              <span>Keluar</span>
+              <span>{t('common.logout')}</span>
             </button>
           </div>
         )}

@@ -13,8 +13,8 @@ import {
   ChevronLeft,
   ChevronRight
 } from 'lucide-react';
-import { supabase } from '@/lib/supabaseClient';
 import MahasiswaSidebar from '@/components/MahasiswaSidebar';
+import LanguageSwitcher from '@/components/LanguageSwitcher';
 import { useNotifications } from '@/hooks/useNotifications';
 import { downloadCertificatePDF } from '@/lib/exportHelpers';
 import { getSertifikatByUser, seedDefaultData } from '@/lib/dataStore';
@@ -61,19 +61,8 @@ export default function SertifikatSaya() {
 
     if (user) {
       fetchCertificates();
-
-      // Subscribe to real-time updates on sertifikat table
-      const channel = supabase
-        .channel('sertifikat_realtime_mahasiswa')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'sertifikat' }, async () => {
-          console.log('Realtime change detected in sertifikat table');
-          fetchCertificates();
-        })
-        .subscribe();
-
-      return () => {
-        supabase.removeChannel(channel);
-      };
+      const intervalId = setInterval(fetchCertificates, 15000);
+      return () => clearInterval(intervalId);
     }
   }, [user]);
   
@@ -86,8 +75,8 @@ export default function SertifikatSaya() {
     if (!cert) return;
     setDownloadingId(id);
     try {
-      if (cert.file_url && cert.file_url.startsWith('http')) {
-        // Real download from Supabase Storage
+      if (cert.file_url && (cert.file_url.startsWith('/') || cert.file_url.startsWith('http'))) {
+        // Download from local /uploads/sertifikat or remote URL
         const response = await fetch(cert.file_url);
         const blob = await response.blob();
         const url = URL.createObjectURL(blob);
@@ -155,7 +144,8 @@ export default function SertifikatSaya() {
             <Search className="absolute right-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
           </div>
 
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-3 sm:gap-6">
+            <LanguageSwitcher />
             <Link href="/mahasiswa/notifikasi" className="relative rounded-full p-2.5 text-gray-400 hover:bg-gray-50 transition-all">
               <Bell className="w-5 h-5 text-gray-400" />
               {unreadCount > 0 && (

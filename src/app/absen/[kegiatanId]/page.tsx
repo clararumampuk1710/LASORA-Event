@@ -2,7 +2,6 @@
 import React, { useState, useEffect, use } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
-import { supabase } from '@/lib/supabaseClient';
 import { 
   Calendar, 
   Clock, 
@@ -16,6 +15,8 @@ import {
   Lock
 } from 'lucide-react';
 import { getKegiatanById, validateQrToken, isUserRegistered, isUserHadir, getWaktuHadir, recordAbsensi, daftarKegiatan, seedDefaultData } from '@/lib/dataStore';
+import LanguageSwitcher from '@/components/LanguageSwitcher';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface Activity {
   id: string;
@@ -125,6 +126,7 @@ export default function AbsenPage({ params: paramsPromise }: { params: Promise<{
   const kegiatanId = params.kegiatanId;
 
   const { user, loading: authLoading } = useAuth();
+  const { t } = useLanguage();
   const searchParams = useSearchParams();
   const router = useRouter();
   
@@ -234,7 +236,7 @@ export default function AbsenPage({ params: paramsPromise }: { params: Promise<{
     return (
       <div className="flex min-h-screen bg-[#FAF8F5] items-center justify-center flex-col gap-4">
         <Loader2 className="w-10 h-10 text-[#1B2A63] animate-spin" />
-        <p className="text-xs text-gray-400 font-semibold font-sans">Memvalidasi data absensi...</p>
+        <p className="text-xs text-gray-400 font-semibold font-sans">{t('absen.validating')}</p>
       </div>
     );
   }
@@ -242,22 +244,25 @@ export default function AbsenPage({ params: paramsPromise }: { params: Promise<{
   // 1. Layar Error: Token tidak valid / nonaktif / kegiatan tidak ditemukan
   if (!isTokenValid || !activity) {
     return (
-      <div className="flex min-h-screen bg-[#FAF8F5] flex-col items-center justify-center p-6 text-center">
+      <div className="relative flex min-h-screen bg-[#FAF8F5] flex-col items-center justify-center p-6 text-center">
+        <div className="absolute top-6 right-6">
+          <LanguageSwitcher />
+        </div>
         <div className="max-w-md w-full bg-white p-8 rounded-[32px] border border-gray-150 shadow-sm space-y-6">
           <div className="w-16 h-16 bg-rose-50 border border-rose-100 text-rose-600 rounded-full flex items-center justify-center mx-auto shadow-sm">
             <AlertTriangle className="w-8 h-8" />
           </div>
           <div className="space-y-2">
-            <h3 className="font-extrabold text-lg text-[#062863] font-display">QR Tidak Valid atau Sudah Kadaluarsa</h3>
+            <h3 className="font-extrabold text-lg text-[#062863] font-display">{t('absen.invalidTitle')}</h3>
             <p className="text-xs text-gray-400 font-semibold leading-relaxed">
-              Token absensi tidak terdaftar, tidak aktif, atau sudah terlewati batas waktunya. Silakan hubungi panitia kegiatan untuk mendapatkan kode QR absensi terbaru.
+              {t('absen.invalidDesc')}
             </p>
           </div>
           <button
             onClick={() => router.push('/')}
             className="w-full py-3 bg-[#1B2A63] hover:bg-[#111C44] text-white font-extrabold text-xs uppercase rounded-xl transition-all shadow-md cursor-pointer flex items-center justify-center gap-2"
           >
-            <ArrowLeft className="w-4 h-4" /> Kembali ke Beranda
+            <ArrowLeft className="w-4 h-4" /> {t('common.backToHome')}
           </button>
         </div>
       </div>
@@ -267,7 +272,10 @@ export default function AbsenPage({ params: paramsPromise }: { params: Promise<{
   // 5. Layar Sukses Absen (Tampilan Sukses Konfirmasi)
   if (success || hasAttended) {
     return (
-      <div className="min-h-screen bg-[#FAF8F5] flex flex-col items-center justify-center p-4">
+      <div className="relative min-h-screen bg-[#FAF8F5] flex flex-col items-center justify-center p-4">
+        <div className="absolute top-6 right-6">
+          <LanguageSwitcher />
+        </div>
         <div className="max-w-md w-full bg-white p-8 rounded-[32px] border border-gray-150 shadow-md text-center space-y-6">
           
           <div className="relative w-44 h-44 mx-auto bg-slate-50 border border-slate-100 rounded-full overflow-hidden flex items-center justify-center">
@@ -283,25 +291,25 @@ export default function AbsenPage({ params: paramsPromise }: { params: Promise<{
           </div>
 
           <div className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-[#062863] text-white border border-[#062863] rounded-full text-[10px] font-black uppercase tracking-wider shadow-sm">
-            <CheckCircle className="w-3.5 h-3.5" /> Konfirmasi Terkirim
+            <CheckCircle className="w-3.5 h-3.5" /> {t('absen.confirmedBadge')}
           </div>
 
           <div className="space-y-2">
-            <h2 className="text-xl font-black text-[#1B2A63] font-display">Absensi Berhasil</h2>
+            <h2 className="text-xl font-black text-[#1B2A63] font-display">{t('absen.successTitle')}</h2>
             <p className="text-xs text-gray-400 font-semibold leading-relaxed px-4">
-              Terima kasih. Kehadiran Anda telah tercatat secara otomatis dalam sistem administrasi akademik UINova.
+              {t('absen.successDesc')}
             </p>
           </div>
 
           {/* Table summary of details */}
           <div className="bg-slate-50 border border-slate-100 rounded-2xl p-5 text-left text-xs font-semibold text-gray-500 space-y-3.5">
             <div className="flex justify-between items-center">
-              <span>Status</span>
-              <span className="text-[#062863] font-bold">Hadir</span>
+              <span>{t('common.status')}</span>
+              <span className="text-[#062863] font-bold">{t('common.success')}</span>
             </div>
             <hr className="border-slate-100" />
             <div className="flex justify-between items-center">
-              <span>Waktu Kehadiran</span>
+              <span>{t('absen.recordedAt')}</span>
               <span className="text-[#1B2A63] font-bold">{attendanceTime || '08.15 WIB'}</span>
             </div>
             <hr className="border-slate-100" />
@@ -317,7 +325,7 @@ export default function AbsenPage({ params: paramsPromise }: { params: Promise<{
             onClick={() => router.push('/mahasiswa/event-saya')}
             className="w-full py-3 bg-[#1B2A63] hover:bg-[#111C44] text-white font-extrabold text-xs uppercase rounded-xl transition-all shadow-md cursor-pointer flex items-center justify-center gap-2"
           >
-            Lihat Kegiatan Saya <ArrowRight className="w-4 h-4" />
+            {t('absen.viewMyEvents')} <ArrowRight className="w-4 h-4" />
           </button>
 
           <p className="text-[9px] text-gray-400 font-semibold text-center italic">
@@ -331,24 +339,27 @@ export default function AbsenPage({ params: paramsPromise }: { params: Promise<{
   return (
     <div className="min-h-screen bg-[#FAF8F5] flex flex-col items-center py-8 px-4 font-sans text-[#0A2540]">
       
-      {/* HEADER LOGO */}
-      <header className="flex items-center gap-2 mb-6">
-        <img 
-          src="https://layanan-fst.uinjakarta.id/vendor/adminlte/dist/img/ic_logo_web_pelayanan_prodi_ti.png" 
-          alt="UIN Logo" 
-          className="w-8 h-8 object-contain bg-white rounded-full p-0.5 border border-slate-100 shadow-sm"
-        />
-        <div className="text-left">
-          <span className="font-black text-xs text-[#1B2A63] font-display tracking-tight block">UINova</span>
-          <p className="text-[8px] text-gray-400 font-extrabold tracking-wider uppercase">PORTAL KEGIATAN AKADEMIK</p>
+      {/* HEADER LOGO & LANGUAGE SWITCHER */}
+      <header className="max-w-4xl w-full flex items-center justify-between gap-2 mb-6">
+        <div className="flex items-center gap-2">
+          <img 
+            src="https://layanan-fst.uinjakarta.id/vendor/adminlte/dist/img/ic_logo_web_pelayanan_prodi_ti.png" 
+            alt="UIN Logo" 
+            className="w-8 h-8 object-contain bg-white rounded-full p-0.5 border border-slate-100 shadow-sm"
+          />
+          <div className="text-left">
+            <span className="font-black text-xs text-[#1B2A63] font-display tracking-tight block">{t('common.appName')}</span>
+            <p className="text-[8px] text-gray-400 font-extrabold tracking-wider uppercase">{t('landing.badge')}</p>
+          </div>
         </div>
+        <LanguageSwitcher />
       </header>
 
       <div className="max-w-4xl w-full space-y-6">
         
         {/* TITLE SECTION */}
         <div className="text-center sm:text-left space-y-1 max-w-md mx-auto sm:max-w-none">
-          <h1 className="text-xl md:text-2xl font-black text-[#1B2A63] font-display leading-tight">Konfirmasi Kehadiran</h1>
+          <h1 className="text-xl md:text-2xl font-black text-[#1B2A63] font-display leading-tight">{t('absen.scanTitle')}</h1>
           <p className="text-[11px] text-gray-400 font-semibold">
             Silakan verifikasi data diri dan detail kegiatan Anda sebelum melakukan konfirmasi kehadiran.
           </p>
@@ -474,7 +485,7 @@ export default function AbsenPage({ params: paramsPromise }: { params: Promise<{
                   onClick={handleLoginRedirect}
                   className="w-full py-2.5 bg-[#1B2A63] hover:bg-[#111C44] text-white font-extrabold text-[10px] uppercase rounded-xl transition-all tracking-wider shadow-sm cursor-pointer"
                 >
-                  Login Untuk Absen
+                  {t('absen.loginToAttend')}
                 </button>
               </div>
             )}
@@ -501,11 +512,11 @@ export default function AbsenPage({ params: paramsPromise }: { params: Promise<{
                 >
                   {submitting ? (
                     <>
-                      <Loader2 className="w-4 h-4 animate-spin" /> Mengirim...
+                      <Loader2 className="w-4 h-4 animate-spin" /> {t('absen.submitting')}
                     </>
                   ) : (
                     <>
-                      {isRegistered ? 'Konfirmasi Kehadiran' : 'Belum Terdaftar'} <ArrowRight className="w-4 h-4" />
+                      {isRegistered ? t('absen.attendNow') : t('common.noData')} <ArrowRight className="w-4 h-4" />
                     </>
                   )}
                 </button>

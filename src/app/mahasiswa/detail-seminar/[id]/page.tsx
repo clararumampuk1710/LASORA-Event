@@ -15,6 +15,7 @@ import {
   Users
 } from 'lucide-react';
 import MahasiswaSidebar from '@/components/MahasiswaSidebar';
+import LanguageSwitcher from '@/components/LanguageSwitcher';
 import { useNotifications } from '@/hooks/useNotifications';
 import { sendNativeNotification } from '@/lib/pushNotifications';
 import { sendEmailNotification } from '@/lib/sendEmail';
@@ -232,7 +233,8 @@ export default function SeminarDetailPage({ params: paramsPromise }: { params: P
             <ArrowLeft className="w-4 h-4" /> Kembali ke Katalog
           </button>
 
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-3 sm:gap-6">
+            <LanguageSwitcher />
             {/* Notification Bell */}
             <Link href="/mahasiswa/notifikasi" className="relative rounded-full p-2.5 text-gray-400 hover:bg-gray-50 transition-all">
               <Bell className="w-5 h-5 text-gray-400" />

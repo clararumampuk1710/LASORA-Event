@@ -4,6 +4,8 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Eye, EyeOff, Check, ArrowLeft } from 'lucide-react';
 import type { UserRole } from '@/types/user';
+import LanguageSwitcher from '@/components/LanguageSwitcher';
+import { useLanguage } from '@/context/LanguageContext';
 
 const ROLE_DASHBOARD: Record<UserRole, string> = {
   mahasiswa: '/mahasiswa/dashboard',
@@ -13,6 +15,7 @@ const ROLE_DASHBOARD: Record<UserRole, string> = {
 
 export default function LoginPage() {
   const router = useRouter();
+  const { t } = useLanguage();
   
   // Login States
   const [role, setRole] = useState<UserRole>('mahasiswa');
@@ -74,10 +77,10 @@ export default function LoginPage() {
 
         <div className="relative z-10 px-16 text-white max-w-xl text-center">
           <h1 className="text-4xl font-extrabold leading-tight mb-4 font-display">
-            Semua Informasi Akademik dalam Satu Tempat
+            {t('auth.loginHeroTitle')}
           </h1>
           <p className="text-white/70 text-sm leading-relaxed">
-            Akses seminar, webinar, workshop, dan berbagai kegiatan akademik kampus dalam satu platform terintegrasi.
+            {t('auth.loginHeroSubtitle')}
           </p>
         </div>
       </div>
@@ -85,10 +88,13 @@ export default function LoginPage() {
       {/* SISI KANAN - FORM */}
       <div className="w-full lg:w-1/2 flex flex-col justify-center items-center px-6 py-12 md:px-16 lg:px-20 relative min-h-screen">
         
-        {/* Kembali ke Beranda */}
+        {/* Kembali ke Beranda & Language Switcher */}
         <Link href="/" className="absolute top-8 left-8 md:top-10 md:left-10 inline-flex items-center gap-2 text-[#062863] text-sm font-semibold hover:underline">
-          <ArrowLeft className="w-4.5 h-4.5" /> Kembali
+          <ArrowLeft className="w-4.5 h-4.5" /> {t('common.back')}
         </Link>
+        <div className="absolute top-6 right-6 md:top-9 md:right-10">
+          <LanguageSwitcher />
+        </div>
 
         <div className="w-full max-w-md space-y-8 mt-12 md:mt-16">
 
@@ -102,8 +108,8 @@ export default function LoginPage() {
               />
               <h1 className="text-3xl font-black text-[#062863] font-display tracking-tight">UINova</h1>
             </div>
-            <h3 className="text-xl font-bold text-slate-900">Selamat Datang Kembali</h3>
-            <p className="text-xs text-gray-400 mt-1 font-medium">Masuk ke akun UINova Anda untuk mengelola seminar dan kegiatan akademik</p>
+            <h3 className="text-xl font-bold text-slate-900">{t('auth.loginTitle')}</h3>
+            <p className="text-xs text-gray-400 mt-1 font-medium">{t('auth.loginSubtitle')}</p>
           </div>
 
           {/* ROLE SELECTOR (Pill style slider) */}
@@ -119,7 +125,7 @@ export default function LoginPage() {
                     : 'text-gray-400 hover:text-gray-600'
                 }`}
               >
-                {r}
+                {r === 'mahasiswa' ? t('auth.roleMahasiswa') : r === 'panitia' ? t('auth.rolePanitia') : t('auth.roleAdmin')}
               </button>
             ))}
           </div>
@@ -144,7 +150,7 @@ export default function LoginPage() {
             {/* Email Field */}
             <div>
               <label className="block text-[10px] font-extrabold text-[#062863] uppercase tracking-wider mb-1.5">
-                Email
+                {t('auth.emailLabel')}
               </label>
               <input
                 type="email"
@@ -166,7 +172,7 @@ export default function LoginPage() {
             <div>
               <div className="flex justify-between items-center mb-1.5">
                 <label className="block text-[10px] font-extrabold text-[#062863] uppercase tracking-wider">
-                  Password
+                  {t('auth.passwordLabel')}
                 </label>
               </div>
               <div className="relative">
@@ -197,11 +203,8 @@ export default function LoginPage() {
                   onChange={(e) => setRememberMe(e.target.checked)}
                   className="rounded border-gray-300 text-[#062863] focus:ring-[#062863] w-4 h-4 cursor-pointer" 
                 />
-                <span>Ingat Saya</span>
+                <span>{t('auth.rememberMe')}</span>
               </label>
-              <Link href="#" className="text-[#062863] hover:underline">
-                Lupa Password?
-              </Link>
             </div>
 
             {/* Submit Button */}
@@ -210,7 +213,7 @@ export default function LoginPage() {
               disabled={loading}
               className="w-full bg-[#062863] hover:bg-[#1B2D5B] text-white font-extrabold py-3.5 px-4 rounded-xl text-xs tracking-wider uppercase transition-all shadow-md shadow-[#062863]/10 disabled:opacity-50 mt-4 cursor-pointer"
             >
-              {loading ? 'Memverifikasi...' : 'Masuk'}
+              {loading ? t('auth.loggingIn') : t('auth.loginButton')}
             </button>
 
           </form>
@@ -218,9 +221,9 @@ export default function LoginPage() {
           {/* Footer Form */}
           <div className="text-center text-xs text-gray-400">
             <p>
-              Belum punya akun?{' '}
+              {t('auth.noAccount')}{' '}
               <Link href="/register" className="text-[#062863] font-bold hover:underline">
-                Daftar
+                {t('auth.registerLink')}
               </Link>
             </p>
           </div>

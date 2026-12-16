@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { Camera, User, CheckCircle, ArrowLeft } from 'lucide-react';
 import { FAKULTAS_LIST } from '@/lib/constants';
 import { sendEmailNotification } from '@/lib/sendEmail';
+import LanguageSwitcher from '@/components/LanguageSwitcher';
+import { useLanguage } from '@/context/LanguageContext';
 
 const PRODI_BY_FAKULTAS: Record<string, string[]> = {
   'Fakultas Sains dan Teknologi': [
@@ -90,6 +92,7 @@ const PRODI_BY_FAKULTAS: Record<string, string[]> = {
 
 export default function RegisterPage() {
   const router = useRouter();
+  const { t } = useLanguage();
   const [role, setRole] = useState<'mahasiswa' | 'panitia'>('mahasiswa');
   
   // Form States
@@ -224,10 +227,13 @@ export default function RegisterPage() {
       {/* SISI KANAN - FORM */}
       <div className="w-full lg:w-1/2 flex flex-col justify-start items-center px-6 pt-24 pb-8 md:px-16 lg:px-20 overflow-y-auto relative min-h-screen">
         
-        {/* Kembali ke Beranda */}
+        {/* Kembali ke Beranda & Language Switcher */}
         <Link href="/" className="absolute top-8 left-8 md:top-10 md:left-10 inline-flex items-center gap-2 text-[#062863] text-sm font-semibold hover:underline z-20">
-          <ArrowLeft className="w-4.5 h-4.5" /> Kembali
+          <ArrowLeft className="w-4.5 h-4.5" /> {t('common.back')}
         </Link>
+        <div className="absolute top-6 right-6 md:top-9 md:right-10 z-20">
+          <LanguageSwitcher />
+        </div>
 
         <div className="w-full max-w-md space-y-6 mt-12 md:mt-16 flex flex-col">
           {/* LOGO */}
@@ -238,8 +244,8 @@ export default function RegisterPage() {
               className="w-10 h-10 object-contain bg-white rounded-full"
             />
             <div>
-              <span className="font-black text-[#062863] text-xl font-display tracking-tight">UINova</span>
-              <p className="text-[10px] text-gray-400 font-semibold tracking-wider uppercase">Lengkapi data diri Anda untuk memulai</p>
+              <span className="font-black text-[#062863] text-xl font-display tracking-tight">{t('common.appName')}</span>
+              <p className="text-[10px] text-gray-400 font-semibold tracking-wider uppercase">{t('auth.registerTagline')}</p>
             </div>
           </div>
 
@@ -254,9 +260,9 @@ export default function RegisterPage() {
                   : 'bg-white border-gray-200 text-gray-400 hover:border-gray-300'
               }`}
             >
-              <p className="font-extrabold text-sm font-display">Mahasiswa</p>
+              <p className="font-extrabold text-sm font-display">{t('auth.roleMahasiswa')}</p>
               <p className={`text-[10px] mt-0.5 leading-normal ${role === 'mahasiswa' ? 'text-[#062863]/70' : 'text-gray-400/80'}`}>
-                Saya ingin mengikuti kegiatan
+                {t('auth.registerMahasiswaRoleDesc')}
               </p>
             </button>
             
@@ -269,9 +275,9 @@ export default function RegisterPage() {
                   : 'bg-white border-gray-200 text-gray-400 hover:border-gray-300'
               }`}
             >
-              <p className="font-extrabold text-sm font-display">Panitia</p>
+              <p className="font-extrabold text-sm font-display">{t('auth.rolePanitia')}</p>
               <p className={`text-[10px] mt-0.5 leading-normal ${role === 'panitia' ? 'text-[#062863]/70' : 'text-gray-400/80'}`}>
-                Saya menyelenggarakan kegiatan fakultas
+                {t('auth.registerPanitiaRoleDesc')}
               </p>
             </button>
           </div>

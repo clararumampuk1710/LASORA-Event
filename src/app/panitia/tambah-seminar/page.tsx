@@ -2,7 +2,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
-import { supabase } from '@/lib/supabaseClient';
 import { createKegiatan } from '@/lib/dataStore';
 import { 
   ArrowLeft, 
@@ -65,36 +64,33 @@ export default function TambahSeminar() {
     setUploading(true);
     setErrorMsg('');
     
-    // Try uploading to Supabase Storage bucket 'poster'
+    // Upload poster to local storage (/api/upload -> public/uploads/poster)
     try {
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${Date.now()}-${Math.random().toString(36).substring(2, 8)}.${fileExt}`;
-      const filePath = `posters/${fileName}`;
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('folder', 'poster');
 
-      const { data, error } = await supabase.storage
-        .from('poster')
-        .upload(filePath, file, {
-          cacheControl: '3600',
-          upsert: false
-        });
+      const response = await fetch('/api/upload', {
+        method: 'POST',
+        body: formData,
+      });
+      const payload = await response.json().catch(() => null);
 
-      if (!error && data) {
-        const { data: { publicUrl } } = supabase.storage
-          .from('poster')
-          .getPublicUrl(filePath);
-        setImageUrl(publicUrl);
-        setSuccessMsg('Poster berhasil diunggah ke Storage!');
+      if (response.ok && payload?.data?.url) {
+        setImageUrl(payload.data.url);
+        setSuccessMsg('Poster berhasil diunggah ke server!');
         setTimeout(() => setSuccessMsg(''), 3000);
         setUploading(false);
         return;
       }
+      setErrorMsg(payload?.error || 'Gagal mengunggah poster ke server.');
     } catch (err) {
-      console.warn("Storage upload failed, falling back to base64 loader", err);
+      console.warn("Local poster upload failed, falling back to base64 loader", err);
     }
 
     // The MySQL image_url column is TEXT, so only small files fit as a data URL.
     if (file.size > 48_000) {
-      setErrorMsg('Unggah ke Supabase Storage gagal dan ukuran poster terlalu besar untuk disimpan di MySQL. Masukkan URL poster atau pilih gambar di bawah 48 KB.');
+      setErrorMsg('Unggah poster gagal dan ukuran poster terlalu besar untuk disimpan di MySQL. Masukkan URL poster atau pilih gambar di bawah 48 KB.');
       setUploading(false);
       return;
     }

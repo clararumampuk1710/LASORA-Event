@@ -12,7 +12,6 @@ import {
   Volume2
 } from 'lucide-react';
 import PanitiaSidebar from '@/components/PanitiaSidebar';
-import { supabase } from '@/lib/supabaseClient';
 import { getLS, seedDefaultData } from '@/lib/dataStore';
 interface PanitiaNotification {
   id: string;
@@ -52,23 +51,19 @@ export default function PanitiaNotifikasi() {
     if (!user) return;
     setLoadingNotifs(true);
     try {
-      const { data, error } = await supabase
-        .from('notifikasi')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false });
-      if (!error && data) {
-        setNotifications(data.map((n: any) => ({
-          id: n.id,
-          title: n.title || n.judul || 'Notifikasi',
-          message: n.message || n.pesan || '',
-          time: n.time || 'Baru saja',
-          read: n.is_read || n.dibaca || false,
-          type: (n.type === 'pendaftaran' || n.type === 'peserta') ? 'peserta' : 'kegiatan',
-          link: n.link || null
-        })));
-      }
-    } catch (err) {}
+      const response = await fetch('/api/notifikasi');
+      const payload = await response.json().catch(() => null);
+      const data = response.ok && Array.isArray(payload?.data) ? payload.data : [];
+      setNotifications(data.map((n: any) => ({
+        id: String(n.id),
+        title: n.title || n.judul || 'Notifikasi',
+        message: n.message || n.pesan || '',
+        time: n.created_at ? new Date(n.created_at).toLocaleString('id-ID') : 'Baru saja',
+        read: Boolean(n.is_read ?? n.dibaca ?? false),
+        type: (n.type === 'pendaftaran' || n.type === 'peserta' || n.tipe === 'pendaftaran' || n.tipe === 'peserta') ? 'peserta' : 'kegiatan',
+        link: n.link || null
+      })));
+    } catch {}
     setLoadingNotifs(false);
   };
 
@@ -86,21 +81,23 @@ export default function PanitiaNotifikasi() {
   const markAllAsRead = async () => {
     if (!user) return;
     try {
-      await supabase
-        .from('notifikasi')
-        .update({ is_read: true })
-        .eq('user_id', user.id);
-    } catch (err) {}
+      await fetch('/api/notifikasi', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ markAll: true }),
+      });
+    } catch {}
     setNotifications(prev => prev.map(n => ({ ...n, read: true })));
   };
 
   const markAsRead = async (id: string) => {
     try {
-      await supabase
-        .from('notifikasi')
-        .update({ is_read: true })
-        .eq('id', id);
-    } catch (err) {}
+      await fetch('/api/notifikasi', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id }),
+      });
+    } catch {}
     setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n));
   };
 

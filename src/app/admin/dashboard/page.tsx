@@ -15,6 +15,8 @@ import {
   X
 } from 'lucide-react';
 import AdminSidebar from '@/components/AdminSidebar';
+import LanguageSwitcher from '@/components/LanguageSwitcher';
+import { useLanguage } from '@/context/LanguageContext';
 import { downloadPDFReport } from '@/lib/exportHelpers';
 import { 
   getAllKegiatan, 
@@ -36,6 +38,7 @@ import {
 
 export default function AdminDashboard() {
   const { user } = useAuth('admin');
+  const { t } = useLanguage();
   const router = useRouter();
 
   // Sidebar collapse state
@@ -125,7 +128,8 @@ export default function AdminDashboard() {
             <Search className="absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3 sm:gap-4">
+            <LanguageSwitcher />
             <button 
               onClick={() => router.push('/admin/notifikasi')}
               className="relative rounded-full p-2 text-gray-400 hover:bg-gray-50 transition-all cursor-pointer"
@@ -158,9 +162,9 @@ export default function AdminDashboard() {
           {/* HERO BANNER CARD */}
           <div className="bg-[#002D72] text-white p-8 md:p-10 rounded-[32px] shadow-xl relative overflow-hidden flex flex-col sm:flex-row sm:items-center justify-between gap-6">
             <div className="space-y-1 z-10">
-              <h1 className="text-2xl font-black font-display tracking-tight leading-none">Dashboard Admin</h1>
+              <h1 className="text-2xl font-black font-display tracking-tight leading-none">{t('dashboard.adminTitle')}</h1>
               <p className="text-xs text-white/80 leading-relaxed font-medium mt-1">
-                Kelola dan pantau seluruh aktivitas platform UINova.
+                {t('dashboard.adminSubtitle')}
               </p>
             </div>
             
@@ -179,7 +183,7 @@ export default function AdminDashboard() {
                 )}
                 className="border border-white/20 hover:bg-white/10 text-white font-extrabold px-5 py-3 rounded-2xl text-[10px] uppercase tracking-wider transition-all cursor-pointer flex items-center gap-2"
               >
-                <Download className="w-4 h-4" /> Unduh Laporan
+                <Download className="w-4 h-4" /> {t('dashboard.downloadReport')}
               </button>
             </div>
           </div>
@@ -187,10 +191,10 @@ export default function AdminDashboard() {
           {/* METRIC STATS ROW */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
             {[
-              { num: totalMahasiswa, label: 'Total Pengguna', trend: ' vs bln lalu', icon: <Users className="w-4 h-4 text-blue-600" />, bg: 'bg-blue-50' },
-              { num: totalPanitia, label: 'Total Panitia', trend: ' vs bln lalu', icon: <Activity className="w-4 h-4 text-indigo-600" />, bg: 'bg-indigo-50' },
-              { num: totalKegiatan, label: 'Total Kegiatan', trend: ' vs bln lalu', icon: <Calendar className="w-4 h-4 text-amber-600" />, bg: 'bg-amber-50' },
-              { num: totalSertifikat, label: 'Total Sertifikat', trend: ' vs bln lalu', icon: <Award className="w-4 h-4 text-emerald-600" />, bg: 'bg-emerald-50' }
+              { num: totalMahasiswa, label: t('dashboard.totalUsers'), trend: ' vs bln lalu', icon: <Users className="w-4 h-4 text-blue-600" />, bg: 'bg-blue-50' },
+              { num: totalPanitia, label: t('dashboard.totalCommittee'), trend: ' vs bln lalu', icon: <Activity className="w-4 h-4 text-indigo-600" />, bg: 'bg-indigo-50' },
+              { num: totalKegiatan, label: t('dashboard.totalEvents'), trend: ' vs bln lalu', icon: <Calendar className="w-4 h-4 text-amber-600" />, bg: 'bg-amber-50' },
+              { num: totalSertifikat, label: t('dashboard.totalCertificates'), trend: ' vs bln lalu', icon: <Award className="w-4 h-4 text-emerald-600" />, bg: 'bg-emerald-50' }
             ].map((stat, idx) => (
               <div 
                 key={idx} 
