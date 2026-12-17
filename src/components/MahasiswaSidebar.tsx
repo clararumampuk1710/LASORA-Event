@@ -45,7 +45,7 @@ export default function MahasiswaSidebar({ activeTab }: SidebarProps) {
     {
       key: 'beranda' as const,
       href: '/mahasiswa/dashboard',
-      label: t('nav.home'),
+      label: t('nav.dashboard'),
       icon: LayoutDashboard
     },
     {
@@ -85,6 +85,7 @@ export default function MahasiswaSidebar({ activeTab }: SidebarProps) {
       {/* Mobile Hamburger Menu Toggle Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
+        aria-label={isOpen ? t('common.close') : t('nav.expandSidebar')}
         className="fixed top-4 left-4 z-50 p-2.5 rounded-xl bg-[#062863] text-white lg:hidden shadow-lg border border-white/10 cursor-pointer hover:bg-[#0c377d] transition-all flex items-center justify-center"
       >
         {isOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -124,7 +125,7 @@ export default function MahasiswaSidebar({ activeTab }: SidebarProps) {
                   <div className="absolute inset-0 bg-black/10 rounded-full opacity-0 hover:opacity-100 transition-opacity" />
                 </button>
                 <div className="absolute left-full ml-4 top-1/2 -translate-y-1/2 px-2.5 py-1.5 bg-gray-800 text-white text-[10px] font-bold rounded-lg opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity whitespace-nowrap z-50 shadow-lg">
-                  Buka sidebar
+                  {t('nav.expandSidebar')}
                 </div>
               </div>
 
@@ -183,7 +184,7 @@ export default function MahasiswaSidebar({ activeTab }: SidebarProps) {
                   />
                   <div>
                     <span className="font-black text-white text-lg font-display tracking-tight leading-none">UINova</span>
-                    <p className="text-[8px] text-white/50 font-bold tracking-wider uppercase mt-0.5">Portal Mahasiswa</p>
+                    <p className="text-[8px] text-white/50 font-bold tracking-wider uppercase mt-0.5">{t('nav.studentPortal')}</p>
                   </div>
                 </div>
 
@@ -195,7 +196,7 @@ export default function MahasiswaSidebar({ activeTab }: SidebarProps) {
                     <PanelLeftClose className="w-5 h-5" />
                   </button>
                   <div className="absolute left-full ml-3 top-1/2 -translate-y-1/2 px-2.5 py-1.5 bg-gray-800 text-white text-[10px] font-bold rounded-lg opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity whitespace-nowrap z-50 shadow-lg">
-                    Tutup sidebar
+                    {t('nav.collapseSidebar')}
                   </div>
                 </div>
               </div>

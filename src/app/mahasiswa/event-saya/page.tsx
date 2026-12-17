@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import MahasiswaSidebar from '@/components/MahasiswaSidebar';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
+import { useLanguage } from '@/context/LanguageContext';
+import { localizeDefaultActivity } from '@/lib/localizeDefaultActivity';
 import { useNotifications } from '@/hooks/useNotifications';
 import { 
   getPendaftaranByUser, 
@@ -137,6 +139,7 @@ export default function EventSaya() {
   const { user } = useAuth('mahasiswa');
   const router = useRouter();
   const { unreadCount } = useNotifications();
+  const { t, language } = useLanguage();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   useEffect(() => {
@@ -169,8 +172,9 @@ export default function EventSaya() {
       else if (dateObj && dateObj < now) status = 'Selesai';
       else if (dateObj && (dateObj.getTime() - now.getTime()) < 24 * 60 * 60 * 1000) status = 'Menunggu Hari Pelaksanaan';
       else status = 'Terdaftar';
+      const localized = localizeDefaultActivity(k, t);
       return {
-        id: k.id, title: k.judul, faculty: k.fakultas, date: k.tanggal ? new Date(k.tanggal).toLocaleDateString('id-ID', {day:'numeric',month:'long',year:'numeric'}) : 'TBD', time: k.jam || '09.00 WIB', location: k.lokasi, image_url: k.image_url || 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=400&auto=format&fit=crop&q=80', type: k.kategori, status
+        id: k.id, title: localized.judul, faculty: k.fakultas, date: k.tanggal ? new Date(k.tanggal).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', {day:'numeric',month:'long',year:'numeric'}) : 'TBD', time: k.jam || '09.00 WIB', location: k.lokasi, image_url: k.image_url || 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=400&auto=format&fit=crop&q=80', type: localized.kategori, status
       } as RegisteredSeminar;
     }).filter(Boolean) as RegisteredSeminar[];
   });
@@ -202,13 +206,13 @@ export default function EventSaya() {
             else status = 'Terdaftar';
             return {
               id: k.id,
-              title: k.judul,
+              title: localizeDefaultActivity(k, t).judul,
               faculty: k.fakultas,
-              date: k.tanggal ? new Date(k.tanggal).toLocaleDateString('id-ID', {day:'numeric',month:'long',year:'numeric'}) : 'TBD',
+              date: k.tanggal ? new Date(k.tanggal).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', {day:'numeric',month:'long',year:'numeric'}) : 'TBD',
               time: k.jam || '09.00 WIB',
               location: k.lokasi,
               image_url: k.image_url || 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=400&auto=format&fit=crop&q=80',
-              type: k.kategori,
+              type: localizeDefaultActivity(k, t).kategori,
               status,
             } as RegisteredSeminar;
           })
@@ -223,11 +227,11 @@ export default function EventSaya() {
     };
 
     loadMyEvents();
-  }, [user]);
+  }, [user, t, language]);
 
 
   const studentName = user?.nama || "Shofwatunnisa";
-  const studentInfo = user?.program_studi ? `${user.program_studi} - ${user.fakultas}` : "Teknik Informatika - Fakultas Sains dan Teknologi";
+  const studentInfo = user?.program_studi ? `${user.program_studi} - ${user.fakultas}` : t('pages.defaultStudentInfo');
   const studentAvatar = user?.avatar_url || "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80";
 
   return (
@@ -244,8 +248,8 @@ export default function EventSaya() {
           <div className="relative w-full max-w-[180px] sm:max-w-xs ml-12 lg:ml-0">
             <input 
               type="text" 
-              placeholder="Cari agenda terdaftar..." 
-              className="w-full rounded-full border border-gray-200 bg-gray-50 py-2.5 pl-4 pr-10 text-[11px] focus:border-[#062863] focus:bg-white focus:outline-none transition-all text-gray-800"
+              placeholder={t('pages.myEventsSearch')}
+              className="w-full rounded-full border border-gray-200 bg-gray-50 py-2.5 pl-4 pr-10 text-sm focus:border-[#062863] focus:bg-white focus:outline-none transition-all text-gray-800"
             />
             <Search className="absolute right-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
           </div>
@@ -280,18 +284,18 @@ export default function EventSaya() {
         {/* MAIN BODY CONTENT */}
         <main className="p-4 md:p-10 space-y-8">
           <div>
-            <h2 className="text-2xl font-extrabold text-[#062863] font-display tracking-tight">Kegiatan Saya</h2>
-            <p className="text-gray-400 text-xs font-semibold mt-1">
-              Kelola semua kegiatan akademik yang sudah kamu daftar. Pantau jadwal dan akses link pertemuan di sini.
+            <h2 className="text-2xl font-extrabold text-[#062863] font-display tracking-tight">{t('nav.myEvents')}</h2>
+            <p className="text-gray-400 text-sm font-semibold mt-1">
+              {t('pages.myEventsDescription')}
             </p>
           </div>
 
           {/* TABS SELECTOR */}
           <div className="flex border-b border-gray-200 gap-2">
             {[
-              { key: 'akan-datang', label: 'Akan Datang' },
-              { key: 'sedang-berlangsung', label: 'Sedang Berlangsung' },
-              { key: 'selesai', label: 'Selesai' }
+              { key: 'akan-datang', label: t('pages.comingSoon') },
+              { key: 'sedang-berlangsung', label: t('pages.inProgress') },
+              { key: 'selesai', label: t('common.completed') }
             ].map((tab) => (
               <button
                 key={tab.key}
@@ -323,9 +327,9 @@ export default function EventSaya() {
                     <div className="w-16 h-16 bg-gray-50 rounded-2xl flex items-center justify-center mx-auto text-gray-400">
                       <BookmarkCheck className="w-8 h-8" />
                     </div>
-                    <h3 className="font-extrabold text-base text-[#062863] font-display">Belum Ada Event</h3>
+                    <h3 className="font-extrabold text-base text-[#062863] font-display">{t('pages.noRegisteredEvents')}</h3>
                     <p className="text-gray-400 text-xs max-w-sm mx-auto leading-relaxed">
-                      Tidak ada kegiatan akademik yang ditemukan untuk kategori ini.
+                      {t('pages.noRegisteredEventsDescription')}
                     </p>
                   </div>
                 );
@@ -367,7 +371,7 @@ export default function EventSaya() {
                               }`}>
                                 {event.status === 'Terdaftar' && <CheckCircle2 className="w-3 h-3 text-emerald-600" />}
                                 {isWaiting && <Clock className="w-3 h-3 text-amber-500" />}
-                                <span>{event.status}</span>
+                                <span>{event.status === 'Terdaftar' ? t('common.registered') : event.status === 'Selesai' ? t('common.completed') : t('common.pending')}</span>
                               </span>
                             </div>
                             <h3 className="font-extrabold text-[#062863] text-base leading-snug">
@@ -387,7 +391,7 @@ export default function EventSaya() {
                               onClick={() => router.push(`/mahasiswa/detail-seminar/${event.id}`)}
                               className="px-5 py-2.5 rounded-xl border border-[#9A7828] bg-white text-[#9A7828] hover:bg-[#9A7828]/5 text-xs font-bold transition-all cursor-pointer"
                             >
-                              Lihat Detail
+                              {t('dashboard.viewDetails')}
                             </button>
                             
                             {!isWaiting && event.status !== 'Selesai' && (
@@ -395,7 +399,7 @@ export default function EventSaya() {
                                 onClick={() => router.push(`/mahasiswa/detail-seminar/${event.id}`)}
                                 className="px-5 py-2.5 rounded-xl bg-[#062863] hover:bg-[#1B2D5B] text-white text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
                               >
-                                <span>Masuk Seminar</span>
+                                <span>{t('pages.joinSeminar')}</span>
                                 <Play className="w-3 h-3 fill-white" />
                               </button>
                             )}
@@ -408,11 +412,11 @@ export default function EventSaya() {
                   {/* Refresh / Load More */}
                   <div className="flex justify-center pt-4">
                     <button 
-                      onClick={() => alert('Jadwal diperbarui!')}
+                      onClick={() => alert(t('pages.scheduleUpdated'))}
                       className="flex items-center gap-2 border border-gray-250 bg-white hover:bg-gray-50 text-gray-500 font-bold px-6 py-3 rounded-full text-xs transition-all cursor-pointer shadow-sm"
                     >
                       <RefreshCw className="w-4 h-4 text-gray-400" />
-                      <span>Tampilkan Lebih Banyak</span>
+                      <span>{t('pages.refreshSchedule')}</span>
                     </button>
                   </div>
                 </div>

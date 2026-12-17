@@ -17,6 +17,7 @@ import {
 import { getKegiatanById, validateQrToken, isUserRegistered, isUserHadir, getWaktuHadir, recordAbsensi, daftarKegiatan, seedDefaultData } from '@/lib/dataStore';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
 import { useLanguage } from '@/context/LanguageContext';
+import { localizeDefaultActivity } from '@/lib/localizeDefaultActivity';
 
 interface Activity {
   id: string;
@@ -126,7 +127,7 @@ export default function AbsenPage({ params: paramsPromise }: { params: Promise<{
   const kegiatanId = params.kegiatanId;
 
   const { user, loading: authLoading } = useAuth();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const searchParams = useSearchParams();
   const router = useRouter();
   
@@ -160,12 +161,13 @@ export default function AbsenPage({ params: paramsPromise }: { params: Promise<{
       // 2. Fetch Activity Detail
       const k = await getKegiatanById(kegiatanId);
       if (k) {
+        const localizedActivity = localizeDefaultActivity(k, t);
         setActivity({
           id: k.id,
-          title: k.judul,
-          description: k.deskripsi,
-          category: k.kategori,
-          date: k.tanggal ? new Date(k.tanggal).toLocaleDateString('id-ID', {weekday:'long',day:'numeric',month:'long',year:'numeric'}) : '',
+          title: localizedActivity.judul,
+          description: localizedActivity.deskripsi,
+          category: localizedActivity.kategori,
+          date: k.tanggal ? new Date(k.tanggal).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', {weekday:'long',day:'numeric',month:'long',year:'numeric'}) : '',
           time: k.jam || '09.00 WIB',
           location: k.lokasi,
           speaker: k.narasumber,
@@ -197,14 +199,14 @@ export default function AbsenPage({ params: paramsPromise }: { params: Promise<{
     if (!authLoading) {
       validateAndLoad();
     }
-  }, [kegiatanId, token, user, authLoading]);
+  }, [kegiatanId, token, user, authLoading, language, t]);
 
   const handleAbsen = async () => {
     if (!user || !activity) return;
     setSubmitting(true);
 
     if (!isRegistered) {
-      alert("Absensi Gagal: Anda belum terdaftar dalam kegiatan ini. Silakan mendaftar terlebih dahulu di Katalog Kegiatan.");
+      alert(t('pages.attendanceFailed'));
       setSubmitting(false);
       return;
     }
@@ -221,7 +223,7 @@ export default function AbsenPage({ params: paramsPromise }: { params: Promise<{
         setHasAttended(true);
         setSuccess(true);
       } else {
-        alert(result.error || "Gagal mencatat absensi.");
+        alert(result.error || t('pages.recordAttendanceFailed'));
       }
     }
     setSubmitting(false);
@@ -282,7 +284,7 @@ export default function AbsenPage({ params: paramsPromise }: { params: Promise<{
             {activity.image_url ? (
               <img 
                 src={activity.image_url} 
-                alt="kegiatan" 
+                alt={t('pages.event')}
                 className="w-full h-full object-cover"
               />
             ) : (
@@ -314,7 +316,7 @@ export default function AbsenPage({ params: paramsPromise }: { params: Promise<{
             </div>
             <hr className="border-slate-100" />
             <div className="flex justify-between items-start gap-4">
-              <span>Event</span>
+              <span>{t('pages.event')}</span>
               <span className="text-[#1B2A63] font-bold text-right leading-tight max-w-[200px]">
                 {activity.title}
               </span>
@@ -329,7 +331,7 @@ export default function AbsenPage({ params: paramsPromise }: { params: Promise<{
           </button>
 
           <p className="text-[9px] text-gray-400 font-semibold text-center italic">
-            Sertifikat kehadiran akan tersedia di Dashboard dalam 1x24 jam.
+            {t('pages.attendanceCertificateDelay')}
           </p>
         </div>
       </div>
@@ -361,7 +363,7 @@ export default function AbsenPage({ params: paramsPromise }: { params: Promise<{
         <div className="text-center sm:text-left space-y-1 max-w-md mx-auto sm:max-w-none">
           <h1 className="text-xl md:text-2xl font-black text-[#1B2A63] font-display leading-tight">{t('absen.scanTitle')}</h1>
           <p className="text-[11px] text-gray-400 font-semibold">
-            Silakan verifikasi data diri dan detail kegiatan Anda sebelum melakukan konfirmasi kehadiran.
+            {t('pages.attendancePreconfirm')}
           </p>
         </div>
 
@@ -397,7 +399,7 @@ export default function AbsenPage({ params: paramsPromise }: { params: Promise<{
                   <Calendar className="w-3.5 h-3.5" />
                 </div>
                 <div className="text-[10px] leading-tight">
-                  <span className="text-[8px] text-gray-400 font-bold block uppercase">TANGGAL</span>
+                  <span className="text-[8px] text-gray-400 font-bold block uppercase">{t('pages.date')}</span>
                   <span className="font-extrabold text-[#062863]">{activity.date}</span>
                 </div>
               </div>
@@ -407,7 +409,7 @@ export default function AbsenPage({ params: paramsPromise }: { params: Promise<{
                   <Clock className="w-3.5 h-3.5" />
                 </div>
                 <div className="text-[10px] leading-tight">
-                  <span className="text-[8px] text-gray-400 font-bold block uppercase">WAKTU</span>
+                  <span className="text-[8px] text-gray-400 font-bold block uppercase">{t('common.time')}</span>
                   <span className="font-extrabold text-[#062863]">{activity.time}</span>
                 </div>
               </div>
@@ -417,7 +419,7 @@ export default function AbsenPage({ params: paramsPromise }: { params: Promise<{
                   <MapPin className="w-3.5 h-3.5" />
                 </div>
                 <div className="text-[10px] leading-tight">
-                  <span className="text-[8px] text-gray-400 font-bold block uppercase">LOKASI</span>
+                  <span className="text-[8px] text-gray-400 font-bold block uppercase">{t('pages.location')}</span>
                   <span className="font-extrabold text-[#062863]">{activity.location}</span>
                 </div>
               </div>
@@ -427,7 +429,7 @@ export default function AbsenPage({ params: paramsPromise }: { params: Promise<{
                   <Building className="w-3.5 h-3.5" />
                 </div>
                 <div className="text-[10px] leading-tight">
-                  <span className="text-[8px] text-gray-400 font-bold block uppercase">ORGANIZER</span>
+                  <span className="text-[8px] text-gray-400 font-bold block uppercase">{t('pages.organizer')}</span>
                   <span className="font-extrabold text-[#062863]">FST</span>
                 </div>
               </div>
@@ -458,14 +460,14 @@ export default function AbsenPage({ params: paramsPromise }: { params: Promise<{
                 <hr className="border-gray-100" />
 
                 <div className="flex items-center justify-between">
-                  <span className="text-[9px] text-gray-400 font-black uppercase tracking-wider">Status Pendaftaran</span>
+                  <span className="text-[9px] text-gray-400 font-black uppercase tracking-wider">{t('pages.registrationStatus')}</span>
                   {isRegistered ? (
                     <span className="bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full text-[9px] font-black border border-emerald-100 flex items-center gap-1 uppercase tracking-wide">
-                      ● Peserta Terdaftar
+                      ● {t('pages.participantRegistered')}
                     </span>
                   ) : (
                     <span className="bg-rose-50 text-rose-700 px-3 py-1 rounded-full text-[9px] font-black border border-rose-100 flex items-center gap-1 uppercase tracking-wide">
-                      ● Belum Terdaftar
+                      ● {t('pages.participantNotRegistered')}
                     </span>
                   )}
                 </div>
@@ -476,9 +478,9 @@ export default function AbsenPage({ params: paramsPromise }: { params: Promise<{
                   <Lock className="w-5 h-5" />
                 </div>
                 <div className="space-y-1">
-                  <p className="text-xs font-black text-[#1B2A63]">Belum Masuk Akun</p>
+                  <p className="text-xs font-black text-[#1B2A63]">{t('pages.notSignedIn')}</p>
                   <p className="text-[10px] text-gray-400 font-semibold leading-relaxed px-4">
-                    Silakan masuk terlebih dahulu menggunakan akun mahasiswa UINova untuk melakukan konfirmasi absensi.
+                    {t('pages.attendanceSignInPrompt')}
                   </p>
                 </div>
                 <button
@@ -495,12 +497,12 @@ export default function AbsenPage({ params: paramsPromise }: { params: Promise<{
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <span className="text-base">📇</span>
-                  <h3 className="font-extrabold text-sm tracking-wide">Konfirmasi Sekarang</h3>
+                  <h3 className="font-extrabold text-sm tracking-wide">{t('pages.confirmNow')}</h3>
                 </div>
                 <p className="text-[10px] text-white/70 font-semibold leading-relaxed">
                   {isRegistered 
-                    ? 'Tekan tombol di bawah untuk mencatat kehadiran Anda pada sistem administrasi terintegrasi.' 
-                    : 'Peringatan: Anda belum terdaftar pada kegiatan ini. Silakan mendaftar terlebih dahulu di katalog kegiatan.'}
+                    ? t('pages.attendanceInstructions')
+                    : t('pages.attendanceNotRegisteredWarning')}
                 </p>
               </div>
 
@@ -516,7 +518,7 @@ export default function AbsenPage({ params: paramsPromise }: { params: Promise<{
                     </>
                   ) : (
                     <>
-                      {isRegistered ? t('absen.attendNow') : t('common.noData')} <ArrowRight className="w-4 h-4" />
+                      {isRegistered ? t('absen.attendNow') : t('pages.participantNotRegistered')} <ArrowRight className="w-4 h-4" />
                     </>
                   )}
                 </button>
@@ -525,7 +527,7 @@ export default function AbsenPage({ params: paramsPromise }: { params: Promise<{
                   disabled
                   className="w-full py-3 bg-white/10 text-white/50 font-extrabold text-xs uppercase rounded-xl transition-all cursor-not-allowed flex items-center justify-center gap-2"
                 >
-                  Harap Login Dulu
+                  {t('pages.pleaseSignInFirst')}
                 </button>
               )}
             </div>

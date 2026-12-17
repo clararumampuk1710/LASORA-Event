@@ -16,9 +16,11 @@ import {
 } from 'lucide-react';
 import MahasiswaSidebar from '@/components/MahasiswaSidebar';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
+import { useLanguage } from '@/context/LanguageContext';
 import { useNotifications } from '@/hooks/useNotifications';
 import { sendNativeNotification } from '@/lib/pushNotifications';
 import { sendEmailNotification } from '@/lib/sendEmail';
+import { localizeDefaultActivity } from '@/lib/localizeDefaultActivity';
 import {
   getKegiatanById,
   daftarKegiatan,
@@ -52,6 +54,7 @@ export default function SeminarDetailPage({ params: paramsPromise }: { params: P
   const { id } = params;
   
   const { user } = useAuth('mahasiswa');
+  const { t, language } = useLanguage();
   const router = useRouter();
   const { unreadCount, addNotification } = useNotifications();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
@@ -90,20 +93,21 @@ export default function SeminarDetailPage({ params: paramsPromise }: { params: P
         if (!active) return;
         if (!kegiatanData) {
           setSeminar(null);
-          setStatusMsg({ type: 'error', text: 'Seminar tidak ditemukan atau belum tersedia.' });
+          setStatusMsg({ type: 'error', text: t('pages.seminarMissing') });
           return;
         }
+        const localizedActivity = localizeDefaultActivity(kegiatanData, t);
 
         setSeminar({
           id: kegiatanData.id,
-          title: kegiatanData.judul,
-          theme: kegiatanData.tema,
-          description: kegiatanData.deskripsi,
-          type: kegiatanData.kategori,
+          title: localizedActivity.judul,
+          theme: localizedActivity.tema,
+          description: localizedActivity.deskripsi,
+          type: localizedActivity.kategori,
           faculty: kegiatanData.fakultas,
           department: kegiatanData.program_studi,
           date: kegiatanData.tanggal
-            ? new Date(`${kegiatanData.tanggal}T00:00:00`).toLocaleDateString('id-ID', {
+            ? new Date(`${kegiatanData.tanggal}T00:00:00`).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', {
                 weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
               })
             : '',
@@ -113,7 +117,7 @@ export default function SeminarDetailPage({ params: paramsPromise }: { params: P
           registered: kegiatanData.peserta_terdaftar,
           image_url: kegiatanData.image_url,
           skpi_points: 0,
-          speaker: kegiatanData.narasumber || 'Belum ditentukan',
+          speaker: kegiatanData.narasumber || t('common.noData'),
           status: kegiatanData.status_pelaksanaan,
         });
         if (user) {
@@ -125,7 +129,7 @@ export default function SeminarDetailPage({ params: paramsPromise }: { params: P
           setSeminar(null);
           setStatusMsg({
             type: 'error',
-            text: err instanceof Error ? err.message : 'Gagal memuat data seminar.',
+            text: err instanceof Error ? err.message : t('pages.genericError'),
           });
         }
       } finally {
@@ -137,7 +141,7 @@ export default function SeminarDetailPage({ params: paramsPromise }: { params: P
     return () => {
       active = false;
     };
-  }, [id, user]);
+  }, [id, user, language, t]);
 
   useEffect(() => {
     let active = true;
@@ -152,14 +156,14 @@ export default function SeminarDetailPage({ params: paramsPromise }: { params: P
         if (active) {
           setStatusMsg({
             type: 'error',
-            text: error instanceof Error ? error.message : 'Rundown gagal dimuat.',
+            text: error instanceof Error ? error.message : t('pages.genericError'),
           });
         }
       });
     return () => {
       active = false;
     };
-  }, [id, seminar?.id]);
+  }, [id, seminar?.id, t]);
 
   const handleRegister = async () => {
     if (!user) { router.push('/login'); return; }
@@ -169,7 +173,7 @@ export default function SeminarDetailPage({ params: paramsPromise }: { params: P
     const registered = await isUserRegistered(id, user.id);
     if (registered) {
       setIsRegistered(true);
-      setStatusMsg({ type: 'info', text: 'Anda sudah terdaftar untuk kegiatan ini.' });
+      setStatusMsg({ type: 'info', text: t('pages.youAreRegistered') });
       return;
     }
 
@@ -180,7 +184,7 @@ export default function SeminarDetailPage({ params: paramsPromise }: { params: P
 
     if (!result.success) {
       setRegisterLoading(false);
-      setStatusMsg({ type: 'error', text: result.error || 'Gagal mendaftar.' });
+      setStatusMsg({ type: 'error', text: result.error || t('pages.registrationFailed') });
       return;
     }
 
@@ -189,30 +193,30 @@ export default function SeminarDetailPage({ params: paramsPromise }: { params: P
     setRegistrationCode(result.kode);
     setShowSuccessModal(true);
     setRegisterLoading(false);
-    setStatusMsg({ type: 'success', text: 'Pendaftaran Berhasil!' });
+    setStatusMsg({ type: 'success', text: t('pages.registrationSuccess') });
 
     addNotification({
       type: 'pendaftaran',
-      title: `Pendaftaran ${seminar?.title} berhasil.`,
-      message: `Selamat! Kode registrasi: ${result.kode}`
+      title: `${t('pages.registrationSuccess')}: ${seminar?.title}`,
+      message: `${t('pages.ticketIssued')}: ${result.kode}`
     });
 
     sendNativeNotification(
-      `Pendaftaran Berhasil! 🎉`,
-      `Anda telah sukses mendaftar untuk "${seminar?.title}".`,
+      `${t('pages.registrationSuccess')}! 🎉`,
+      `${t('pages.youAreRegistered')}: "${seminar?.title}".`,
       seminar?.image_url
     );
 
     sendEmailNotification(
       user.email,
-      `Konfirmasi Pendaftaran: ${seminar?.title}`,
-      `<p>Halo <strong>${user.nama}</strong>, pendaftaran Anda untuk <strong>"${seminar?.title}"</strong> berhasil! Kode: <strong>${result.kode}</strong></p>`
+      `${t('pages.registrationSuccess')}: ${seminar?.title}`,
+      `<p>${t('pages.registrationSuccess')} <strong>${user.nama}</strong>, <strong>"${seminar?.title}"</strong>. ${t('pages.registrationCode')}: <strong>${result.kode}</strong></p>`
     );
   };
 
 
   const studentName = user?.nama || "Shofwatunnisa";
-  const studentInfo = user?.program_studi ? `${user.program_studi} - ${user.fakultas}` : "Teknik Informatika - Fakultas Sains dan Teknologi";
+  const studentInfo = user?.program_studi ? `${user.program_studi} - ${user.fakultas}` : t('pages.defaultStudentInfo');
   const studentAvatar = user?.avatar_url || "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80";
 
   return (
@@ -230,7 +234,7 @@ export default function SeminarDetailPage({ params: paramsPromise }: { params: P
             onClick={() => router.push('/mahasiswa/katalog')}
             className="flex items-center gap-2 text-xs font-bold text-gray-500 hover:text-[#062863] transition-all cursor-pointer ml-12 lg:ml-0"
           >
-            <ArrowLeft className="w-4 h-4" /> Kembali ke Katalog
+            <ArrowLeft className="w-4 h-4" /> {t('pages.backToCatalog')}
           </button>
 
           <div className="flex items-center gap-3 sm:gap-6">
@@ -268,7 +272,7 @@ export default function SeminarDetailPage({ params: paramsPromise }: { params: P
           {fetchLoading ? (
             <div className="flex items-center justify-center flex-col py-20 gap-3">
               <div className="w-10 h-10 border-4 border-[#062863]/20 border-t-[#062863] rounded-full animate-spin"></div>
-              <p className="text-xs text-gray-400 font-bold tracking-wider uppercase">Memuat detail seminar...</p>
+              <p className="text-sm text-gray-400 font-bold tracking-wider uppercase">{t('pages.loadSeminarDetails')}</p>
             </div>
           ) : seminar ? (
             <div className="space-y-8 bg-white p-8 rounded-[32px] border border-gray-100 shadow-sm">
@@ -303,13 +307,13 @@ export default function SeminarDetailPage({ params: paramsPromise }: { params: P
                 
                 {/* Speaker detail */}
                 <div className="bg-gray-50 px-5 py-3 rounded-2xl border border-gray-100 flex items-center justify-between text-xs font-semibold">
-                  <span className="text-gray-400">Pembicara:</span>
+                  <span className="text-gray-400">{t('pages.speaker')}</span>
                   <span className="text-[#062863] font-bold">{seminar.speaker}</span>
                 </div>
 
                 {rundown.length > 0 && (
                   <div className="rounded-2xl border border-gray-100 bg-white p-5">
-                    <h2 className="mb-4 text-sm font-black uppercase tracking-wider text-[#062863]">Rundown Acara</h2>
+                    <h2 className="mb-4 text-sm font-black uppercase tracking-wider text-[#062863]">{t('pages.agenda')}</h2>
                     <div className="space-y-3">
                       {rundown.map((sesi) => {
                         const narasumber = pembicara.find((item) => item.id === sesi.pembicara_id);
@@ -321,8 +325,8 @@ export default function SeminarDetailPage({ params: paramsPromise }: { params: P
                             <div>
                               <p className="text-sm font-bold text-[#172554]">{sesi.judul}</p>
                               <p className="mt-1 text-xs text-gray-500">
-                                Narasumber: {narasumber?.nama || seminar.speaker}
-                                {sesi.moderator ? ` • Moderator: ${sesi.moderator}` : ""}
+                                {t('pages.speaker')} {narasumber?.nama || seminar.speaker}
+                                {sesi.moderator ? ` • ${t('pages.moderator')} ${sesi.moderator}` : ""}
                               </p>
                             </div>
                           </div>
@@ -356,7 +360,7 @@ export default function SeminarDetailPage({ params: paramsPromise }: { params: P
                         <Calendar className="w-4.5 h-4.5 text-[#9A7828]" />
                       </div>
                       <div>
-                        <p className="text-[10px] text-gray-400 uppercase tracking-wider font-extrabold">Tanggal</p>
+                        <p className="text-[10px] text-gray-400 uppercase tracking-wider font-extrabold">{t('pages.date')}</p>
                         <p className="text-xs font-bold text-[#062863]">{seminar.date}</p>
                       </div>
                     </div>
@@ -371,7 +375,7 @@ export default function SeminarDetailPage({ params: paramsPromise }: { params: P
                         )}
                       </div>
                       <div>
-                        <p className="text-[10px] text-gray-400 uppercase tracking-wider font-extrabold">Lokasi</p>
+                        <p className="text-[10px] text-gray-400 uppercase tracking-wider font-extrabold">{t('pages.location')}</p>
                         <p className="text-xs font-bold text-[#062863]">
                           {isZoom ? (
                             <span className="flex items-center gap-1.5 flex-wrap">
@@ -391,9 +395,9 @@ export default function SeminarDetailPage({ params: paramsPromise }: { params: P
                         <Users className="w-4.5 h-4.5 text-[#9A7828]" />
                       </div>
                       <div>
-                        <p className="text-[10px] text-gray-400 uppercase tracking-wider font-extrabold">Kuota Peserta</p>
+                        <p className="text-[10px] text-gray-400 uppercase tracking-wider font-extrabold">{t('pages.participantQuota')}</p>
                         <p className="text-xs font-bold text-[#062863]">
-                          {seminar.registered}/{seminar.quota} Terdaftar
+                          {seminar.registered}/{seminar.quota} {t('pages.registered')}
                         </p>
                       </div>
                     </div>
@@ -403,7 +407,7 @@ export default function SeminarDetailPage({ params: paramsPromise }: { params: P
 
               {/* DESCRIPTION */}
               <div className="space-y-4">
-                <h3 className="font-extrabold text-[#062863] text-sm tracking-wide uppercase">Deskripsi Kegiatan</h3>
+                <h3 className="font-extrabold text-[#062863] text-sm tracking-wide uppercase">{t('pages.eventDescription')}</h3>
                 <p className="text-gray-500 text-xs leading-relaxed text-justify">
                   {seminar.description}
                 </p>
@@ -412,10 +416,10 @@ export default function SeminarDetailPage({ params: paramsPromise }: { params: P
               {/* REGISTRATION BUTTON */}
               <div className="pt-6 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div className="text-center sm:text-left">
-                  <p className="text-[10px] text-gray-400 uppercase tracking-wider font-extrabold">Biaya Investasi</p>
+                  <p className="text-[10px] text-gray-400 uppercase tracking-wider font-extrabold">{t('pages.registrationFee')}</p>
                   <p className="text-xl font-black text-[#C27D38] font-display">
                     {seminar.fee <= 0
-                      ? 'GRATIS'
+                      ? t('pages.free')
                       : new Intl.NumberFormat('id-ID', {
                           style: 'currency',
                           currency: 'IDR',
@@ -429,28 +433,28 @@ export default function SeminarDetailPage({ params: paramsPromise }: { params: P
                     disabled 
                     className="w-full sm:w-auto bg-green-50 border border-green-200 text-green-700 font-extrabold px-10 py-4 rounded-2xl text-xs tracking-wider uppercase flex items-center justify-center gap-1 cursor-default"
                   >
-                    <UserCheck className="w-4 h-4" /> Anda Telah Terdaftar
+                    <UserCheck className="w-4 h-4" /> {t('pages.youAreRegistered')}
                   </button>
                 ) : seminar.status === 'selesai' ? (
                   <button 
                     disabled 
                     className="w-full sm:w-auto bg-red-50 border border-red-200 text-red-700 font-extrabold px-10 py-4 rounded-2xl text-xs tracking-wider uppercase cursor-not-allowed"
                   >
-                    Kegiatan Telah Selesai
+                    {t('pages.eventCompleted')}
                   </button>
                 ) : seminar.status === 'berlangsung' ? (
                   <button 
                     disabled 
                     className="w-full sm:w-auto bg-emerald-50 border border-emerald-200 text-emerald-700 font-extrabold px-10 py-4 rounded-2xl text-xs tracking-wider uppercase cursor-not-allowed"
                   >
-                    Kegiatan Sedang Berlangsung
+                    {t('pages.eventInProgress')}
                   </button>
                 ) : seminar.registered >= seminar.quota ? (
                   <button 
                     disabled 
                     className="w-full sm:w-auto bg-gray-100 text-gray-400 font-extrabold px-10 py-4 rounded-2xl text-xs tracking-wider uppercase cursor-not-allowed"
                   >
-                    Kuota Penuh
+                    {t('pages.quotaFull')}
                   </button>
                 ) : (
                   <button
@@ -458,7 +462,7 @@ export default function SeminarDetailPage({ params: paramsPromise }: { params: P
                     disabled={registerLoading}
                     className="w-full sm:w-auto bg-[#062863] hover:bg-[#1B2D5B] text-white font-extrabold px-10 py-4 rounded-2xl text-xs tracking-wider uppercase transition-all shadow-md shadow-[#062863]/10 disabled:opacity-50 cursor-pointer"
                   >
-                    {registerLoading ? 'Memproses...' : 'Daftar Kegiatan Sekarang'}
+                    {registerLoading ? t('common.loading') : t('pages.registerEvent')}
                   </button>
                 )}
               </div>
@@ -466,10 +470,10 @@ export default function SeminarDetailPage({ params: paramsPromise }: { params: P
             </div>
           ) : (
             <div className="text-center bg-white p-12 rounded-[32px] border border-gray-100 shadow-sm space-y-4">
-              <h2 className="text-[#062863] font-bold text-lg font-display">Data Tidak Tersedia</h2>
-              <p className="text-gray-400 text-xs">Detail seminar tidak ditemukan atau telah dihapus.</p>
+              <h2 className="text-[#062863] font-bold text-lg font-display">{t('pages.unavailableData')}</h2>
+              <p className="text-gray-400 text-sm">{t('pages.seminarMissing')}</p>
               <Link href="/mahasiswa/katalog" className="text-[#062863] font-bold text-xs hover:underline inline-block mt-2">
-                Kembali ke Katalog
+                {t('pages.backToCatalog')}
               </Link>
             </div>
           )}
@@ -489,8 +493,8 @@ export default function SeminarDetailPage({ params: paramsPromise }: { params: P
             
             {/* Title */}
             <div className="space-y-1">
-              <h3 className="text-xl font-bold text-[#062863] font-display">Pendaftaran Berhasil</h3>
-              <p className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">Tiket Elektronik Anda Telah Terbit</p>
+              <h3 className="text-xl font-bold text-[#062863] font-display">{t('pages.registrationSuccess')}</h3>
+              <p className="text-sm text-gray-400 font-semibold uppercase tracking-wider">{t('pages.ticketIssued')}</p>
             </div>
 
             {/* Registration Code */}
@@ -500,7 +504,7 @@ export default function SeminarDetailPage({ params: paramsPromise }: { params: P
 
             {/* Description */}
             <p className="text-[10px] text-gray-400 font-medium leading-relaxed px-2">
-              Silakan simpan kode pendaftaran di atas. Anda juga dapat melihat tiket ini kapan saja pada menu <strong>Kegiatan Saya</strong>.
+              {t('pages.keepRegistrationCode')}
             </p>
 
             {/* OK Button */}
@@ -508,7 +512,7 @@ export default function SeminarDetailPage({ params: paramsPromise }: { params: P
               onClick={() => setShowSuccessModal(false)}
               className="w-full bg-[#10B981] hover:bg-[#0D9488] text-white font-extrabold py-3.5 px-4 rounded-2xl text-xs tracking-wider uppercase transition-all shadow-md shadow-[#10B981]/15 cursor-pointer mt-2"
             >
-              Oke
+              {t('pages.ok')}
             </button>
           </div>
         </div>

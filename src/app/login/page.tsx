@@ -47,13 +47,13 @@ export default function LoginPage() {
       };
 
       if (!response.ok || !result.user) {
-        throw new Error(result.error || 'Email atau password salah.');
+        throw new Error(result.error || t('pages.emailOrPasswordIncorrect'));
       }
 
-      setSuccessMsg('Berhasil Masuk! Mengarahkan ke Dashboard...');
+      setSuccessMsg(t('auth.loginSuccess'));
       window.setTimeout(() => router.replace(ROLE_DASHBOARD[result.user!.role]), 600);
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : 'Terjadi kesalahan saat masuk.');
+      setErrorMsg(error instanceof Error ? error.message : t('pages.errorSigningIn'));
     } finally {
       setLoading(false);
     }
@@ -68,7 +68,7 @@ export default function LoginPage() {
         <div className="absolute inset-0 z-0">
           <img 
             src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1200&q=80" 
-            alt="Students Studying" 
+            alt={t('pages.studentStudyingAlt')}
             className="w-full h-full object-cover opacity-75"
           />
           <div className="absolute inset-0 bg-[#062863]/80 mix-blend-multiply"></div>
@@ -229,7 +229,7 @@ export default function LoginPage() {
           </div>
 
           <div className="text-center text-[10px] text-gray-400/70 pt-6">
-            <p>© 2026 UIN Syarif Hidayatullah Jakarta. All rights reserved.</p>
+            <p>© 2026 UIN Syarif Hidayatullah Jakarta. {t('pages.allRightsReserved')}</p>
           </div>
 
         </div>

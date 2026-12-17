@@ -1,12 +1,13 @@
-export type Language = "id" | "en" | "ar" | "zh";
+export type Language = "id" | "en";
 
-export const SUPPORTED_LANGUAGES: readonly Language[] = ["id", "en", "ar", "zh"];
+export const SUPPORTED_LANGUAGES: readonly Language[] = ["id", "en"];
 
 export function isValidLanguage(value: unknown): value is Language {
-  return value === "id" || value === "en" || value === "ar" || value === "zh";
+  return value === "id" || value === "en";
 }
 
 export interface TranslationDictionary {
+  pages: Record<string, string>;
   common: {
     appName: string;
     back: string;
@@ -52,6 +53,21 @@ export interface TranslationDictionary {
     free: string;
     markAllRead: string;
     markAsRead: string;
+    today: string;
+    registered: string;
+    completed: string;
+    available: string;
+    open: string;
+    noResults: string;
+    review: string;
+    clear: string;
+    account: string;
+    events: string;
+    distributed: string;
+  };
+  languageSwitcher: {
+    selectLanguage: string;
+    languageOptions: string;
   };
   nav: {
     home: string;
@@ -75,6 +91,9 @@ export interface TranslationDictionary {
     faculties: string;
     collapseSidebar: string;
     expandSidebar: string;
+    adminPortal: string;
+    studentPortal: string;
+    committeePortal: string;
   };
   landing: {
     badge: string;
@@ -196,6 +215,46 @@ export interface TranslationDictionary {
     verificationQueue: string;
     approve: string;
     reject: string;
+    studentWelcomeBadge: string;
+    studentWelcomeDescription: string;
+    exploreCatalog: string;
+    studentMyEvents: string;
+    completedEvents: string;
+    ownedCertificates: string;
+    eventsToday: string;
+    upcomingDescription: string;
+    recommendationsTitle: string;
+    recommendationsDescription: string;
+    viewDetails: string;
+    noUpcomingMatches: string;
+    noRecommendationMatches: string;
+    committeeWelcomeTitle: string;
+    totalFacultyEvents: string;
+    totalStudents: string;
+    waitingVerification: string;
+    monthlyParticipantGrowth: string;
+    registrationStats2026: string;
+    newParticipants: string;
+    viewAll: string;
+    eventName: string;
+    openStatus: string;
+    addEvent: string;
+    generateCertificates: string;
+    qrAttendance: string;
+    mostPopular: string;
+    latestActivity: string;
+    certificateIssuance: string;
+    publish: string;
+    noNewRegistrationActivity: string;
+    noNewCertificateQueue: string;
+    adminInfrastructureStatus: string;
+    infrastructureDescription: string;
+    operational: string;
+    activeTrend: string;
+    versusLastMonth: string;
+    waitingVerificationActivities: string;
+    metric: string;
+    value: string;
   };
   notifications: {
     title: string;

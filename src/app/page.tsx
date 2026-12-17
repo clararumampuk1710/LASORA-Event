@@ -15,7 +15,7 @@ import LanguageSwitcher from '@/components/LanguageSwitcher';
 import { useLanguage } from '@/context/LanguageContext';
 
 export default function LandingPage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [activeTab, setActiveTab] = useState<'beranda' | 'tentang' | 'katalog'>('beranda');
   const [hoveredTab, setHoveredTab] = useState<'beranda' | 'tentang' | 'katalog' | null>(null);
   
@@ -23,63 +23,63 @@ export default function LandingPage() {
 
   const seminars = [
     { 
-      type: 'Webinar', 
+      type: t('pages.categoryWebinar'),
       fakultas: 'FST • Teknik Informatika', 
-      judul: 'AI & Machine Learning untuk Riset Akademik', 
-      desc: 'Workshop hands-on bersama praktisi industri membahas penerapan AI dalam riset akademik.', 
-      tanggal: '20 Juni 2026, 09.00 WIB', 
+      judul: t('pages.demoTitle1'),
+      desc: t('pages.demoDesc1'),
+      tanggal: `${new Date(2026, 5, 20).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}, 09.00 WIB`,
       lokasi: 'Auditorium FST Lt. 4', 
-      peserta: '0/150 peserta', 
+      peserta: `0/150 ${t('common.participants').toLowerCase()}`,
       img: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=600&auto=format&fit=crop&q=80'
     },
     { 
-      type: 'Webinar', 
+      type: t('pages.categoryWebinar'),
       fakultas: 'FEB • Perbankan Syariah', 
-      judul: 'Webinar Nasional: Ekonomi Syariah di Era Digital', 
-      desc: 'Webinar yang membahas perkembangan ekonomi syariah di era transformasi digital.', 
-      tanggal: '25 Juni 2026, 13.00 WIB', 
+      judul: t('pages.demoTitle2'),
+      desc: t('pages.demoDesc2'),
+      tanggal: `${new Date(2026, 5, 25).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}, 13.00 WIB`,
       lokasi: 'Zoom Meeting', 
-      peserta: '0/500 peserta', 
+      peserta: `0/500 ${t('common.participants').toLowerCase()}`,
       img: 'https://images.unsplash.com/photo-1591115765373-5207764f72e7?w=600&auto=format&fit=crop&q=80'
     },
     { 
-      type: 'Kuliah Umum', 
+      type: t('pages.categoryLecture'),
       fakultas: 'FAH • Hubungan Internasional', 
-      judul: 'Diplomasi Indonesia di Forum Internasional', 
-      desc: 'Kuliah umum bersama praktisi dan akademisi yang membahas peran Indonesia dalam menghadapi tantangan global.', 
-      tanggal: '2 Juli 2026, 10.00 WIB', 
+      judul: t('pages.demoTitle3'),
+      desc: t('pages.demoDesc3'),
+      tanggal: `${new Date(2026, 6, 2).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}, 10.00 WIB`,
       lokasi: 'Auditorium Utama Harun Nasution', 
-      peserta: '0/300 peserta', 
+      peserta: `0/300 ${t('common.participants').toLowerCase()}`,
       img: 'https://images.unsplash.com/photo-1475721027785-f74eccf877e2?w=600&auto=format&fit=crop&q=80'
     },
     { 
-      type: 'Workshop', 
+      type: t('pages.categoryWorkshop'),
       fakultas: 'FST • Fisika', 
-      judul: 'Pemanfaatan Fisika dalam Teknologi Energi Terbarukan', 
-      desc: 'Workshop interaktif tentang penerapan konsep fisika dalam pengembangan teknologi energi terbarukan dan berkelanjutan.', 
-      tanggal: '20 Juni 2026, 09.00 WIB', 
+      judul: t('pages.demoTitle4'),
+      desc: t('pages.demoDesc4'),
+      tanggal: `${new Date(2026, 5, 20).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}, 09.00 WIB`,
       lokasi: 'Auditorium FST Lt. 4', 
-      peserta: '0/150 peserta', 
+      peserta: `0/150 ${t('common.participants').toLowerCase()}`,
       img: 'https://images.unsplash.com/photo-1567168544813-cc03465b4fa8?w=600&auto=format&fit=crop&q=80'
     },
     { 
-      type: 'Webinar', 
+      type: t('pages.categoryWebinar'),
       fakultas: 'FEB • Manajemen', 
-      judul: 'Manajemen Bisnis Berbasis Data', 
-      desc: 'Webinar yang membahas strategi pemanfaatan data untuk mendukung pengambilan keputusan dan pengembangan bisnis modern.', 
-      tanggal: '25 Juni 2026, 13.00 WIB', 
+      judul: t('pages.demoTitle5'),
+      desc: t('pages.demoDesc5'),
+      tanggal: `${new Date(2026, 5, 25).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}, 13.00 WIB`,
       lokasi: 'Zoom Meeting', 
-      peserta: '0/500 peserta', 
+      peserta: `0/500 ${t('common.participants').toLowerCase()}`,
       img: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=600&auto=format&fit=crop&q=80'
     },
     { 
-      type: 'Seminar', 
+      type: t('pages.categorySeminar'),
       fakultas: 'FSH • Ilmu Hukum', 
-      judul: 'Hukum Siber dan Kejahatan Digital', 
-      desc: 'Seminar mengenai regulasi hukum siber, perlindungan data pribadi, serta tantangan kejahatan digital di era teknologi.', 
-      tanggal: '2 Juli 2026, 10.00 WIB', 
+      judul: t('pages.demoTitle6'),
+      desc: t('pages.demoDesc6'),
+      tanggal: `${new Date(2026, 6, 2).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}, 10.00 WIB`,
       lokasi: 'Auditorium Utama Harun Nasution', 
-      peserta: '0/300 peserta', 
+      peserta: `0/300 ${t('common.participants').toLowerCase()}`,
       img: 'https://images.unsplash.com/photo-1505373877841-8d25f7d46678?w=600&auto=format&fit=crop&q=80'
     },
   ];
@@ -205,7 +205,7 @@ export default function LandingPage() {
           <div className="absolute right-[5%] top-[10px] w-[310px] h-[270px] md:w-[360px] md:h-[310px] rounded-[32px] overflow-hidden shadow-xl border-4 border-white transition-all duration-300 z-10 bg-slate-100">
             <img 
               src="https://images.unsplash.com/photo-1505373877841-8d25f7d46678?w=800&auto=format&fit=crop&q=80" 
-              alt="Auditorium Presentation" 
+              alt={t('pages.auditoriumImageAlt')}
               className="w-full h-full object-cover"
             />
           </div>
@@ -214,7 +214,7 @@ export default function LandingPage() {
           <div className="absolute left-[2%] top-[140px] md:top-[160px] w-[195px] h-[225px] md:w-[225px] md:h-[255px] rounded-[28px] overflow-hidden shadow-2xl border-4 border-white transform -rotate-8 hover:rotate-0 hover:scale-105 transition-all duration-300 z-30 bg-slate-100">
             <img 
               src="https://images.unsplash.com/photo-1475721027785-f74eccf877e2?w=600&auto=format&fit=crop&q=80" 
-              alt="Presentation Slide" 
+              alt={t('pages.presentationSlideAlt')}
               className="w-full h-full object-cover"
             />
           </div>
@@ -223,7 +223,7 @@ export default function LandingPage() {
           <div className="absolute right-[2%] top-[155px] md:top-[180px] w-[195px] h-[225px] md:w-[225px] md:h-[255px] rounded-[28px] overflow-hidden shadow-2xl border-4 border-white transform rotate-3 hover:rotate-0 hover:scale-105 transition-all duration-300 z-20 bg-slate-100">
             <img 
               src="https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=600&auto=format&fit=crop&q=80" 
-              alt="Lecture Room" 
+              alt={t('pages.lectureHallImageAlt')}
               className="w-full h-full object-cover"
             />
           </div>
@@ -293,10 +293,10 @@ export default function LandingPage() {
       {/* STATISTICS BANNER */}
       <section className="bg-[#062863] py-14 grid grid-cols-2 lg:grid-cols-4 text-center text-white gap-8 px-16">
         {[
-          { num: '12', label: 'FAKULTAS', gold: false },
-          { num: '50+', label: 'SEMINAR / BULAN', gold: true },
-          { num: '1000+', label: 'MAHASISWA', gold: false },
-          { num: '1', label: 'PLATFORM TERPADU', gold: true }
+          { num: '12', label: t('pages.facultyStat'), gold: false },
+          { num: '50+', label: t('pages.monthlySeminarsStat'), gold: true },
+          { num: '1000+', label: t('pages.studentsStat'), gold: false },
+          { num: '1', label: t('pages.unifiedPlatformStat'), gold: true }
         ].map((stat, idx) => (
           <div key={idx} className="space-y-1">
             <p className={`text-4xl lg:text-5xl font-black font-display ${stat.gold ? 'text-[#C9A84C]' : 'text-white'}`}>
@@ -483,7 +483,7 @@ export default function LandingPage() {
               >
                 {t('nav.about')}
               </button>
-              <Link href="/login" className="hover:text-white transition-colors">FAQ</Link>
+              <Link href="/login" className="hover:text-white transition-colors">{t('pages.faq')}</Link>
             </div>
           </div>
 
@@ -496,7 +496,7 @@ export default function LandingPage() {
           </div>
 
           <div className="space-y-4">
-            <h4 className="font-bold text-sm tracking-wide">Kontak</h4>
+            <h4 className="font-bold text-sm tracking-wide">{t('pages.contact')}</h4>
             <div className="space-y-3 text-xs text-[#FAF8F5]/60">
               <div className="flex items-start gap-2.5">
                 {/* MapPin SVG */}
@@ -504,7 +504,7 @@ export default function LandingPage() {
                   <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
                   <circle cx="12" cy="10" r="3"></circle>
                 </svg>
-                <span>Jl. Ir. H. Juanda No.95, Ciputat, Tangerang Selatan</span>
+                <span>{t('pages.address')}</span>
               </div>
               <div className="flex items-center gap-2.5">
                 {/* Mail SVG */}
@@ -526,7 +526,7 @@ export default function LandingPage() {
         </div>
 
         <div className="border-t border-white/5 pt-8 text-center text-[11px] text-[#FAF8F5]/40 font-medium">
-          <p>© 2026 UINova Academic. All rights reserved.</p>
+          <p>© 2026 UINova. {t('pages.copyright')}</p>
         </div>
       </footer>
 

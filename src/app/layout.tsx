@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   description: "Platform katalog seminar terpusat khusus untuk lingkungan UIN Syarif Hidayatullah Jakarta.",
 };
 
-const LANGUAGE_INIT_SCRIPT = `(function(){try{var l=localStorage.getItem('lasora_lang');if(!l){var m=document.cookie.match(/(?:^|;\\s*)lasora_lang=([^;]+)/);if(m)l=decodeURIComponent(m[1]);}if(l==='id'||l==='en'||l==='ar'||l==='zh'){document.documentElement.lang=l;document.documentElement.dir='ltr';}}catch(e){}})();`;
+export const dynamic = "force-dynamic";
 
 export default async function RootLayout({
   children,
@@ -42,7 +42,6 @@ export default async function RootLayout({
       className={`${outfit.variable} ${plusJakarta.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col font-sans bg-[#FAF8F5] text-[#0A2540]">
-        <script dangerouslySetInnerHTML={{ __html: LANGUAGE_INIT_SCRIPT }} />
         <LanguageProvider initialLanguage={initialLanguage}>
           {children}
           <NotificationPermissionPrompt />

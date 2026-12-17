@@ -1,17 +1,13 @@
 "use client";
 
-import React, { createContext, useContext, useState, useCallback, useEffect } from "react";
+import React, { createContext, useContext, useState, useCallback } from "react";
 import { id } from "@/locales/id";
 import { en } from "@/locales/en";
-import { ar } from "@/locales/ar";
-import { zh } from "@/locales/zh";
-import { isValidLanguage, type Language, type TranslationDictionary } from "@/locales/types";
+import type { Language, TranslationDictionary } from "@/locales/types";
 
 const DICTIONARIES: Record<Language, TranslationDictionary> = {
   id,
   en,
-  ar,
-  zh,
 };
 
 export const LANGUAGE_STORAGE_KEY = "lasora_lang";
@@ -48,7 +44,9 @@ function persistLanguage(lang: Language) {
   if (typeof window !== "undefined") {
     try {
       window.localStorage.setItem(LANGUAGE_STORAGE_KEY, lang);
-    } catch {}
+    } catch (error) {
+      console.warn("Could not save the selected language in local storage.", error);
+    }
   }
 }
 
@@ -60,24 +58,6 @@ export function LanguageProvider({
   initialLanguage?: Language;
 }) {
   const [language, setLanguageState] = useState<Language>(initialLanguage);
-
-  useEffect(() => {
-    try {
-      const stored = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
-      if (isValidLanguage(stored) && stored !== language) {
-        setLanguageState(stored);
-        persistLanguage(stored);
-      } else {
-        document.documentElement.lang = language;
-        document.documentElement.dir = "ltr";
-      }
-    } catch {
-      document.documentElement.lang = language;
-      document.documentElement.dir = "ltr";
-    }
-    // Only sync on initial mount from localStorage if cookie differed
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   const setLanguage = useCallback((nextLang: Language) => {
     setLanguageState(nextLang);

@@ -122,8 +122,8 @@ export default function AdminDashboard() {
           <div className="relative w-full max-w-[220px] sm:max-w-md ml-12 lg:ml-0">
             <input 
               type="text" 
-              placeholder="Cari data, kegiatan, atau panitia..." 
-              className="w-full rounded-full border border-gray-250 bg-gray-50/50 py-2.5 pl-10 pr-4 text-[11px] focus:border-[#062863] focus:bg-white focus:outline-none transition-all text-gray-800"
+              placeholder={t('dashboard.searchParticipants')}
+              className="w-full rounded-full border border-gray-250 bg-gray-50/50 py-2.5 pl-10 pr-4 text-sm focus:border-[#062863] focus:bg-white focus:outline-none transition-all text-gray-800"
             />
             <Search className="absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
           </div>
@@ -171,13 +171,13 @@ export default function AdminDashboard() {
             <div className="flex items-center gap-3 shrink-0 z-10">
               <button 
                 onClick={() => downloadPDFReport(
-                  'Laporan Ringkasan Aktivitas UINova FST',
-                  ['Metrik', 'Nilai', 'Status'],
+                  t('dashboard.adminTitle'),
+                  [t('dashboard.metric'), t('dashboard.value'), t('common.status')],
                   [
-                    ['Total Pengguna', `${totalMahasiswa} Mahasiswa`, 'FST Terdaftar'],
-                    ['Total Panitia', `${totalPanitia} Akun`, 'Aktif'],
-                    ['Total Kegiatan', `${totalKegiatan} Kegiatan`, 'Disetujui'],
-                    ['Total Sertifikat Terbit', `${totalSertifikat} Sertifikat`, 'Didistribusikan']
+                    [t('dashboard.totalUsers'), `${totalMahasiswa} ${t('auth.roleMahasiswa')}`, t('common.registered')],
+                    [t('dashboard.totalCommittee'), `${totalPanitia} ${t('common.account')}`, t('common.active')],
+                    [t('dashboard.totalEvents'), `${totalKegiatan} ${t('common.events')}`, t('common.approved')],
+                    [t('dashboard.totalCertificates'), `${totalSertifikat} ${t('nav.certificates')}`, t('common.distributed')]
                   ],
                   'Laporan_Ringkasan_Admin.pdf'
                 )}
@@ -191,10 +191,10 @@ export default function AdminDashboard() {
           {/* METRIC STATS ROW */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
             {[
-              { num: totalMahasiswa, label: t('dashboard.totalUsers'), trend: ' vs bln lalu', icon: <Users className="w-4 h-4 text-blue-600" />, bg: 'bg-blue-50' },
-              { num: totalPanitia, label: t('dashboard.totalCommittee'), trend: ' vs bln lalu', icon: <Activity className="w-4 h-4 text-indigo-600" />, bg: 'bg-indigo-50' },
-              { num: totalKegiatan, label: t('dashboard.totalEvents'), trend: ' vs bln lalu', icon: <Calendar className="w-4 h-4 text-amber-600" />, bg: 'bg-amber-50' },
-              { num: totalSertifikat, label: t('dashboard.totalCertificates'), trend: ' vs bln lalu', icon: <Award className="w-4 h-4 text-emerald-600" />, bg: 'bg-emerald-50' }
+              { num: totalMahasiswa, label: t('dashboard.totalUsers'), trend: t('dashboard.versusLastMonth'), icon: <Users className="w-4 h-4 text-blue-600" />, bg: 'bg-blue-50' },
+              { num: totalPanitia, label: t('dashboard.totalCommittee'), trend: t('dashboard.versusLastMonth'), icon: <Activity className="w-4 h-4 text-indigo-600" />, bg: 'bg-indigo-50' },
+              { num: totalKegiatan, label: t('dashboard.totalEvents'), trend: t('dashboard.versusLastMonth'), icon: <Calendar className="w-4 h-4 text-amber-600" />, bg: 'bg-amber-50' },
+              { num: totalSertifikat, label: t('dashboard.totalCertificates'), trend: t('dashboard.versusLastMonth'), icon: <Award className="w-4 h-4 text-emerald-600" />, bg: 'bg-emerald-50' }
             ].map((stat, idx) => (
               <div 
                 key={idx} 
@@ -210,7 +210,7 @@ export default function AdminDashboard() {
                 <div className="flex items-end justify-between mt-3">
                   <p className="text-2xl font-black text-[#062863] font-display leading-none">{stat.num}</p>
                   <span className="text-[8px] text-emerald-600 font-extrabold uppercase tracking-wide">
-                    📈 Aktif <span className="text-[7px] text-gray-400 font-semibold normal-case">{stat.trend}</span>
+                    📈 {t('dashboard.activeTrend')} <span className="text-[7px] text-gray-400 font-semibold normal-case">{stat.trend}</span>
                   </span>
                 </div>
               </div>
@@ -227,10 +227,10 @@ export default function AdminDashboard() {
               <div className="bg-white rounded-[32px] border border-gray-150 p-6 md:p-8 shadow-sm space-y-6">
                 <div className="flex items-center justify-between border-b border-gray-50 pb-2">
                   <h3 className="font-extrabold text-sm text-[#062863] tracking-wide uppercase flex items-center gap-1.5">
-                    📋 Kegiatan Menunggu Verifikasi ({pendingKegiatans.length})
+                    📋 {t('dashboard.waitingVerificationActivities')} ({pendingKegiatans.length})
                   </h3>
                   <Link href="/admin/verifikasi" className="text-[10px] font-bold text-[#062863] hover:underline">
-                    Lihat Semua
+                    {t('dashboard.viewAll')}
                   </Link>
                 </div>
 
@@ -253,7 +253,7 @@ export default function AdminDashboard() {
                           onClick={() => handleVerify(evt.id, 'approved')}
                           className="flex-1 py-2 bg-[#2B6CB0] hover:bg-[#1B5C9D] text-white font-extrabold text-[9px] uppercase rounded-xl transition-all cursor-pointer text-center"
                         >
-                          Setujui
+                          {t('dashboard.approve')}
                         </button>
                         <button 
                           onClick={() => handleVerify(evt.id, 'rejected')}
@@ -266,7 +266,7 @@ export default function AdminDashboard() {
                   ))}
                   {pendingKegiatans.length === 0 && (
                     <p className="text-xs text-gray-400 font-semibold italic col-span-2 lg:col-span-4 text-center py-6">
-                      Tidak ada pengajuan kegiatan baru yang menunggu verifikasi.
+                      {t('common.noData')}
                     </p>
                   )}
                 </div>
@@ -275,14 +275,14 @@ export default function AdminDashboard() {
               {/* INFRASTRUCTURE STATUS */}
               <div className="bg-white rounded-[32px] border border-gray-150 p-6 md:p-8 shadow-sm flex items-center justify-between gap-4">
                 <div className="space-y-1">
-                  <h3 className="font-extrabold text-xs text-[#062863] tracking-wide uppercase">Status Infrastruktur</h3>
+                  <h3 className="font-extrabold text-xs text-[#062863] tracking-wide uppercase">{t('dashboard.adminInfrastructureStatus')}</h3>
                   <p className="text-[10px] text-gray-500 font-medium leading-relaxed">
-                    Sistem penerbitan sertifikat digital berjalan normal. Kecepatan rata-rata pemrosesan: 1.2 detik/sertifikat.
+                    {t('dashboard.infrastructureDescription')}
                   </p>
                 </div>
 
                 <span className="bg-emerald-50 text-emerald-700 px-3 py-1.5 rounded-full text-[9px] font-black border border-emerald-100 uppercase tracking-wide shrink-0">
-                  ● Operasional
+                  ● {t('dashboard.operational')}
                 </span>
               </div>
 

@@ -62,7 +62,7 @@ export default function AdminSidebar({ activeTab }: SidebarProps) {
     {
       key: 'fakultas' as const,
       href: '/admin/fakultas',
-      label: t('nav.manageEvents'),
+      label: t('nav.faculties'),
       icon: Building
     },
     {
@@ -122,7 +122,7 @@ export default function AdminSidebar({ activeTab }: SidebarProps) {
                   <div className="absolute inset-0 bg-black/10 rounded-full opacity-0 hover:opacity-100 transition-opacity" />
                 </button>
                 <div className="absolute left-full ml-4 top-1/2 -translate-y-1/2 px-2.5 py-1.5 bg-gray-800 text-white text-[10px] font-bold rounded-lg opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity whitespace-nowrap z-50 shadow-lg">
-                  Buka sidebar
+                  {t('nav.expandSidebar')}
                 </div>
               </div>
 
@@ -181,7 +181,7 @@ export default function AdminSidebar({ activeTab }: SidebarProps) {
                   />
                   <div>
                     <span className="font-black text-white text-lg font-display tracking-tight leading-none">UINova</span>
-                    <p className="text-[8px] text-white/50 font-bold tracking-wider uppercase mt-0.5">Portal Admin</p>
+                    <p className="text-[8px] text-white/50 font-bold tracking-wider uppercase mt-0.5">{t('nav.adminPortal')}</p>
                   </div>
                 </div>
 
@@ -193,7 +193,7 @@ export default function AdminSidebar({ activeTab }: SidebarProps) {
                     <PanelLeftClose className="w-5 h-5" />
                   </button>
                   <div className="absolute left-full ml-3 top-1/2 -translate-y-1/2 px-2.5 py-1.5 bg-gray-800 text-white text-[10px] font-bold rounded-lg opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity whitespace-nowrap z-50 shadow-lg">
-                    Tutup sidebar
+                    {t('nav.collapseSidebar')}
                   </div>
                 </div>
               </div>

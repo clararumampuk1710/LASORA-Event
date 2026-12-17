@@ -142,7 +142,7 @@ export default function RegisterPage() {
     setSuccessMsg('');
 
     if (password !== confirmPassword) {
-      setErrorMsg('Password dan konfirmasi password tidak cocok.');
+      setErrorMsg(t('pages.passwordMismatch'));
       setLoading(false);
       return;
     }
@@ -166,26 +166,26 @@ export default function RegisterPage() {
       const result = await response.json() as { error?: string };
 
       if (!response.ok) {
-        throw new Error(result.error || 'Pendaftaran gagal. Silakan coba lagi.');
+        throw new Error(result.error || t('pages.registrationError'));
       }
 
       await sendEmailNotification(
         email,
-        'Selamat Datang di UINova! 🎓',
+        `${t('pages.welcomeToUinova')} 🎓`,
         `<div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #f0f0f0; rounded: 12px;">
-          <h2 style="color: #062863;">Selamat Datang di UINova!</h2>
-          <p>Halo <strong>${nama}</strong>,</p>
-          <p>Selamat, akun Anda telah berhasil terdaftar di platform <strong>UINova</strong>.</p>
-          <p>Kini Anda bisa menemukan puluhan kegiatan akademik menarik, mendaftar ke seminar/webinar/workshop, dan mengumpulkan sertifikat digital Anda secara instan.</p>
+          <h2 style="color: #062863;">${t('pages.welcomeToUinova')}</h2>
+          <p>${t('pages.welcomeGreeting')} <strong>${nama}</strong>,</p>
+          <p>${t('pages.accountRegistered')}</p>
+          <p>${t('pages.welcomeDescription')}</p>
           <br/>
-          <p style="font-size: 11px; color: #888;">Salam hangat,<br/>Tim Pengembang UINova</p>
+          <p style="font-size: 11px; color: #888;">${t('pages.regards')}<br/>${t('pages.developmentTeam')}</p>
         </div>`
       );
 
-      setSuccessMsg('Pendaftaran Berhasil! Silakan masuk menggunakan akun baru Anda.');
+      setSuccessMsg(t('pages.registrationSuccessMessage'));
       setTimeout(() => router.push('/login'), 2500);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Pendaftaran gagal. Silakan coba lagi.');
+      setErrorMsg(err instanceof Error ? err.message : t('pages.registrationError'));
     } finally {
       setLoading(false);
     }
@@ -200,7 +200,7 @@ export default function RegisterPage() {
         <div className="absolute inset-0 z-0">
           <img 
             src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1200&q=80" 
-            alt="Library" 
+            alt={t('pages.libraryAlt')}
             className="w-full h-full object-cover opacity-75"
           />
           <div className="absolute inset-0 bg-[#062863]/80 mix-blend-multiply"></div>
@@ -209,10 +209,10 @@ export default function RegisterPage() {
 
         <div className="relative z-10 px-16 text-white max-w-xl text-center">
           <h1 className="text-4xl font-extrabold leading-tight mb-4 font-display">
-            Mulai perjalanan akademikmu bersama UINova
+            {t('auth.registerHeroTitle')}
           </h1>
           <p className="text-white/70 text-sm leading-relaxed">
-            Bergabung untuk menemukan seminar, webinar, workshop, dan berbagai peluang pengembangan diri.
+            {t('auth.registerHeroSubtitle')}
           </p>
           
           {/* Progress Indicators / Dots */}
@@ -306,10 +306,10 @@ export default function RegisterPage() {
                 <div 
                   onClick={() => avatarPreview && setShowPreviewModal(true)}
                   className={`w-full h-full rounded-full border-2 border-[#062863]/15 overflow-hidden bg-gray-50 flex items-center justify-center shadow-sm ${avatarPreview ? 'cursor-zoom-in hover:border-[#062863]/45 transition-all' : ''}`}
-                  title={avatarPreview ? 'Klik untuk memperbesar foto' : ''}
+                  title={avatarPreview ? t('pages.clickToEnlargePhoto') : ''}
                 >
                   {avatarPreview ? (
-                    <img src={avatarPreview} alt="Avatar" className="w-full h-full object-cover" />
+                    <img src={avatarPreview} alt={t('auth.roleMahasiswa')} className="w-full h-full object-cover" />
                   ) : (
                     <User className="w-12 h-12 text-gray-300" />
                   )}
@@ -330,21 +330,21 @@ export default function RegisterPage() {
                 </label>
               </div>
               <span className="text-[10px] text-gray-400 font-bold tracking-wider uppercase cursor-pointer mt-2">
-                {avatarPreview ? 'Klik foto untuk memperbesar' : 'Unggah Foto Profil'}
+                {avatarPreview ? t('pages.clickToEnlargePhoto') : t('pages.uploadProfilePhoto')}
               </span>
             </div>
 
             {/* Nama Lengkap */}
             <div>
               <label className="block text-[10px] font-extrabold text-[#062863] uppercase tracking-wider mb-1.5">
-                Nama Lengkap
+                {t('pages.fullName')}
               </label>
               <input
                 type="text"
                 required
                 value={nama}
                 onChange={(e) => setNama(e.target.value)}
-                placeholder="Masukkan nama lengkap"
+                placeholder={t('auth.fullNamePlaceholder')}
                 className="w-full text-xs px-4 py-3 border border-gray-200 bg-white rounded-xl focus:border-[#062863] focus:ring-1 focus:ring-[#062863] focus:outline-none transition-all text-gray-800"
               />
             </div>
@@ -353,7 +353,7 @@ export default function RegisterPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-[10px] font-extrabold text-[#062863] uppercase tracking-wider mb-1.5">
-                  {role === 'mahasiswa' ? 'NIM' : 'NIP / ID Panitia'}
+                  {role === 'mahasiswa' ? t('auth.nimLabel') : t('auth.nipLabel')}
                 </label>
                 <input
                   type="text"
@@ -367,7 +367,7 @@ export default function RegisterPage() {
               
               <div>
                 <label className="block text-[10px] font-extrabold text-[#062863] uppercase tracking-wider mb-1.5">
-                  No. Telepon
+                  {t('pages.phoneNumber')}
                 </label>
                 <input
                   type="tel"
@@ -383,7 +383,7 @@ export default function RegisterPage() {
             {/* Fakultas */}
             <div>
               <label className="block text-[10px] font-extrabold text-[#062863] uppercase tracking-wider mb-1.5">
-                {role === 'mahasiswa' ? 'Fakultas' : 'Fakultas / Unit Kerja'}
+                {role === 'mahasiswa' ? t('common.faculty') : t('pages.facultyOrUnit')}
               </label>
               <select
                 value={fakultas}
@@ -399,7 +399,7 @@ export default function RegisterPage() {
             {/* Program Studi / Unit Organisasi */}
             <div>
               <label className="block text-[10px] font-extrabold text-[#062863] uppercase tracking-wider mb-1.5">
-                {role === 'mahasiswa' ? 'Program Studi' : 'Unit / Lembaga Organisasi'}
+                {role === 'mahasiswa' ? t('common.studyProgram') : t('pages.unitOrganization')}
               </label>
               <select
                 value={programStudi}
@@ -413,7 +413,7 @@ export default function RegisterPage() {
                   <>
                     <option value={`DEMA ${fakultas}`}>DEMA {fakultas}</option>
                     <option value={`SEMA ${fakultas}`}>SEMA {fakultas}</option>
-                    <option value="Himpunan Mahasiswa Program Studi (HMPS)">Himpunan Mahasiswa (HMPS)</option>
+                    <option value="Himpunan Mahasiswa Program Studi (HMPS)">{t('pages.studyAssociation')}</option>
                   </>
                 )}
               </select>
@@ -422,7 +422,7 @@ export default function RegisterPage() {
             {/* Email UIN */}
             <div>
               <label className="block text-[10px] font-extrabold text-[#062863] uppercase tracking-wider mb-1.5">
-                Email UIN
+                {t('pages.emailInstitution')}
               </label>
               <input
                 type="email"
@@ -438,7 +438,7 @@ export default function RegisterPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-[10px] font-extrabold text-[#062863] uppercase tracking-wider mb-1.5">
-                  Password
+                  {t('auth.passwordLabel')}
                 </label>
                 <input
                   type="password"
@@ -452,7 +452,7 @@ export default function RegisterPage() {
               
               <div>
                 <label className="block text-[10px] font-extrabold text-[#062863] uppercase tracking-wider mb-1.5">
-                  Konfirmasi
+                  {t('pages.confirmation')}
                 </label>
                 <input
                   type="password"
@@ -471,22 +471,22 @@ export default function RegisterPage() {
               disabled={loading}
               className="w-full bg-[#062863] hover:bg-[#1B2D5B] text-white font-extrabold py-3.5 px-4 rounded-xl text-xs tracking-wider uppercase transition-all shadow-md shadow-[#062863]/10 disabled:opacity-50 mt-6 cursor-pointer"
             >
-              {loading ? 'Mendaftarkan...' : 'Daftar'}
+              {loading ? t('auth.registering') : t('auth.registerButton')}
             </button>
           </form>
 
           {/* Footer Form */}
           <div className="text-center text-xs text-gray-400">
             <p>
-              Sudah memiliki akun?{' '}
+              {t('auth.hasAccount')}{' '}
               <Link href="/login" className="text-[#062863] font-bold hover:underline">
-                Masuk
+                {t('common.login')}
               </Link>
             </p>
           </div>
 
           <div className="text-center text-[10px] text-gray-400/70">
-            <p>© 2026 UIN Syarif Hidayatullah Jakarta. All rights reserved.</p>
+            <p>© 2026 UIN Syarif Hidayatullah Jakarta. {t('pages.allRightsReserved')}</p>
           </div>
 
         </div>
@@ -504,16 +504,16 @@ export default function RegisterPage() {
           >
             <img 
               src={avatarPreview} 
-              alt="Avatar Full Preview" 
+              alt={t('pages.photoPreview')}
               className="max-w-full max-h-[70vh] rounded-2xl object-contain"
             />
             <div className="flex justify-between items-center px-4 py-3 bg-white">
-              <span className="text-xs font-bold text-gray-500">Pratinjau Foto Profil</span>
+              <span className="text-xs font-bold text-gray-500">{t('pages.photoPreview')}</span>
               <button 
                 onClick={() => setShowPreviewModal(false)}
                 className="text-xs font-bold text-red-500 hover:underline cursor-pointer"
               >
-                Tutup
+                {t('common.close')}
               </button>
             </div>
           </div>
