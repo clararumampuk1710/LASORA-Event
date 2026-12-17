@@ -18,7 +18,7 @@ import LanguageSwitcher from '@/components/LanguageSwitcher';
 import { useLanguage } from '@/context/LanguageContext';
 import { useNotifications } from '@/hooks/useNotifications';
 import { requestNotificationPermission } from '@/lib/pushNotifications';
-import { getPendaftaranByUser, getAllSertifikatList } from '@/lib/dataStore';
+import { getAllKegiatan, getPendaftaranByUser, getAllSertifikatList, type Kegiatan } from '@/lib/dataStore';
 
 export default function MahasiswaDashboard() {
   const { user } = useAuth('mahasiswa');
@@ -29,6 +29,29 @@ export default function MahasiswaDashboard() {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = React.useState(false);
 
   const [stats, setStats] = React.useState({ terdaftar: 0, selesai: 0, sertifikat: 0, hariIni: 0 });
+  const [activities, setActivities] = React.useState<Kegiatan[]>([]);
+  const [activitiesLoading, setActivitiesLoading] = React.useState(true);
+  const [activitiesError, setActivitiesError] = React.useState('');
+
+  React.useEffect(() => {
+    let active = true;
+    getAllKegiatan()
+      .then((all) => {
+        if (active) setActivities(all);
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setActivitiesError(error instanceof Error ? error.message : 'Kegiatan gagal dimuat.');
+        }
+      })
+      .finally(() => {
+        if (active) setActivitiesLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   React.useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -68,94 +91,49 @@ export default function MahasiswaDashboard() {
   const studentInfo = user?.program_studi ? `${user.program_studi} - ${user.fakultas}` : t('pages.defaultStudentInfo');
   const studentAvatar = user?.avatar_url || "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80";
 
-  // Dummy upcoming events
-  const upcomingEvents = [
-    {
-      id: 'evt-001',
-      title: t('pages.upcomingTitle1'),
-      type: t('pages.categoryWorkshop'),
-      faculty: "FST",
-      facultyBadge: "FST • Teknik Informatika",
-      facultyFull: "FST",
-      department: "Teknik Informatika",
-      date: new Date(2026, 6, 21).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' }),
-      location: t('pages.auditorium'),
-      img: "https://images.unsplash.com/photo-1531403009284-440f080d1e12?w=400&auto=format&fit=crop&q=80"
-    },
-    {
-      id: 'evt-002',
-      title: t('pages.upcomingTitle2'),
-      type: t('pages.categorySeminar'),
-      faculty: "FST",
-      facultyBadge: "FST • Sistem Informasi",
-      facultyFull: "FST",
-      department: "Sistem Informasi",
-      date: new Date(2026, 6, 21).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' }),
-      location: t('pages.theater'),
-      img: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=400&auto=format&fit=crop&q=80"
-    },
-    {
-      id: 'evt-003',
-      title: t('pages.upcomingTitle3'),
-      type: t('pages.categoryWebinar'),
-      faculty: "FST",
-      facultyBadge: "FST • Matematika",
-      facultyFull: "FST",
-      department: "Matematika",
-      date: new Date(2026, 6, 22).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' }),
-      location: t('pages.auditorium'),
-      img: "https://images.unsplash.com/photo-1527689368864-3a821dbccc34?w=400&auto=format&fit=crop&q=80"
-    }
-  ];
-
-  // Dynamic filter for search bar
-  const filteredUpcoming = upcomingEvents.filter(e => 
-    e.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    e.facultyFull.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    e.department.toLowerCase().includes(searchQuery.toLowerCase())
+  const today = new Date();
+  const todayString = [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, '0'),
+    String(today.getDate()).padStart(2, '0'),
+  ].join('-');
+  const publishedUpcoming = activities
+    .filter((activity) => activity.status === 'approved' && !activity.is_draft && activity.tanggal >= todayString)
+    .sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.jam.localeCompare(b.jam));
+  const formatActivityDate = (tanggal: string) => {
+    const [year, month, day] = tanggal.split('-').map(Number);
+    return new Date(year, month - 1, day).toLocaleDateString(
+      language === 'en' ? 'en-US' : 'id-ID',
+      { day: 'numeric', month: 'long', year: 'numeric' },
+    );
+  };
+  const mapUpcomingActivity = (activity: Kegiatan) => ({
+    id: activity.id,
+    title: activity.judul,
+    type: activity.kategori,
+    faculty: activity.fakultas,
+    facultyBadge: `${activity.fakultas} • ${activity.program_studi}`.trim(),
+    facultyFull: activity.fakultas,
+    department: activity.program_studi,
+    date: formatActivityDate(activity.tanggal),
+    location: activity.lokasi,
+    img: activity.image_url || 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=400&auto=format&fit=crop&q=80',
+  });
+  const upcomingEvents = publishedUpcoming.slice(0, 3).map(mapUpcomingActivity);
+  const filteredUpcoming = upcomingEvents.filter((event) =>
+    `${event.title} ${event.facultyFull} ${event.department}`.toLowerCase().includes(searchQuery.toLowerCase()),
   );
-
-  // Dummy recommendations
-  const recommendedEvents = [
-    {
-      id: 'evt-004',
-      type: t('pages.categoryLecture'),
-      fakultas: 'FST • Fisika', 
-      judul: t('pages.recommendationTitle1'),
-      desc: t('pages.recommendationDescription1'),
-      tanggal: `${new Date(2026, 6, 22).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}, 13.00 WIB`,
-      lokasi: t('pages.auditorium'),
-      peserta: `0/200 ${t('pages.participantsCount')}`,
-      img: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=400&auto=format&fit=crop&q=80'
-    },
-    {
-      id: 'evt-005',
-      type: t('pages.categoryWorkshop'),
-      fakultas: 'FST • Kimia', 
-      judul: t('pages.recommendationTitle2'),
-      desc: t('pages.recommendationDescription2'),
-      tanggal: `${new Date(2026, 6, 23).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}, 09.00 WIB`,
-      lokasi: t('pages.chemistryLab'),
-      peserta: `0/40 ${t('pages.participantsCount')}`,
-      img: 'https://images.unsplash.com/photo-1582719508461-905c673771fd?w=400&auto=format&fit=crop&q=80'
-    },
-    {
-      id: 'evt-006',
-      type: t('pages.categorySeminar'),
-      fakultas: 'FST • Biologi', 
-      judul: t('pages.recommendationTitle3'),
-      desc: t('pages.recommendationDescription3'),
-      tanggal: `${new Date(2026, 6, 23).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}, 13.00 WIB`,
-      lokasi: t('pages.theater'),
-      peserta: `0/150 ${t('pages.participantsCount')}`,
-      img: 'https://images.unsplash.com/photo-1532187643603-ba119ca4109e?w=400&auto=format&fit=crop&q=80'
-    }
-  ];
-
-  const filteredRecommended = recommendedEvents.filter(s => 
-    s.judul.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    s.fakultas.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    s.desc.toLowerCase().includes(searchQuery.toLowerCase())
+  const recommendedEvents = publishedUpcoming.slice(3, 6).map((activity) => ({
+    ...mapUpcomingActivity(activity),
+    judul: activity.judul,
+    desc: activity.deskripsi,
+    tanggal: `${formatActivityDate(activity.tanggal)}, ${activity.jam}`,
+    lokasi: activity.lokasi,
+    peserta: `${activity.peserta_terdaftar}/${activity.kuota} ${t('pages.participantsCount')}`,
+    fakultas: `${activity.fakultas} • ${activity.program_studi}`.trim(),
+  }));
+  const filteredRecommended = recommendedEvents.filter((activity) =>
+    `${activity.judul} ${activity.fakultas} ${activity.desc}`.toLowerCase().includes(searchQuery.toLowerCase()),
   );
 
   return (
@@ -285,7 +263,15 @@ export default function MahasiswaDashboard() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredUpcoming.length > 0 ? (
+              {activitiesLoading ? (
+                <div className="col-span-full py-8 text-center text-xs text-gray-400 font-semibold">
+                  {t('pages.loadingCatalog')}
+                </div>
+              ) : activitiesError ? (
+                <div className="col-span-full py-8 text-center text-xs text-red-600 font-semibold">
+                  {activitiesError}
+                </div>
+              ) : filteredUpcoming.length > 0 ? (
                 filteredUpcoming.map((event) => (
                   <div 
                     key={event.id}
@@ -343,7 +329,15 @@ export default function MahasiswaDashboard() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredRecommended.length > 0 ? (
+              {activitiesLoading ? (
+                <div className="col-span-full py-8 text-center text-xs text-gray-400 font-semibold">
+                  {t('pages.loadingCatalog')}
+                </div>
+              ) : activitiesError ? (
+                <div className="col-span-full py-8 text-center text-xs text-red-600 font-semibold">
+                  {activitiesError}
+                </div>
+              ) : filteredRecommended.length > 0 ? (
                 filteredRecommended.map((s) => (
                   <div 
                     key={s.id} 
