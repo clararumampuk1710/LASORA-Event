@@ -14,6 +14,8 @@ import {
   Users 
 } from 'lucide-react';
 import AdminSidebar from '@/components/AdminSidebar';
+import LanguageSwitcher from '@/components/LanguageSwitcher';
+import { useLanguage } from '@/context/LanguageContext';
 import { 
   getAllKegiatan, 
   updateKegiatanStatus, 
@@ -22,6 +24,7 @@ import {
 
 export default function AdminVerifikasi() {
   const { user } = useAuth('admin');
+  const { t } = useLanguage();
   const router = useRouter();
 
   // Sidebar collapse state
@@ -157,7 +160,8 @@ export default function AdminVerifikasi() {
             <Search className="absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3 sm:gap-4">
+            <LanguageSwitcher />
             <button 
               onClick={() => router.push('/admin/notifikasi')}
               className="relative rounded-full p-2 text-gray-400 hover:bg-gray-50 transition-all cursor-pointer"

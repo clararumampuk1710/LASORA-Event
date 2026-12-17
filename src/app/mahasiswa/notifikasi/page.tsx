@@ -18,11 +18,14 @@ import {
   Check
 } from 'lucide-react';
 import MahasiswaSidebar from '@/components/MahasiswaSidebar';
+import LanguageSwitcher from '@/components/LanguageSwitcher';
+import { useLanguage } from '@/context/LanguageContext';
 
 export default function NotifikasiSaya() {
   const { user } = useAuth('mahasiswa');
   const router = useRouter();
   const { notifications, unreadCount, markAllAsRead, markAsRead } = useNotifications();
+  const { t } = useLanguage();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [activeTab, setActiveTab] = useState<'semua' | 'pengingat' | 'kegiatan_baru' | 'sertifikat'>('semua');
   const [searchQuery, setSearchQuery] = useState('');
@@ -42,7 +45,7 @@ export default function NotifikasiSaya() {
 
 
   const studentName = user?.nama || "Shofwatunnisa";
-  const studentInfo = user?.program_studi ? `${user.program_studi} - ${user.fakultas}` : "Teknik Informatika - Fakultas Sains dan Teknologi";
+  const studentInfo = user?.program_studi ? `${user.program_studi} - ${user.fakultas}` : t('pages.defaultStudentInfo');
   const studentAvatar = user?.avatar_url || "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80";
 
   // Filter list
@@ -83,7 +86,7 @@ export default function NotifikasiSaya() {
           <div className="relative w-full max-w-[180px] sm:max-w-xs ml-12 lg:ml-0">
             <input 
               type="text" 
-              placeholder="Cari notifikasi..." 
+              placeholder={t('pages.notificationSearch')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full rounded-full border border-gray-200 bg-gray-50 py-2.5 pl-4 pr-10 text-[11px] focus:border-[#062863] focus:bg-white focus:outline-none transition-all text-gray-800"
@@ -91,7 +94,8 @@ export default function NotifikasiSaya() {
             <Search className="absolute right-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
           </div>
 
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-3 sm:gap-6">
+            <LanguageSwitcher />
             <Link href="/mahasiswa/notifikasi" className="relative rounded-full p-2.5 text-gray-400 hover:bg-gray-50 transition-all">
               <Bell className="w-5 h-5 text-gray-400" />
               {unreadCount > 0 && (
@@ -122,8 +126,8 @@ export default function NotifikasiSaya() {
           {/* Header Title Block */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-              <h2 className="text-2xl font-extrabold text-[#062863] font-display tracking-tight">Notifikasi</h2>
-              <p className="text-gray-400 text-xs font-semibold mt-1">Pantau seluruh aktivitas seminar dan kegiatan akademikmu.</p>
+              <h2 className="text-2xl font-extrabold text-[#062863] font-display tracking-tight">{t('pages.notificationsTitle')}</h2>
+              <p className="text-gray-400 text-sm font-semibold mt-1">{t('pages.notificationsDescription')}</p>
             </div>
             
             <button
@@ -131,17 +135,17 @@ export default function NotifikasiSaya() {
               className="flex items-center justify-center gap-2 px-5 py-2.5 bg-white border border-[#062863] text-[#062863] hover:bg-[#062863]/5 font-bold rounded-full text-xs transition-all cursor-pointer shadow-sm shrink-0 w-fit"
             >
               <Check className="w-4 h-4" />
-              <span>Tandai Semua Dibaca</span>
+              <span>{t('pages.markAllRead')}</span>
             </button>
           </div>
 
           {/* Subtabs Filter */}
           <div className="flex items-center gap-2 border-b border-gray-100 pb-px overflow-x-auto scrollbar-none">
             {[
-              { id: 'semua' as const, label: 'Semua' },
-              { id: 'pengingat' as const, label: 'Pengingat' },
-              { id: 'kegiatan_baru' as const, label: 'Kegiatan Baru' },
-              { id: 'sertifikat' as const, label: 'Sertifikat' }
+              { id: 'semua' as const, label: t('common.all') },
+              { id: 'pengingat' as const, label: t('pages.reminders') },
+              { id: 'kegiatan_baru' as const, label: t('pages.newActivities') },
+              { id: 'sertifikat' as const, label: t('nav.certificates') }
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -165,35 +169,35 @@ export default function NotifikasiSaya() {
                 let leftBorder = 'border-l-[6px] border-blue-600';
                 let iconBg = 'bg-blue-50 text-blue-600';
                 let Icon = Tag;
-                let badgeText = 'PENDING';
+                let badgeText = t('common.pending').toUpperCase();
 
                 if (notif.type === 'pengingat') {
                   if (notif.isUrgent) {
                     leftBorder = 'border-l-[6px] border-red-600';
                     iconBg = 'bg-red-50 text-red-600';
                     Icon = Clock;
-                    badgeText = 'URGENT: PENGINGAT';
+                    badgeText = t('pages.urgentReminder');
                   } else {
                     leftBorder = 'border-l-[6px] border-blue-600';
                     iconBg = 'bg-blue-50 text-blue-600';
                     Icon = Tag;
-                    badgeText = 'PENGINGAT';
+                    badgeText = t('pages.reminders').toUpperCase();
                   }
                 } else if (notif.type === 'sertifikat') {
                   leftBorder = 'border-l-[6px] border-[#9A7828]';
                   iconBg = 'bg-yellow-50 text-[#9A7828]';
                   Icon = GraduationCap;
-                  badgeText = 'SERTIFIKAT';
+                  badgeText = t('nav.certificates').toUpperCase();
                 } else if (notif.type === 'kegiatan_baru') {
                   leftBorder = 'border-l-[6px] border-sky-400';
                   iconBg = 'bg-sky-50 text-sky-500';
                   Icon = Volume2;
-                  badgeText = 'KEGIATAN BARU';
+                  badgeText = t('pages.newActivities').toUpperCase();
                 } else if (notif.type === 'pendaftaran') {
                   leftBorder = 'border-l-[6px] border-emerald-500';
                   iconBg = 'bg-emerald-50 text-emerald-600';
                   Icon = CheckCircle;
-                  badgeText = 'PENDAFTARAN';
+                  badgeText = t('pages.registration').toUpperCase();
                 }
 
                 return (
@@ -252,7 +256,7 @@ export default function NotifikasiSaya() {
                           className="mt-2 text-[10px] font-bold text-[#9A7828] hover:text-[#7d5f1d] flex items-center gap-1.5 cursor-pointer underline transition-all w-fit"
                         >
                           <Download className="w-3.5 h-3.5" />
-                          <span>Unduh Sertifikat (PDF)</span>
+                          <span>{t('pages.downloadCertificate')}</span>
                         </button>
                       )}
 
@@ -265,7 +269,7 @@ export default function NotifikasiSaya() {
                           }}
                           className="mt-2 flex items-center gap-1.5 px-4.5 py-2 bg-[#062863] hover:bg-[#0c377d] text-white font-bold rounded-xl text-[10px] transition-all cursor-pointer w-fit shadow-sm"
                         >
-                          <span>Masuk Ruangan</span>
+                          <span>{t('pages.enterMeeting')}</span>
                           <ExternalLink className="w-3 h-3" />
                         </button>
                       )}
@@ -278,9 +282,9 @@ export default function NotifikasiSaya() {
                 <div className="w-16 h-16 bg-[#EEF2FF] rounded-2xl flex items-center justify-center mx-auto text-[#062863]">
                   <Bell className="w-8 h-8" />
                 </div>
-                <h3 className="font-extrabold text-base text-[#062863] font-display">Tidak Ada Notifikasi</h3>
+                <h3 className="font-extrabold text-base text-[#062863] font-display">{t('pages.noNotifications')}</h3>
                 <p className="text-xs text-gray-400 max-w-sm mx-auto leading-relaxed">
-                  Belum ada notifikasi baru untuk kategori ini. Kami akan mengabari Anda setelah ada pembaruan kegiatan.
+                  {t('pages.noNotificationsDescription')}
                 </p>
               </div>
             )}

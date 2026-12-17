@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/hooks/useAuth';
+import { useLanguage } from '@/context/LanguageContext';
 import { 
   LayoutDashboard, 
   BookOpen, 
@@ -22,6 +23,7 @@ interface SidebarProps {
 
 export default function MahasiswaSidebar({ activeTab }: SidebarProps) {
   const { logout } = useAuth('mahasiswa');
+  const { t } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
 
@@ -43,37 +45,37 @@ export default function MahasiswaSidebar({ activeTab }: SidebarProps) {
     {
       key: 'beranda' as const,
       href: '/mahasiswa/dashboard',
-      label: 'Beranda',
+      label: t('nav.dashboard'),
       icon: LayoutDashboard
     },
     {
       key: 'katalog' as const,
       href: '/mahasiswa/katalog',
-      label: 'Katalog Kegiatan Akademik',
+      label: t('nav.catalog'),
       icon: BookOpen
     },
     {
       key: 'event' as const,
       href: '/mahasiswa/event-saya',
-      label: 'Kegiatan Saya',
+      label: t('nav.myEvents'),
       icon: Calendar
     },
     {
       key: 'sertifikat' as const,
       href: '/mahasiswa/sertifikat',
-      label: 'Sertifikat Saya',
+      label: t('nav.certificates'),
       icon: Award
     },
     {
       key: 'notifikasi' as const,
       href: '/mahasiswa/notifikasi',
-      label: 'Notifikasi',
+      label: t('nav.notifications'),
       icon: Bell
     },
     {
       key: 'profil' as const,
       href: '/mahasiswa/profil',
-      label: 'Profil',
+      label: t('nav.profile'),
       icon: User
     }
   ];
@@ -83,6 +85,7 @@ export default function MahasiswaSidebar({ activeTab }: SidebarProps) {
       {/* Mobile Hamburger Menu Toggle Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
+        aria-label={isOpen ? t('common.close') : t('nav.expandSidebar')}
         className="fixed top-4 left-4 z-50 p-2.5 rounded-xl bg-[#062863] text-white lg:hidden shadow-lg border border-white/10 cursor-pointer hover:bg-[#0c377d] transition-all flex items-center justify-center"
       >
         {isOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -122,7 +125,7 @@ export default function MahasiswaSidebar({ activeTab }: SidebarProps) {
                   <div className="absolute inset-0 bg-black/10 rounded-full opacity-0 hover:opacity-100 transition-opacity" />
                 </button>
                 <div className="absolute left-full ml-4 top-1/2 -translate-y-1/2 px-2.5 py-1.5 bg-gray-800 text-white text-[10px] font-bold rounded-lg opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity whitespace-nowrap z-50 shadow-lg">
-                  Buka sidebar
+                  {t('nav.expandSidebar')}
                 </div>
               </div>
 
@@ -162,7 +165,7 @@ export default function MahasiswaSidebar({ activeTab }: SidebarProps) {
                 <LogOut className="w-5 h-5 text-white/70" />
               </button>
               <div className="absolute left-full ml-4 top-1/2 -translate-y-1/2 px-2.5 py-1.5 bg-gray-800 text-white text-[10px] font-bold rounded-lg opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity whitespace-nowrap z-50 shadow-lg">
-                Keluar
+                {t('common.logout')}
               </div>
             </div>
           </div>
@@ -181,7 +184,7 @@ export default function MahasiswaSidebar({ activeTab }: SidebarProps) {
                   />
                   <div>
                     <span className="font-black text-white text-lg font-display tracking-tight leading-none">UINova</span>
-                    <p className="text-[8px] text-white/50 font-bold tracking-wider uppercase mt-0.5">Portal Mahasiswa</p>
+                    <p className="text-[8px] text-white/50 font-bold tracking-wider uppercase mt-0.5">{t('nav.studentPortal')}</p>
                   </div>
                 </div>
 
@@ -193,7 +196,7 @@ export default function MahasiswaSidebar({ activeTab }: SidebarProps) {
                     <PanelLeftClose className="w-5 h-5" />
                   </button>
                   <div className="absolute left-full ml-3 top-1/2 -translate-y-1/2 px-2.5 py-1.5 bg-gray-800 text-white text-[10px] font-bold rounded-lg opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity whitespace-nowrap z-50 shadow-lg">
-                    Tutup sidebar
+                    {t('nav.collapseSidebar')}
                   </div>
                 </div>
               </div>
@@ -228,7 +231,7 @@ export default function MahasiswaSidebar({ activeTab }: SidebarProps) {
               className="flex items-center gap-3.5 px-4 py-3.5 text-xs font-bold rounded-2xl text-white/70 hover:bg-white/10 hover:text-white transition-all w-full text-left cursor-pointer border-t border-white/5 pt-6"
             >
               <LogOut className="w-4 h-4 text-white/70" />
-              <span>Keluar</span>
+              <span>{t('common.logout')}</span>
             </button>
           </div>
         )}

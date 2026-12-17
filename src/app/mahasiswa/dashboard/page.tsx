@@ -14,12 +14,15 @@ import {
   Eye
 } from 'lucide-react';
 import MahasiswaSidebar from '@/components/MahasiswaSidebar';
+import LanguageSwitcher from '@/components/LanguageSwitcher';
+import { useLanguage } from '@/context/LanguageContext';
 import { useNotifications } from '@/hooks/useNotifications';
 import { requestNotificationPermission } from '@/lib/pushNotifications';
 import { getPendaftaranByUser, getAllSertifikatList } from '@/lib/dataStore';
 
 export default function MahasiswaDashboard() {
   const { user } = useAuth('mahasiswa');
+  const { t, language } = useLanguage();
   const router = useRouter();
   const { unreadCount } = useNotifications();
   const [searchQuery, setSearchQuery] = React.useState('');
@@ -62,42 +65,45 @@ export default function MahasiswaDashboard() {
 
 
   const studentName = user?.nama || "Shofwatunnisa";
-  const studentInfo = user?.program_studi ? `${user.program_studi} - ${user.fakultas}` : "Teknik Informatika - Fakultas Sains dan Teknologi";
+  const studentInfo = user?.program_studi ? `${user.program_studi} - ${user.fakultas}` : t('pages.defaultStudentInfo');
   const studentAvatar = user?.avatar_url || "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80";
 
   // Dummy upcoming events
   const upcomingEvents = [
     {
       id: 'evt-001',
-      title: "Workshop Pengembangan Aplikasi Web Modern dengan Next.js & Supabase",
-      type: "Workshop",
+      title: t('pages.upcomingTitle1'),
+      type: t('pages.categoryWorkshop'),
       faculty: "FST",
       facultyBadge: "FST • Teknik Informatika",
       facultyFull: "FST",
       department: "Teknik Informatika",
-      date: "21 Juli 2026",
+      date: new Date(2026, 6, 21).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' }),
+      location: t('pages.auditorium'),
       img: "https://images.unsplash.com/photo-1531403009284-440f080d1e12?w=400&auto=format&fit=crop&q=80"
     },
     {
       id: 'evt-002',
-      title: "Seminar Transformasi Digital & Tata Kelola Sistem Informasi",
-      type: "Seminar",
+      title: t('pages.upcomingTitle2'),
+      type: t('pages.categorySeminar'),
       faculty: "FST",
       facultyBadge: "FST • Sistem Informasi",
       facultyFull: "FST",
       department: "Sistem Informasi",
-      date: "21 Juli 2026",
+      date: new Date(2026, 6, 21).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' }),
+      location: t('pages.theater'),
       img: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=400&auto=format&fit=crop&q=80"
     },
     {
       id: 'evt-003',
-      title: "Webinar Data Science & Pemodelan Matematika",
-      type: "Webinar",
+      title: t('pages.upcomingTitle3'),
+      type: t('pages.categoryWebinar'),
       faculty: "FST",
       facultyBadge: "FST • Matematika",
       facultyFull: "FST",
       department: "Matematika",
-      date: "22 Juli 2026",
+      date: new Date(2026, 6, 22).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' }),
+      location: t('pages.auditorium'),
       img: "https://images.unsplash.com/photo-1527689368864-3a821dbccc34?w=400&auto=format&fit=crop&q=80"
     }
   ];
@@ -113,35 +119,35 @@ export default function MahasiswaDashboard() {
   const recommendedEvents = [
     {
       id: 'evt-004',
-      type: 'Kuliah Umum', 
+      type: t('pages.categoryLecture'),
       fakultas: 'FST • Fisika', 
-      judul: 'Kuliah Umum Energi Terbarukan & Peran Fisika', 
-      desc: 'Kuliah umum yang membahas peran ilmu fisika dalam pengembangan energi terbarukan seperti surya, angin, dan hidrogen.', 
-      tanggal: '22 Juli 2026, 13.00 WIB', 
-      lokasi: 'Auditorium FST Lt. 4', 
-      peserta: '0/200 peserta',
+      judul: t('pages.recommendationTitle1'),
+      desc: t('pages.recommendationDescription1'),
+      tanggal: `${new Date(2026, 6, 22).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}, 13.00 WIB`,
+      lokasi: t('pages.auditorium'),
+      peserta: `0/200 ${t('pages.participantsCount')}`,
       img: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=400&auto=format&fit=crop&q=80'
     },
     {
       id: 'evt-005',
-      type: 'Workshop', 
+      type: t('pages.categoryWorkshop'),
       fakultas: 'FST • Kimia', 
-      judul: 'Workshop Teknik Analisis Instrumen Laboratorium', 
-      desc: 'Workshop hands-on tentang pengoperasian instrumen analisis laboratorium sekaligus penerapan prosedur keselamatan kerja.', 
-      tanggal: '23 Juli 2026, 09.00 WIB', 
-      lokasi: 'Laboratorium Kimia FST', 
-      peserta: '0/40 peserta',
+      judul: t('pages.recommendationTitle2'),
+      desc: t('pages.recommendationDescription2'),
+      tanggal: `${new Date(2026, 6, 23).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}, 09.00 WIB`,
+      lokasi: t('pages.chemistryLab'),
+      peserta: `0/40 ${t('pages.participantsCount')}`,
       img: 'https://images.unsplash.com/photo-1582719508461-905c673771fd?w=400&auto=format&fit=crop&q=80'
     },
     {
       id: 'evt-006',
-      type: 'Seminar', 
+      type: t('pages.categorySeminar'),
       fakultas: 'FST • Biologi', 
-      judul: 'Seminar Bioteknologi & Konservasi Keanekaragaman Hayati', 
-      desc: 'Seminar yang mengangkat perkembangan bioteknologi serta upaya konservasi keanekaragaman hayati Indonesia.', 
-      tanggal: '23 Juli 2026, 13.00 WIB', 
-      lokasi: 'Teater FST', 
-      peserta: '0/150 peserta',
+      judul: t('pages.recommendationTitle3'),
+      desc: t('pages.recommendationDescription3'),
+      tanggal: `${new Date(2026, 6, 23).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}, 13.00 WIB`,
+      lokasi: t('pages.theater'),
+      peserta: `0/150 ${t('pages.participantsCount')}`,
       img: 'https://images.unsplash.com/photo-1532187643603-ba119ca4109e?w=400&auto=format&fit=crop&q=80'
     }
   ];
@@ -167,15 +173,16 @@ export default function MahasiswaDashboard() {
           <div className="relative w-full max-w-[180px] sm:max-w-xs ml-12 lg:ml-0">
             <input 
               type="text" 
-              placeholder="Cari kegiatan akademik..." 
+              placeholder={t('dashboard.searchActivities')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full rounded-full border border-gray-200 bg-gray-50 py-2.5 pl-4 pr-10 text-[11px] focus:border-[#062863] focus:bg-white focus:outline-none transition-all text-gray-800"
+              className="w-full rounded-full border border-gray-200 bg-gray-50 py-2.5 pl-4 pr-10 text-sm focus:border-[#062863] focus:bg-white focus:outline-none transition-all text-gray-800"
             />
             <Search className="absolute right-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
           </div>
 
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-3 sm:gap-6">
+            <LanguageSwitcher />
             {/* Notification Bell */}
             <Link href="/mahasiswa/notifikasi" className="relative rounded-full p-2.5 text-gray-400 hover:bg-gray-50 transition-all">
               <Bell className="w-5 h-5 text-gray-400" />
@@ -190,7 +197,7 @@ export default function MahasiswaDashboard() {
             <div className="flex items-center gap-3.5 border-l border-gray-100 pl-6">
               <div className="text-right">
                 <p className="text-sm font-bold text-[#062863] font-display leading-tight">{studentName}</p>
-                <p className="text-[10px] text-gray-400 font-semibold">{studentInfo}</p>
+                <p className="text-sm text-gray-400 font-semibold">{studentInfo}</p>
               </div>
               <div className="relative h-11 w-11 overflow-hidden rounded-2xl border-2 border-[#062863]/10 shadow-sm">
                 <img 
@@ -213,26 +220,26 @@ export default function MahasiswaDashboard() {
             
             <div className="space-y-4 max-w-xl relative z-10">
               <div className="flex items-center gap-2 bg-white/10 px-4 py-1.5 rounded-full text-[10px] font-bold w-fit text-white/90">
-                Akademik Dashboard
+                {t('dashboard.studentWelcomeBadge')}
               </div>
               <h1 className="text-3xl font-extrabold font-display leading-snug">
-                Selamat Datang, {studentName}
+                {t('dashboard.welcomePrefix')} {studentName}
               </h1>
               <p className="text-white/70 text-xs leading-relaxed max-w-md">
-                Temukan seminar, webinar, workshop, dan kuliah umum terbaik untuk mendukung perjalanan akademikmu.
+                {t('dashboard.studentWelcomeDescription')}
               </p>
               <div className="flex items-center gap-3 pt-2">
                 <button
                   onClick={() => router.push('/mahasiswa/katalog')}
                   className="bg-[#9A7828] hover:bg-[#86661E] text-white font-extrabold px-6 py-3 rounded-full text-xs transition-all shadow-md shadow-[#9A7828]/10 cursor-pointer"
                 >
-                  Jelajahi Katalog
+                  {t('dashboard.exploreCatalog')}
                 </button>
                 <button
                   onClick={() => router.push('/mahasiswa/event-saya')}
                   className="bg-[#1D3E78] hover:bg-[#152F5C] text-white font-extrabold px-6 py-3 rounded-full text-xs transition-all cursor-pointer"
                 >
-                  Kegiatan Saya
+                  {t('dashboard.studentMyEvents')}
                 </button>
               </div>
             </div>
@@ -241,10 +248,10 @@ export default function MahasiswaDashboard() {
           {/* STATISTICS GRID */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {[
-              { num: stats.terdaftar, label: `${stats.terdaftar} KEGIATAN TERDAFTAR`, sub: 'Terdaftar', icon: CalendarCheck, color: 'text-[#9A7828] bg-[#FAF5EE] border-[#E9DFCE]' },
-              { num: stats.selesai, label: `${stats.selesai} KEGIATAN SELESAI`, sub: 'Selesai', icon: ShieldCheck, color: 'text-[#9A7828] bg-[#FAF5EE] border-[#E9DFCE]' },
-              { num: stats.sertifikat, label: `${stats.sertifikat} SERTIFIKAT`, sub: 'Dimiliki', icon: Award, color: 'text-[#9A7828] bg-[#FAF5EE] border-[#E9DFCE]' },
-              { num: stats.hariIni, label: `${stats.hariIni} KEGIATAN AKADEMIK`, sub: 'Hari Ini', icon: BookOpen, color: 'text-[#9A7828] bg-[#FAF5EE] border-[#E9DFCE]' }
+              { num: stats.terdaftar, label: `${stats.terdaftar} ${t('dashboard.registeredEvents').toUpperCase()}`, sub: t('common.registered'), icon: CalendarCheck, color: 'text-[#9A7828] bg-[#FAF5EE] border-[#E9DFCE]' },
+              { num: stats.selesai, label: `${stats.selesai} ${t('dashboard.completedEvents').toUpperCase()}`, sub: t('common.completed'), icon: ShieldCheck, color: 'text-[#9A7828] bg-[#FAF5EE] border-[#E9DFCE]' },
+              { num: stats.sertifikat, label: `${stats.sertifikat} ${t('dashboard.totalCertificates').toUpperCase()}`, sub: t('dashboard.ownedCertificates'), icon: Award, color: 'text-[#9A7828] bg-[#FAF5EE] border-[#E9DFCE]' },
+              { num: stats.hariIni, label: `${stats.hariIni} ${t('dashboard.totalEvents').toUpperCase()}`, sub: t('dashboard.eventsToday'), icon: BookOpen, color: 'text-[#9A7828] bg-[#FAF5EE] border-[#E9DFCE]' }
             ].map((stat, idx) => {
               const IconComp = stat.icon;
               return (
@@ -273,8 +280,8 @@ export default function MahasiswaDashboard() {
           {/* SECTION 1: KEGIATAN MENDATANG */}
           <div className="space-y-6">
             <div>
-              <h2 className="text-xl font-extrabold text-[#062863] font-display tracking-tight">Kegiatan Mendatang</h2>
-              <p className="text-gray-400 text-xs font-semibold mt-1">Jangan lewatkan agenda penting untuk pengembangan diri Anda.</p>
+              <h2 className="text-xl font-extrabold text-[#062863] font-display tracking-tight">{t('dashboard.upcomingEvents')}</h2>
+              <p className="text-gray-400 text-sm font-semibold mt-1">{t('dashboard.upcomingDescription')}</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -315,14 +322,14 @@ export default function MahasiswaDashboard() {
                         className="w-full border border-[#062863] hover:bg-[#062863]/5 text-[#062863] font-bold py-3 rounded-xl text-xs transition-all flex items-center justify-center gap-2 cursor-pointer bg-white"
                       >
                         <Eye className="w-4 h-4" />
-                        <span>Lihat Detail</span>
+                        <span>{t('dashboard.viewDetails')}</span>
                       </button>
                     </div>
                   </div>
                 ))
               ) : (
                 <div className="col-span-full py-8 text-center text-xs text-gray-400 font-semibold">
-                  Tidak ada kegiatan mendatang yang cocok dengan pencarian Anda.
+                  {t('dashboard.noUpcomingMatches')}
                 </div>
               )}
             </div>
@@ -331,8 +338,8 @@ export default function MahasiswaDashboard() {
           {/* SECTION 2: REKOMENDASI KEGIATAN */}
           <div className="space-y-6">
             <div>
-              <h2 className="text-xl font-extrabold text-[#062863] font-display tracking-tight">Rekomendasi Kegiatan</h2>
-              <p className="text-gray-400 text-xs font-semibold mt-1">Kegiatan pilihan disesuaikan dengan minat dan fakultas Anda.</p>
+              <h2 className="text-xl font-extrabold text-[#062863] font-display tracking-tight">{t('dashboard.recommendationsTitle')}</h2>
+              <p className="text-gray-400 text-sm font-semibold mt-1">{t('dashboard.recommendationsDescription')}</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -379,7 +386,7 @@ export default function MahasiswaDashboard() {
               ))
             ) : (
               <div className="col-span-full py-8 text-center text-xs text-gray-400 font-semibold">
-                Tidak ada rekomendasi kegiatan yang cocok dengan pencarian Anda.
+                {t('dashboard.noRecommendationMatches')}
               </div>
             )}
             </div>

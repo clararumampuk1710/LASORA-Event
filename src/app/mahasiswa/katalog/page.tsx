@@ -16,11 +16,15 @@ import {
   Users
 } from 'lucide-react';
 import MahasiswaSidebar from '@/components/MahasiswaSidebar';
+import LanguageSwitcher from '@/components/LanguageSwitcher';
+import { useLanguage } from '@/context/LanguageContext';
 import { useNotifications } from '@/hooks/useNotifications';
 import { getAllKegiatan, type Kegiatan } from '@/lib/dataStore';
+import { localizeDefaultActivity } from '@/lib/localizeDefaultActivity';
 
 export default function SeminarKatalog() {
   const { user, logout } = useAuth('mahasiswa');
+  const { t, language } = useLanguage();
   const { unreadCount } = useNotifications();
   const router = useRouter();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
@@ -107,12 +111,13 @@ export default function SeminarKatalog() {
 
 
   // Filter Logic
-  const filteredCatalog = catalogData.filter((item) => {
-    const matchesSearch = item.judul.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          item.narasumber.toLowerCase().includes(searchQuery.toLowerCase());
+  const localizedCatalog = catalogData.map((item) => localizeDefaultActivity(item, t));
+  const filteredCatalog = localizedCatalog.filter((item, index) => {
+    const rawItem = catalogData[index];
+    const matchesSearch = `${item.judul} ${rawItem.judul} ${item.narasumber}`.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesFaculty = selectedFaculty === 'Semua' || item.fakultas === selectedFaculty || selectedFaculty === 'FST';
     const matchesProdi = selectedProdi === 'Semua' || item.program_studi === selectedProdi;
-    const matchesType = selectedType === 'Semua' || item.kategori === selectedType;
+    const matchesType = selectedType === 'Semua' || rawItem.kategori === selectedType;
     const targetDateStr = formatToIndoDate(selectedDate);
     const matchesDate = !selectedDate || item.tanggal.includes(targetDateStr) || item.tanggal.includes(selectedDate);
     return matchesSearch && matchesFaculty && matchesProdi && matchesType && matchesDate;
@@ -121,7 +126,7 @@ export default function SeminarKatalog() {
 
 
   const studentName = user?.nama || "Mahasiswa";
-  const studentInfo = user?.program_studi ? `${user.program_studi} - ${user.fakultas}` : "Teknik Informatika - FST";
+  const studentInfo = user?.program_studi ? `${user.program_studi} - ${user.fakultas}` : t('pages.defaultStudentInfo');
   const studentAvatar = user?.avatar_url || "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80";
 
   // Featured event = first item in catalog, or a default
@@ -151,13 +156,14 @@ export default function SeminarKatalog() {
               type="text" 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari seminar atau webinar..." 
-              className="w-full rounded-full border border-gray-200 bg-gray-50 py-2.5 pl-4 pr-10 text-[11px] focus:border-[#062863] focus:bg-white focus:outline-none transition-all text-gray-800"
+                placeholder={t('pages.catalogSearch')}
+                className="w-full rounded-full border border-gray-200 bg-gray-50 py-2.5 pl-4 pr-10 text-sm focus:border-[#062863] focus:bg-white focus:outline-none transition-all text-gray-800"
             />
             <Search className="absolute right-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
           </div>
 
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-3 sm:gap-6">
+            <LanguageSwitcher />
             {/* Notification Bell */}
             <Link href="/mahasiswa/notifikasi" className="relative rounded-full p-2.5 text-gray-400 hover:bg-gray-50 transition-all">
               <Bell className="w-5 h-5 text-gray-400" />
@@ -191,8 +197,8 @@ export default function SeminarKatalog() {
           {/* HEADER SECTION & FILTERS */}
           <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-6">
             <div>
-              <h2 className="text-2xl font-extrabold text-[#062863] font-display tracking-tight">Eksplorasi Ilmu Pengetahuan</h2>
-              <p className="text-gray-400 text-xs font-semibold mt-1">Temukan ratusan kegiatan akademik untuk mengasah potensi dirimu.</p>
+              <h2 className="text-2xl font-extrabold text-[#062863] font-display tracking-tight">{t('pages.catalogExploreTitle')}</h2>
+              <p className="text-gray-400 text-sm font-semibold mt-1">{t('pages.catalogExploreDesc')}</p>
             </div>
 
             {/* Filter controls */}
@@ -202,7 +208,7 @@ export default function SeminarKatalog() {
               <div className="relative flex items-center">
                 <div className="flex items-center gap-2 bg-white px-4 py-2.5 rounded-2xl border border-gray-200 text-xs font-bold text-gray-600 hover:border-gray-300 transition-all cursor-pointer h-[38px] relative">
                   <Calendar className="w-3.5 h-3.5 text-[#062863] shrink-0" />
-                  <span>Tanggal:</span>
+                  <span>{t('pages.dateLabel')}</span>
                   <input 
                     type="date"
                     value={selectedDate}
@@ -219,7 +225,8 @@ export default function SeminarKatalog() {
                         setCurrentPage(1);
                       }}
                       className="ml-1 text-red-500 hover:text-red-700 font-extrabold text-[10px]"
-                      title="Clear date"
+                      title={t('pages.clearDate')}
+                      aria-label={t('pages.clearDate')}
                     >
                       ✕
                     </button>
@@ -236,7 +243,7 @@ export default function SeminarKatalog() {
                   }}
                   className="flex items-center gap-2 bg-white px-4 py-2.5 rounded-2xl border border-gray-200 text-xs font-bold text-gray-600 hover:border-gray-300 transition-all cursor-pointer h-[38px]"
                 >
-                  <span>Prodi: {selectedProdi}</span>
+                  <span>{t('pages.programLabel')} {selectedProdi === 'Semua' ? t('common.all') : selectedProdi}</span>
                   <ChevronDown className="w-3.5 h-3.5 text-gray-400" />
                 </button>
                 {showProdiDropdown && (
@@ -251,7 +258,7 @@ export default function SeminarKatalog() {
                         }}
                         className="w-full text-left px-4 py-2.5 text-xs text-gray-600 hover:bg-[#EEF2FF] hover:text-[#062863] font-semibold transition-all cursor-pointer"
                       >
-                        {p}
+                        {p === 'Semua' ? t('common.all') : p}
                       </button>
                     ))}
                   </div>
@@ -268,22 +275,22 @@ export default function SeminarKatalog() {
                   }}
                   className="flex items-center gap-2 bg-white px-4 py-2.5 rounded-2xl border border-gray-200 text-xs font-bold text-gray-600 hover:border-gray-300 transition-all cursor-pointer h-[38px]"
                 >
-                  <span>Kegiatan: {selectedType}</span>
+                  <span>{t('pages.eventTypeLabel')} {selectedType === 'Semua' ? t('common.all') : selectedType}</span>
                   <ChevronDown className="w-3.5 h-3.5 text-gray-400" />
                 </button>
                 {showTypeDropdown && (
                   <div className="absolute right-0 mt-2 w-40 bg-white border border-gray-100 rounded-2xl shadow-xl z-40 py-2">
-                    {['Semua', 'Seminar Nasional', 'Seminar Internasional', 'Webinar', 'Workshop', 'Konferensi'].map((t) => (
+                    {['Semua', 'Seminar Nasional', 'Seminar Internasional', 'Webinar', 'Workshop', 'Konferensi'].map((type) => (
                       <button
-                        key={t}
+                        key={type}
                         onClick={() => {
-                          setSelectedType(t);
+                          setSelectedType(type);
                           setShowTypeDropdown(false);
                           setCurrentPage(1);
                         }}
                         className="w-full text-left px-4 py-2.5 text-xs text-gray-600 hover:bg-[#EEF2FF] hover:text-[#062863] font-semibold transition-all cursor-pointer"
                       >
-                        {t}
+                        {type === 'Semua' ? t('common.all') : type === 'Seminar Nasional' ? t('pages.nationalSeminar') : type === 'Seminar Internasional' ? t('pages.internationalSeminar') : type === 'Webinar' ? t('pages.categoryWebinar') : type === 'Workshop' ? t('pages.categoryWorkshop') : type === 'Konferensi' ? t('pages.conference') : type}
                       </button>
                     ))}
                   </div>
@@ -294,12 +301,14 @@ export default function SeminarKatalog() {
               <div className="flex bg-gray-100 p-1 rounded-xl border border-gray-200 gap-1">
                 <button 
                   onClick={() => setViewMode('grid')}
+                  aria-label={t('pages.gridView')}
                   className={`p-1.5 rounded-lg cursor-pointer ${viewMode === 'grid' ? 'bg-white text-[#062863] shadow-sm' : 'text-gray-400'}`}
                 >
                   <LayoutGrid className="w-4 h-4" />
                 </button>
                 <button 
                   onClick={() => setViewMode('list')}
+                  aria-label={t('pages.listView')}
                   className={`p-1.5 rounded-lg cursor-pointer ${viewMode === 'list' ? 'bg-white text-[#062863] shadow-sm' : 'text-gray-400'}`}
                 >
                   <List className="w-4 h-4" />
@@ -311,7 +320,7 @@ export default function SeminarKatalog() {
           {/* GRID: PORTFOLIO/CARDS */}
           {catalogLoading ? (
             <div className="text-center bg-white p-16 rounded-[24px] border border-gray-150 shadow-sm text-sm text-gray-500">
-              Memuat kegiatan dari database...
+              {t('pages.loadingCatalog')}
             </div>
           ) : catalogError ? (
             <div className="text-center bg-white p-16 rounded-[24px] border border-red-100 shadow-sm text-sm text-red-600">
@@ -322,9 +331,9 @@ export default function SeminarKatalog() {
               <div className="w-16 h-16 bg-[#EEF2FF] rounded-2xl flex items-center justify-center text-[#062863]">
                 <Ban className="w-8 h-8" />
               </div>
-              <h3 className="font-extrabold text-base text-[#062863] font-display">Belum Ada Data Kegiatan</h3>
+              <h3 className="font-extrabold text-base text-[#062863] font-display">{t('pages.noActivities')}</h3>
               <p className="text-xs text-gray-400 max-w-sm mx-auto leading-relaxed">
-                Tidak ditemukan kegiatan akademik yang sesuai pada halaman atau kriteria filter ini. Silakan ubah filter tanggal atau kategori lainnya.
+                {t('pages.noActivitiesDescription')}
               </p>
               <button 
                 onClick={() => {
@@ -336,7 +345,7 @@ export default function SeminarKatalog() {
                 }}
                 className="px-6 py-2.5 bg-[#062863] hover:bg-[#1B2D5B] text-white font-bold rounded-xl text-xs transition-all cursor-pointer shadow-md inline-block"
               >
-                Reset Semua Filter
+                {t('pages.resetFilters')}
               </button>
             </div>
           ) : (
@@ -345,7 +354,7 @@ export default function SeminarKatalog() {
               {/* LOOPING STANDARD CARDS */}
               {paginatedCatalog.map((item) => {
                 const isFull = item.peserta_terdaftar >= item.kuota;
-                const formattedDate = item.tanggal ? new Date(item.tanggal).toLocaleDateString('id-ID', {day:'numeric',month:'long',year:'numeric'}) : 'TBD';
+                const formattedDate = item.tanggal ? new Date(item.tanggal).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', {day:'numeric',month:'long',year:'numeric'}) : 'TBD';
                 
                 return (
                   <div 
@@ -392,13 +401,13 @@ export default function SeminarKatalog() {
                           </span>
                           <span className="flex items-center gap-1">
                             <Users className="w-3.5 h-3.5 text-[#062863] shrink-0" />
-                            {isFull ? 'Full Booked' : `${item.peserta_terdaftar}/${item.kuota} Peserta`}
+                            {isFull ? t('pages.fullyBooked') : `${item.peserta_terdaftar}/${item.kuota} ${t('common.participants')}`}
                           </span>
                         </div>
 
                         {isFull ? (
                           <div className="w-full bg-gray-100 text-gray-400 font-extrabold py-3 rounded-xl text-[11px] tracking-wider uppercase flex items-center justify-center gap-1.5 border border-gray-200">
-                            <span>Pendaftaran Ditutup</span>
+                            <span>{t('pages.registrationClosed')}</span>
                             <Ban className="w-3.5 h-3.5" />
                           </div>
                         ) : (
@@ -406,7 +415,7 @@ export default function SeminarKatalog() {
                             onClick={() => router.push(`/mahasiswa/detail-seminar/${item.id}`)}
                             className="w-full bg-[#062863] hover:bg-[#1B2D5B] text-white font-extrabold py-3 rounded-xl text-[11px] tracking-wider uppercase transition-all shadow-md shadow-[#062863]/10 flex items-center justify-center gap-1 cursor-pointer"
                           >
-                            <span>Lihat Detail</span>
+                            <span>{t('pages.details')}</span>
                             <ArrowRight className="w-3.5 h-3.5" />
                           </button>
                         )}
@@ -427,7 +436,7 @@ export default function SeminarKatalog() {
 
                 <div className="relative z-10 space-y-4">
                   <span className="inline-flex items-center gap-1 rounded-full bg-[#9A7828] text-white text-[9px] font-extrabold px-3 py-1 shadow-sm uppercase tracking-wider">
-                    ★ Unggulan Bulan Ini
+                    ★ {t('pages.featuredThisMonth')}
                   </span>
                   <h3 className="font-extrabold text-white text-xl leading-snug tracking-tight font-display max-w-lg">
                     {featuredEvent.judul}
@@ -443,14 +452,14 @@ export default function SeminarKatalog() {
                     <div className="w-8 h-8 rounded-full border-2 border-[#062863] bg-white text-[#062863] font-bold text-[9px] flex items-center justify-center">
                       {featuredEvent.peserta_terdaftar}
                     </div>
-                    <span className="text-[10px] text-white/60 font-semibold">Telah Mendaftar</span>
+                    <span className="text-[10px] text-white/60 font-semibold">{t('pages.alreadyRegistered')}</span>
                   </div>
 
                   <button 
                     onClick={() => router.push(`/mahasiswa/detail-seminar/${featuredEvent.id}`)}
                     className="bg-white hover:bg-gray-100 text-[#062863] font-extrabold px-6 py-3.5 rounded-2xl text-[11px] tracking-wider uppercase transition-all shadow-md cursor-pointer shrink-0"
                   >
-                    Daftarkan Sekarang
+                    {t('pages.registerNow')}
                   </button>
                 </div>
               </div>}
@@ -462,8 +471,8 @@ export default function SeminarKatalog() {
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-6 border-t border-gray-100 text-xs font-semibold text-gray-500 bg-white p-5 rounded-3xl shadow-sm">
             <p className="text-[11px] text-gray-400">
               {filteredCatalog.length === 0
-                ? 'Tidak ada kegiatan tersedia'
-                : `Menampilkan ${(currentPage - 1) * itemsPerPage + 1}-${Math.min(currentPage * itemsPerPage, filteredCatalog.length)} dari ${filteredCatalog.length} kegiatan tersedia`}
+                ? t('pages.noActivitiesAvailable')
+                : `${t('pages.showingActivities')} ${(currentPage - 1) * itemsPerPage + 1}-${Math.min(currentPage * itemsPerPage, filteredCatalog.length)} ${t('pages.of')} ${filteredCatalog.length} ${t('pages.availableActivities')}`}
             </p>
             <div className="flex items-center gap-2">
               <button 
@@ -471,7 +480,7 @@ export default function SeminarKatalog() {
                 onClick={() => setCurrentPage(currentPage - 1)}
                 className="px-4 py-2 border border-gray-250 rounded-xl hover:bg-gray-50 disabled:opacity-50 disabled:hover:bg-transparent transition-all cursor-pointer disabled:cursor-not-allowed text-[11px]"
               >
-                Sebelumnya
+                {t('pages.previous')}
               </button>
               {Array.from({ length: totalPages }, (_, index) => index + 1).map((page) => (
                 <button
@@ -491,7 +500,7 @@ export default function SeminarKatalog() {
                 onClick={() => setCurrentPage(currentPage + 1)}
                 className="px-4 py-2 border border-gray-250 rounded-xl hover:bg-gray-50 disabled:opacity-50 disabled:hover:bg-transparent transition-all cursor-pointer disabled:cursor-not-allowed text-[11px]"
               >
-                Selanjutnya
+                {t('pages.next')}
               </button>
             </div>
           </div>

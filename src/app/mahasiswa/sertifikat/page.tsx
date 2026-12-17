@@ -13,14 +13,16 @@ import {
   ChevronLeft,
   ChevronRight
 } from 'lucide-react';
-import { supabase } from '@/lib/supabaseClient';
 import MahasiswaSidebar from '@/components/MahasiswaSidebar';
+import LanguageSwitcher from '@/components/LanguageSwitcher';
+import { useLanguage } from '@/context/LanguageContext';
 import { useNotifications } from '@/hooks/useNotifications';
 import { downloadCertificatePDF } from '@/lib/exportHelpers';
 import { getSertifikatByUser, seedDefaultData } from '@/lib/dataStore';
 
 export default function SertifikatSaya() {
   const { user } = useAuth('mahasiswa');
+  const { t, language } = useLanguage();
   const { unreadCount } = useNotifications();
   const router = useRouter();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
@@ -47,9 +49,9 @@ export default function SertifikatSaya() {
         const data = await getSertifikatByUser(user.id);
         const formatted = data.map((cert) => ({
           id: cert.id,
-          title: cert.kegiatan_judul || "Sertifikat Kegiatan",
+          title: cert.kegiatan_judul || t('pages.certificateTitle'),
           number: cert.nomor_sertifikat || "UINOVA-CERT-2026",
-          date: cert.tanggal_terbit ? new Date(cert.tanggal_terbit).toLocaleDateString('id-ID', {day:'numeric',month:'long',year:'numeric'}) : "2026",
+          date: cert.tanggal_terbit ? new Date(cert.tanggal_terbit).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', {day:'numeric',month:'long',year:'numeric'}) : "2026",
           image_url: "https://images.unsplash.com/photo-1589330694653-ded6df53f7ec?w=400&auto=format&fit=crop&q=80",
           file_url: cert.file_url || null,
         }));
@@ -61,21 +63,10 @@ export default function SertifikatSaya() {
 
     if (user) {
       fetchCertificates();
-
-      // Subscribe to real-time updates on sertifikat table
-      const channel = supabase
-        .channel('sertifikat_realtime_mahasiswa')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'sertifikat' }, async () => {
-          console.log('Realtime change detected in sertifikat table');
-          fetchCertificates();
-        })
-        .subscribe();
-
-      return () => {
-        supabase.removeChannel(channel);
-      };
+      const intervalId = setInterval(fetchCertificates, 15000);
+      return () => clearInterval(intervalId);
     }
-  }, [user]);
+  }, [user, language, t]);
   
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -86,8 +77,8 @@ export default function SertifikatSaya() {
     if (!cert) return;
     setDownloadingId(id);
     try {
-      if (cert.file_url && cert.file_url.startsWith('http')) {
-        // Real download from Supabase Storage
+      if (cert.file_url && (cert.file_url.startsWith('/') || cert.file_url.startsWith('http'))) {
+        // Download from local /uploads/sertifikat or remote URL
         const response = await fetch(cert.file_url);
         const blob = await response.blob();
         const url = URL.createObjectURL(blob);
@@ -125,7 +116,7 @@ export default function SertifikatSaya() {
 
 
   const studentName = user?.nama || "Shofwatunnisa";
-  const studentInfo = user?.program_studi ? `${user.program_studi} - ${user.fakultas}` : "Teknik Informatika - Fakultas Sains dan Teknologi";
+  const studentInfo = user?.program_studi ? `${user.program_studi} - ${user.fakultas}` : t('pages.defaultStudentInfo');
   const studentAvatar = user?.avatar_url || "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80";
 
   const filteredCertificates = certificates.filter(c => 
@@ -149,13 +140,14 @@ export default function SertifikatSaya() {
               type="text" 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari sertifikat..." 
+              placeholder={t('pages.certificateSearch')}
               className="w-full rounded-full border border-gray-200 bg-gray-50 py-2.5 pl-4 pr-10 text-[11px] focus:border-[#062863] focus:bg-white focus:outline-none transition-all text-gray-800"
             />
             <Search className="absolute right-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
           </div>
 
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-3 sm:gap-6">
+            <LanguageSwitcher />
             <Link href="/mahasiswa/notifikasi" className="relative rounded-full p-2.5 text-gray-400 hover:bg-gray-50 transition-all">
               <Bell className="w-5 h-5 text-gray-400" />
               {unreadCount > 0 && (
@@ -184,9 +176,9 @@ export default function SertifikatSaya() {
         {/* MAIN BODY CONTENT */}
         <main className="p-4 md:p-10 space-y-8">
           <div>
-            <h2 className="text-2xl font-extrabold text-[#062863] font-display tracking-tight">Sertifikat Saya</h2>
-            <p className="text-gray-400 text-xs font-semibold mt-1">
-              Kumpulan sertifikat digital dari kegiatan akademik yang telah kamu ikuti. Simpan dan bagikan pencapaian akademikmu dengan mudah.
+            <h2 className="text-2xl font-extrabold text-[#062863] font-display tracking-tight">{t('pages.myCertificates')}</h2>
+            <p className="text-gray-400 text-sm font-semibold mt-1">
+              {t('pages.certificatesDescription')}
             </p>
           </div>
 
@@ -195,9 +187,9 @@ export default function SertifikatSaya() {
               <div className="w-16 h-16 bg-[#EEF2FF] rounded-2xl flex items-center justify-center mx-auto text-[#062863]">
                 <Award className="w-8 h-8" />
               </div>
-              <h3 className="font-extrabold text-base text-[#062863] font-display">Belum Ada Sertifikat</h3>
+              <h3 className="font-extrabold text-base text-[#062863] font-display">{t('pages.noCertificates')}</h3>
               <p className="text-gray-400 text-xs max-w-sm mx-auto leading-relaxed">
-                Sertifikat belum ditemukan. Selesaikan seminar atau workshop yang terdaftar untuk mendapatkan sertifikat digital.
+                {t('pages.noCertificatesDescription')}
               </p>
             </div>
           ) : (
@@ -235,7 +227,8 @@ export default function SertifikatSaya() {
                       <button 
                         onClick={() => handleCopy(cert.id, cert.number)}
                         className="text-gray-400 hover:text-[#062863] transition-colors cursor-pointer"
-                        title="Salin Kode Sertifikat"
+                        title={t('pages.copyCertificateCode')}
+                        aria-label={t('pages.copyCertificateCode')}
                       >
                         {copiedId === cert.id ? (
                           <Check className="w-4 h-4 text-emerald-500 animate-scale" />
@@ -248,10 +241,10 @@ export default function SertifikatSaya() {
                     {/* Actions */}
                     <div className="flex items-center gap-3 pt-2">
                       <button 
-                        onClick={() => alert('Pratinjau Sertifikat dibuka!')}
+                        onClick={() => alert(t('pages.previewCertificate'))}
                         className="flex-1 px-4 py-2.5 rounded-xl border border-[#9A7828] bg-white text-[#9A7828] hover:bg-[#9A7828]/5 text-[11px] font-bold transition-all cursor-pointer text-center"
                       >
-                        Lihat Sertifikat
+                        {t('pages.viewCertificate')}
                       </button>
                       <button 
                         onClick={() => handleDownload(cert.id)}
@@ -259,7 +252,7 @@ export default function SertifikatSaya() {
                         className="flex-1 px-4 py-2.5 rounded-xl bg-[#062863] hover:bg-[#1B2D5B] text-white text-[11px] font-bold transition-all flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
                       >
                         <Download className="w-3.5 h-3.5" />
-                        <span>{downloadingId === cert.id ? 'Loading...' : 'Download PDF'}</span>
+                        <span>{downloadingId === cert.id ? t('pages.loading') : t('pages.downloadPdf')}</span>
                       </button>
                     </div>
                   </div>
@@ -270,7 +263,7 @@ export default function SertifikatSaya() {
 
           {/* PAGINATION BAR */}
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-6 border-t border-gray-100 text-xs font-semibold text-gray-500 bg-white p-5 rounded-2xl shadow-sm">
-            <p className="text-[11px] text-gray-400">Menampilkan 4 dari 10 sertifikat</p>
+            <p className="text-[11px] text-gray-400">{t('pages.showingCertificates')}</p>
             <div className="flex items-center gap-2">
               <button 
                 className="w-8 h-8 border border-gray-255 hover:bg-gray-50 rounded-xl flex items-center justify-center text-gray-400 cursor-pointer"

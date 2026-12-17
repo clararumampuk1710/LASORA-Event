@@ -11,8 +11,11 @@ import {
   FileText,
   ArrowRight
 } from 'lucide-react';
+import LanguageSwitcher from '@/components/LanguageSwitcher';
+import { useLanguage } from '@/context/LanguageContext';
 
 export default function LandingPage() {
+  const { t, language } = useLanguage();
   const [activeTab, setActiveTab] = useState<'beranda' | 'tentang' | 'katalog'>('beranda');
   const [hoveredTab, setHoveredTab] = useState<'beranda' | 'tentang' | 'katalog' | null>(null);
   
@@ -20,63 +23,63 @@ export default function LandingPage() {
 
   const seminars = [
     { 
-      type: 'Webinar', 
+      type: t('pages.categoryWebinar'),
       fakultas: 'FST • Teknik Informatika', 
-      judul: 'AI & Machine Learning untuk Riset Akademik', 
-      desc: 'Workshop hands-on bersama praktisi industri membahas penerapan AI dalam riset akademik.', 
-      tanggal: '20 Juni 2026, 09.00 WIB', 
+      judul: t('pages.demoTitle1'),
+      desc: t('pages.demoDesc1'),
+      tanggal: `${new Date(2026, 5, 20).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}, 09.00 WIB`,
       lokasi: 'Auditorium FST Lt. 4', 
-      peserta: '0/150 peserta', 
+      peserta: `0/150 ${t('common.participants').toLowerCase()}`,
       img: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=600&auto=format&fit=crop&q=80'
     },
     { 
-      type: 'Webinar', 
+      type: t('pages.categoryWebinar'),
       fakultas: 'FEB • Perbankan Syariah', 
-      judul: 'Webinar Nasional: Ekonomi Syariah di Era Digital', 
-      desc: 'Webinar yang membahas perkembangan ekonomi syariah di era transformasi digital.', 
-      tanggal: '25 Juni 2026, 13.00 WIB', 
+      judul: t('pages.demoTitle2'),
+      desc: t('pages.demoDesc2'),
+      tanggal: `${new Date(2026, 5, 25).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}, 13.00 WIB`,
       lokasi: 'Zoom Meeting', 
-      peserta: '0/500 peserta', 
+      peserta: `0/500 ${t('common.participants').toLowerCase()}`,
       img: 'https://images.unsplash.com/photo-1591115765373-5207764f72e7?w=600&auto=format&fit=crop&q=80'
     },
     { 
-      type: 'Kuliah Umum', 
+      type: t('pages.categoryLecture'),
       fakultas: 'FAH • Hubungan Internasional', 
-      judul: 'Diplomasi Indonesia di Forum Internasional', 
-      desc: 'Kuliah umum bersama praktisi dan akademisi yang membahas peran Indonesia dalam menghadapi tantangan global.', 
-      tanggal: '2 Juli 2026, 10.00 WIB', 
+      judul: t('pages.demoTitle3'),
+      desc: t('pages.demoDesc3'),
+      tanggal: `${new Date(2026, 6, 2).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}, 10.00 WIB`,
       lokasi: 'Auditorium Utama Harun Nasution', 
-      peserta: '0/300 peserta', 
+      peserta: `0/300 ${t('common.participants').toLowerCase()}`,
       img: 'https://images.unsplash.com/photo-1475721027785-f74eccf877e2?w=600&auto=format&fit=crop&q=80'
     },
     { 
-      type: 'Workshop', 
+      type: t('pages.categoryWorkshop'),
       fakultas: 'FST • Fisika', 
-      judul: 'Pemanfaatan Fisika dalam Teknologi Energi Terbarukan', 
-      desc: 'Workshop interaktif tentang penerapan konsep fisika dalam pengembangan teknologi energi terbarukan dan berkelanjutan.', 
-      tanggal: '20 Juni 2026, 09.00 WIB', 
+      judul: t('pages.demoTitle4'),
+      desc: t('pages.demoDesc4'),
+      tanggal: `${new Date(2026, 5, 20).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}, 09.00 WIB`,
       lokasi: 'Auditorium FST Lt. 4', 
-      peserta: '0/150 peserta', 
+      peserta: `0/150 ${t('common.participants').toLowerCase()}`,
       img: 'https://images.unsplash.com/photo-1567168544813-cc03465b4fa8?w=600&auto=format&fit=crop&q=80'
     },
     { 
-      type: 'Webinar', 
+      type: t('pages.categoryWebinar'),
       fakultas: 'FEB • Manajemen', 
-      judul: 'Manajemen Bisnis Berbasis Data', 
-      desc: 'Webinar yang membahas strategi pemanfaatan data untuk mendukung pengambilan keputusan dan pengembangan bisnis modern.', 
-      tanggal: '25 Juni 2026, 13.00 WIB', 
+      judul: t('pages.demoTitle5'),
+      desc: t('pages.demoDesc5'),
+      tanggal: `${new Date(2026, 5, 25).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}, 13.00 WIB`,
       lokasi: 'Zoom Meeting', 
-      peserta: '0/500 peserta', 
+      peserta: `0/500 ${t('common.participants').toLowerCase()}`,
       img: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=600&auto=format&fit=crop&q=80'
     },
     { 
-      type: 'Seminar', 
+      type: t('pages.categorySeminar'),
       fakultas: 'FSH • Ilmu Hukum', 
-      judul: 'Hukum Siber dan Kejahatan Digital', 
-      desc: 'Seminar mengenai regulasi hukum siber, perlindungan data pribadi, serta tantangan kejahatan digital di era teknologi.', 
-      tanggal: '2 Juli 2026, 10.00 WIB', 
+      judul: t('pages.demoTitle6'),
+      desc: t('pages.demoDesc6'),
+      tanggal: `${new Date(2026, 6, 2).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}, 10.00 WIB`,
       lokasi: 'Auditorium Utama Harun Nasution', 
-      peserta: '0/300 peserta', 
+      peserta: `0/300 ${t('common.participants').toLowerCase()}`,
       img: 'https://images.unsplash.com/photo-1505373877841-8d25f7d46678?w=600&auto=format&fit=crop&q=80'
     },
   ];
@@ -85,17 +88,17 @@ export default function LandingPage() {
     <main className="min-h-screen flex flex-col bg-[#FAF8F5]">
       
       {/* NAVBAR */}
-      <nav className="flex items-center justify-between px-16 py-5 bg-white border-b border-gray-100 sticky top-0 z-50 shadow-sm">
-        <div className="flex items-center gap-3">
+      <nav className="flex items-center justify-between px-4 sm:px-8 md:px-16 py-4 md:py-5 bg-white border-b border-gray-100 sticky top-0 z-50 shadow-sm gap-4">
+        <div className="flex items-center gap-3 shrink-0">
           <img 
             src="https://layanan-fst.uinjakarta.id/vendor/adminlte/dist/img/ic_logo_web_pelayanan_prodi_ti.png" 
             alt="UINova Logo" 
             className="w-10 h-10 object-contain"
           />
-          <span className="font-black text-[#062863] text-xl font-display tracking-tight">UINova</span>
+          <span className="font-black text-[#062863] text-xl font-display tracking-tight">{t('common.appName')}</span>
         </div>
         
-        <div className="relative flex gap-10 text-[13px] font-semibold text-gray-500 pb-1.5 pt-1">
+        <div className="hidden md:flex relative gap-10 text-[13px] font-semibold text-gray-500 pb-1.5 pt-1">
           <button 
             onClick={() => {
               setActiveTab('beranda');
@@ -105,7 +108,7 @@ export default function LandingPage() {
             onMouseLeave={() => setHoveredTab(null)}
             className={`transition-colors duration-200 cursor-pointer ${currentTab === 'beranda' ? 'text-[#062863]' : 'hover:text-[#062863]'}`}
           >
-            Beranda
+            {t('nav.home')}
           </button>
           
           <a 
@@ -119,7 +122,7 @@ export default function LandingPage() {
             onMouseLeave={() => setHoveredTab(null)}
             className={`transition-colors duration-200 cursor-pointer ${currentTab === 'tentang' ? 'text-[#062863]' : 'hover:text-[#062863]'}`}
           >
-            Tentang
+            {t('nav.about')}
           </a>
           
           <a 
@@ -133,7 +136,7 @@ export default function LandingPage() {
             onMouseLeave={() => setHoveredTab(null)}
             className={`transition-colors duration-200 cursor-pointer ${currentTab === 'katalog' ? 'text-[#062863]' : 'hover:text-[#062863]'}`}
           >
-            Katalog Kegiatan
+            {t('nav.catalog')}
           </a>
 
           {/* Underline Indicator */}
@@ -146,44 +149,45 @@ export default function LandingPage() {
           />
         </div>
         
-        <div className="flex items-center gap-6">
-          <Link href="/login" className="text-sm text-[#062863] font-bold hover:underline">Masuk</Link>
-          <Link href="/register" className="bg-[#062863] text-white text-xs font-bold px-6 py-3 rounded-full hover:bg-[#1B2D5B] transition-all shadow-md shadow-[#062863]/15">
-            Daftar
+        <div className="flex items-center gap-3 sm:gap-5 shrink-0">
+          <LanguageSwitcher />
+          <Link href="/login" className="text-xs sm:text-sm text-[#062863] font-bold hover:underline whitespace-nowrap">{t('common.login')}</Link>
+          <Link href="/register" className="bg-[#062863] text-white text-xs font-bold px-4 sm:px-6 py-2.5 sm:py-3 rounded-full hover:bg-[#1B2D5B] transition-all shadow-md shadow-[#062863]/15 whitespace-nowrap">
+            {t('common.register')}
           </Link>
         </div>
       </nav>
 
       {/* HERO SECTION */}
-      <section className="px-16 py-20 flex flex-col lg:flex-row items-center gap-16 bg-[#FAF8F5] relative overflow-hidden">
+      <section className="px-6 md:px-16 py-16 md:py-20 flex flex-col lg:flex-row items-center gap-16 bg-[#FAF8F5] relative overflow-hidden">
         <div className="flex-1 max-w-2xl space-y-6 relative z-10">
           <span className="inline-flex items-center gap-2 bg-[#EBEBEB] border border-gray-300 rounded-full px-4 py-1.5 text-xs text-[#062863] font-extrabold shadow-sm">
             <svg className="w-3.5 h-3.5 text-[#062863] fill-current" viewBox="0 0 24 24">
               <path d="M12 2 1 7l11 5 9-4.09V17h2V7L12 2z"/>
               <path d="M4.09 11.09v4.73L12 20l7.91-4.18v-4.73L12 15.27l-7.91-4.18z"/>
             </svg>
-            AKADEMIK UIN JAKARTA
+            {t('landing.badge')}
           </span>
-          <h1 className="text-[44px] leading-[1.15] font-black text-[#062863] tracking-tight">
-            Pusat Informasi<br />
-            Seminar dan Kegiatan<br />
-            <span className="text-[#9A7828]">Akademik</span> UIN Jakarta
+          <h1 className="text-3xl sm:text-[44px] leading-[1.15] font-black text-[#062863] tracking-tight">
+            {t('landing.heroTitle1')}<br />
+            {t('landing.heroTitle2')}<br />
+            <span className="text-[#9A7828]">{t('landing.heroTitleHighlight')}</span> {t('landing.heroTitleSuffix')}
           </h1>
           <p className="text-gray-500 text-sm leading-relaxed max-w-lg">
-            Temukan seminar, webinar, workshop, kuliah umum, dan berbagai kesempatan akademik dari seluruh fakultas UIN Jakarta dalam satu platform terintegrasi
+            {t('landing.heroSubtitle')}
           </p>
-          <div className="flex items-center gap-4 pt-4">
+          <div className="flex flex-wrap items-center gap-4 pt-4">
             <Link 
               href="/register" 
               className="bg-[#062863] text-white px-8 py-4 rounded-full text-xs font-bold hover:bg-[#1B2D5B] transition-all shadow-lg shadow-[#062863]/15"
             >
-              Daftar Sekarang
+              {t('landing.registerNow')}
             </Link>
             <Link 
               href="/login" 
               className="border-2 border-[#9A7828] text-[#9A7828] px-8 py-4 rounded-full text-xs font-bold hover:bg-[#9A7828] hover:text-white transition-all"
             >
-              Jelajahi Seminar
+              {t('landing.exploreCatalog')}
             </Link>
           </div>
         </div>
@@ -201,7 +205,7 @@ export default function LandingPage() {
           <div className="absolute right-[5%] top-[10px] w-[310px] h-[270px] md:w-[360px] md:h-[310px] rounded-[32px] overflow-hidden shadow-xl border-4 border-white transition-all duration-300 z-10 bg-slate-100">
             <img 
               src="https://images.unsplash.com/photo-1505373877841-8d25f7d46678?w=800&auto=format&fit=crop&q=80" 
-              alt="Auditorium Presentation" 
+              alt={t('pages.auditoriumImageAlt')}
               className="w-full h-full object-cover"
             />
           </div>
@@ -210,7 +214,7 @@ export default function LandingPage() {
           <div className="absolute left-[2%] top-[140px] md:top-[160px] w-[195px] h-[225px] md:w-[225px] md:h-[255px] rounded-[28px] overflow-hidden shadow-2xl border-4 border-white transform -rotate-8 hover:rotate-0 hover:scale-105 transition-all duration-300 z-30 bg-slate-100">
             <img 
               src="https://images.unsplash.com/photo-1475721027785-f74eccf877e2?w=600&auto=format&fit=crop&q=80" 
-              alt="Presentation Slide" 
+              alt={t('pages.presentationSlideAlt')}
               className="w-full h-full object-cover"
             />
           </div>
@@ -219,7 +223,7 @@ export default function LandingPage() {
           <div className="absolute right-[2%] top-[155px] md:top-[180px] w-[195px] h-[225px] md:w-[225px] md:h-[255px] rounded-[28px] overflow-hidden shadow-2xl border-4 border-white transform rotate-3 hover:rotate-0 hover:scale-105 transition-all duration-300 z-20 bg-slate-100">
             <img 
               src="https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=600&auto=format&fit=crop&q=80" 
-              alt="Lecture Room" 
+              alt={t('pages.lectureHallImageAlt')}
               className="w-full h-full object-cover"
             />
           </div>
@@ -227,10 +231,10 @@ export default function LandingPage() {
       </section>
 
       {/* KEUNGGULAN SECTION */}
-      <section id="tentang" className="px-16 py-20 bg-white text-center">
-        <h2 className="text-3xl font-extrabold text-[#062863] tracking-tight">Keunggulan Platform UINova</h2>
+      <section id="tentang" className="px-6 md:px-16 py-20 bg-white text-center">
+        <h2 className="text-3xl font-extrabold text-[#062863] tracking-tight">{t('landing.aboutTitle')}</h2>
         <p className="text-gray-400 text-xs font-semibold mt-3 max-w-lg mx-auto leading-relaxed">
-          Dirancang khusus untuk mendukung ekosistem akademik yang dinamis, efisien, dan prestisius bagi seluruh sivitas akademika.
+          {t('landing.aboutDesc')}
         </p>
         
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mt-16 text-left max-w-5xl mx-auto">
@@ -247,8 +251,8 @@ export default function LandingPage() {
                   <line x1="14.5" y1="14" x2="19" y2="17"/>
                 </svg>
               ), 
-              title: 'Informasi Kegiatan Akademik Terpusat', 
-              desc: 'Akses semua jadwal kegiatan dari 12 fakultas dalam satu dashboard yang mudah dipantau.' 
+              title: t('landing.feature1Title'), 
+              desc: t('landing.feature1Desc') 
             },
             { 
               icon: (
@@ -259,8 +263,8 @@ export default function LandingPage() {
                   <polygon points="12 5.5 13 8 15.5 8 13.5 9.5 14 12 12 10.5 10 12 10.5 9.5 8.5 8 11 8" fill="currentColor" />
                 </svg>
               ), 
-              title: 'Sertifikat Digital', 
-              desc: 'Dapatkan e-certificate resmi yang langsung terhubung dengan profil akademik Anda setelah kegiatan.' 
+              title: t('landing.feature4Title'), 
+              desc: t('landing.feature4Desc') 
             },
             { 
               icon: (
@@ -268,8 +272,8 @@ export default function LandingPage() {
                   <path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/>
                 </svg>
               ), 
-              title: 'Notifikasi Kegiatan', 
-              desc: 'Jangan lewatkan kesempatan berharga dengan pengingat otomatis via email dan aplikasi.' 
+              title: t('landing.feature3Title'), 
+              desc: t('landing.feature3Desc') 
             },
           ].map((item, idx) => (
             <div 
@@ -289,10 +293,10 @@ export default function LandingPage() {
       {/* STATISTICS BANNER */}
       <section className="bg-[#062863] py-14 grid grid-cols-2 lg:grid-cols-4 text-center text-white gap-8 px-16">
         {[
-          { num: '12', label: 'FAKULTAS', gold: false },
-          { num: '50+', label: 'SEMINAR / BULAN', gold: true },
-          { num: '1000+', label: 'MAHASISWA', gold: false },
-          { num: '1', label: 'PLATFORM TERPADU', gold: true }
+          { num: '12', label: t('pages.facultyStat'), gold: false },
+          { num: '50+', label: t('pages.monthlySeminarsStat'), gold: true },
+          { num: '1000+', label: t('pages.studentsStat'), gold: false },
+          { num: '1', label: t('pages.unifiedPlatformStat'), gold: true }
         ].map((stat, idx) => (
           <div key={idx} className="space-y-1">
             <p className={`text-4xl lg:text-5xl font-black font-display ${stat.gold ? 'text-[#C9A84C]' : 'text-white'}`}>
@@ -304,17 +308,17 @@ export default function LandingPage() {
       </section>
 
       {/* KEGIATAN TERBARU */}
-      <section id="kegiatan" className="px-16 py-20 bg-[#FAF8F5]">
+      <section id="kegiatan" className="px-6 md:px-16 py-20 bg-[#FAF8F5]">
         <div className="flex items-center justify-between mb-12">
           <div>
-            <h2 className="text-3xl font-extrabold text-[#062863] tracking-tight">Kegiatan Terbaru</h2>
-            <p className="text-gray-400 text-xs font-semibold mt-1">Pilihan Kegiatan Akademik Yang Terbaru</p>
+            <h2 className="text-3xl font-extrabold text-[#062863] tracking-tight">{t('landing.catalogTitle')}</h2>
+            <p className="text-gray-400 text-xs font-semibold mt-1">{t('landing.catalogSubtitle')}</p>
           </div>
           <Link 
             href="/login" 
             className="text-[13px] font-bold text-[#062863] hover:underline flex items-center gap-1 transition-all"
           >
-            Lihat semua <ArrowRight className="w-4 h-4" />
+            {t('landing.viewAllEvents')} <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
 
@@ -384,7 +388,7 @@ export default function LandingPage() {
               <span className="font-black text-xl font-display tracking-tight">UINova</span>
             </div>
             <p className="text-[#FAF8F5]/60 text-xs leading-relaxed max-w-xs">
-              Pusat Informasi Seminar dan Kegiatan Akademik UIN Syarif Hidayatullah Jakarta.
+              {t('landing.footerTagline')}
             </p>
             <div className="grid grid-cols-3 gap-y-4 gap-x-6 w-fit pt-4">
               {/* Instagram SVG */}
@@ -464,35 +468,35 @@ export default function LandingPage() {
           </div>
 
           <div className="space-y-4">
-            <h4 className="font-bold text-sm tracking-wide">Platform</h4>
+            <h4 className="font-bold text-sm tracking-wide">{t('landing.footerNav')}</h4>
             <div className="space-y-2.5 text-xs text-[#FAF8F5]/60 flex flex-col items-start">
-              <Link href="/login" className="hover:text-white transition-colors">Beranda</Link>
+              <Link href="/login" className="hover:text-white transition-colors">{t('nav.home')}</Link>
               <button 
                 onClick={() => document.getElementById('kegiatan')?.scrollIntoView({ behavior: 'smooth' })}
                 className="hover:text-white cursor-pointer transition-colors text-left"
               >
-                Katalog Kegiatan
+                {t('nav.catalog')}
               </button>
               <button 
                 onClick={() => document.getElementById('tentang')?.scrollIntoView({ behavior: 'smooth' })}
                 className="hover:text-white cursor-pointer transition-colors text-left"
               >
-                Tentang Kami
+                {t('nav.about')}
               </button>
-              <Link href="/login" className="hover:text-white transition-colors">FAQ</Link>
+              <Link href="/login" className="hover:text-white transition-colors">{t('pages.faq')}</Link>
             </div>
           </div>
 
           <div className="space-y-4">
-            <h4 className="font-bold text-sm tracking-wide">Layanan</h4>
+            <h4 className="font-bold text-sm tracking-wide">{t('landing.footerAccess')}</h4>
             <div className="space-y-2.5 text-xs text-[#FAF8F5]/60 flex flex-col items-start">
-              <Link href="/login" className="hover:text-white transition-colors">Sertifikat Digital</Link>
-              <Link href="/login" className="hover:text-white transition-colors">Verifikasi Kegiatan</Link>
+              <Link href="/login" className="hover:text-white transition-colors">{t('nav.certificates')}</Link>
+              <Link href="/login" className="hover:text-white transition-colors">{t('nav.verification')}</Link>
             </div>
           </div>
 
           <div className="space-y-4">
-            <h4 className="font-bold text-sm tracking-wide">Kontak</h4>
+            <h4 className="font-bold text-sm tracking-wide">{t('pages.contact')}</h4>
             <div className="space-y-3 text-xs text-[#FAF8F5]/60">
               <div className="flex items-start gap-2.5">
                 {/* MapPin SVG */}
@@ -500,7 +504,7 @@ export default function LandingPage() {
                   <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
                   <circle cx="12" cy="10" r="3"></circle>
                 </svg>
-                <span>Jl. Ir. H. Juanda No.95, Ciputat, Tangerang Selatan</span>
+                <span>{t('pages.address')}</span>
               </div>
               <div className="flex items-center gap-2.5">
                 {/* Mail SVG */}
@@ -522,7 +526,7 @@ export default function LandingPage() {
         </div>
 
         <div className="border-t border-white/5 pt-8 text-center text-[11px] text-[#FAF8F5]/40 font-medium">
-          <p>© 2026 UINova Academic. All rights reserved.</p>
+          <p>© 2026 UINova. {t('pages.copyright')}</p>
         </div>
       </footer>
 

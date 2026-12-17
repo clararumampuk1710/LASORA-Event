@@ -15,6 +15,8 @@ import {
   LogOut
 } from 'lucide-react';
 import MahasiswaSidebar from '@/components/MahasiswaSidebar';
+import LanguageSwitcher from '@/components/LanguageSwitcher';
+import { useLanguage } from '@/context/LanguageContext';
 import { useNotifications } from '@/hooks/useNotifications';
 import { getPendaftaranByUser, getAllSertifikatList } from '@/lib/dataStore';
 
@@ -111,6 +113,7 @@ const PRODI_BY_FAKULTAS: Record<string, string[]> = {
 
 export default function ProfilSaya() {
   const { user, logout } = useAuth('mahasiswa');
+  const { t } = useLanguage();
   const router = useRouter();
   const { unreadCount } = useNotifications();
   
@@ -273,13 +276,14 @@ export default function ProfilSaya() {
           <div className="relative w-full max-w-[180px] sm:max-w-xs ml-12 lg:ml-0">
             <input 
               type="text" 
-              placeholder="Cari pengaturan..." 
-              className="w-full rounded-full border border-gray-200 bg-gray-50 py-2.5 pl-4 pr-10 text-[11px] focus:border-[#062863] focus:bg-white focus:outline-none transition-all text-gray-800"
+              placeholder={t('pages.profileSearch')}
+              className="w-full rounded-full border border-gray-200 bg-gray-50 py-2.5 pl-4 pr-10 text-sm focus:border-[#062863] focus:bg-white focus:outline-none transition-all text-gray-800"
             />
             <Search className="absolute right-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
           </div>
 
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-3 sm:gap-6">
+            <LanguageSwitcher />
             <Link href="/mahasiswa/notifikasi" className="relative rounded-full p-2.5 text-gray-400 hover:bg-gray-50 transition-all">
               <Bell className="w-5 h-5 text-gray-400" />
               {unreadCount > 0 && (
@@ -297,7 +301,7 @@ export default function ProfilSaya() {
               <div className="relative h-11 w-11 overflow-hidden rounded-2xl border-2 border-[#062863]/10 shadow-sm">
                 <img 
                   src={studentAvatar} 
-                  alt="Profile Avatar" 
+                  alt={t('pages.profilePhoto')}
                   className="w-full h-full object-cover cursor-pointer hover:opacity-85"
                   onClick={() => setShowZoomModal(true)}
                 />
@@ -309,8 +313,8 @@ export default function ProfilSaya() {
         {/* MAIN BODY CONTENT */}
         <main className="p-4 md:p-10 space-y-8 w-full">
           <div>
-            <h2 className="text-2xl font-extrabold text-[#062863] font-display tracking-tight">Profil Mahasiswa</h2>
-            <p className="text-gray-400 text-xs font-semibold mt-1">Kelola informasi pribadi dan pantau kemajuan akademik Anda.</p>
+            <h2 className="text-2xl font-extrabold text-[#062863] font-display tracking-tight">{t('pages.studentProfile')}</h2>
+            <p className="text-gray-400 text-sm font-semibold mt-1">{t('pages.profileDescription')}</p>
           </div>
 
           {/* PROFILE DETAIL BOX */}
@@ -321,17 +325,17 @@ export default function ProfilSaya() {
                 <div className="relative w-24 h-24 rounded-full overflow-hidden border-4 border-[#062863]/10 shadow-sm bg-slate-50 shrink-0 group">
                   <img 
                     src={studentAvatar} 
-                    alt="Profile Avatar" 
+                    alt={t('pages.profilePhoto')}
                     className="w-full h-full object-cover cursor-zoom-in group-hover:scale-105 transition-all duration-300" 
                     onClick={() => setShowZoomModal(true)}
-                    title="Klik untuk melihat foto"
+                    title={t('pages.viewPhoto')}
                   />
                   <button 
                     onClick={() => setShowEditModal(true)}
                     className="absolute bottom-0 inset-x-0 bg-black/40 text-white text-[9px] py-1 text-center font-bold flex items-center justify-center gap-1 opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
                   >
                     <Camera className="w-3 h-3" />
-                    <span>Ubah</span>
+                    <span>{t('pages.change')}</span>
                   </button>
                 </div>
 
@@ -349,19 +353,19 @@ export default function ProfilSaya() {
                 className="flex items-center gap-2 bg-[#062863] hover:bg-[#1B2D5B] text-white font-extrabold px-5 py-3 rounded-2xl text-xs tracking-wider uppercase transition-all shadow-md shadow-[#062863]/10 cursor-pointer w-fit self-start md:self-center"
               >
                 <Edit2 className="w-3.5 h-3.5" />
-                <span>Edit Profil</span>
+                <span>{t('pages.editProfile')}</span>
               </button>
             </div>
 
             {/* Form list fields grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6 border-t border-gray-50 pt-8">
               <div>
-                <p className="text-[10px] text-gray-400 font-extrabold uppercase tracking-wider">Fakultas</p>
+                <p className="text-[10px] text-gray-400 font-extrabold uppercase tracking-wider">{t('common.faculty')}</p>
                 <p className="text-xs font-bold text-[#062863] mt-1">{studentFaculty}</p>
               </div>
 
               <div>
-                <p className="text-[10px] text-gray-400 font-extrabold uppercase tracking-wider">Program Studi</p>
+                <p className="text-[10px] text-gray-400 font-extrabold uppercase tracking-wider">{t('common.studyProgram')}</p>
                 <p className="text-xs font-bold text-[#062863] mt-1">{studentProdi}</p>
               </div>
 
@@ -371,7 +375,7 @@ export default function ProfilSaya() {
               </div>
 
               <div>
-                <p className="text-[10px] text-gray-400 font-extrabold uppercase tracking-wider">Nomor Telepon</p>
+                <p className="text-[10px] text-gray-400 font-extrabold uppercase tracking-wider">{t('pages.phoneNumber')}</p>
                 <p className="text-xs font-bold text-[#062863] mt-1">{studentPhone}</p>
               </div>
             </div>
@@ -379,7 +383,7 @@ export default function ProfilSaya() {
 
           {/* ACTIVITY SUMMARY STATS (RINGKASAN AKTIVITAS) */}
           <div className="space-y-5">
-            <h3 className="font-extrabold text-[#062863] text-sm tracking-wide uppercase">Ringkasan Aktivitas</h3>
+            <h3 className="font-extrabold text-[#062863] text-sm tracking-wide uppercase">{t('pages.activitySummary')}</h3>
             
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               
@@ -391,7 +395,7 @@ export default function ProfilSaya() {
                   </div>
                   <div>
                     <p className="text-2xl font-black text-[#062863] font-display">{registeredCount}</p>
-                    <p className="text-[9px] text-gray-400 font-extrabold tracking-wider uppercase mt-1">Total Kegiatan Diikuti</p>
+                    <p className="text-[9px] text-gray-400 font-extrabold tracking-wider uppercase mt-1">{t('pages.eventsAttended')}</p>
                   </div>
                 </div>
                 <span className="text-gray-100 text-4xl font-black font-display opacity-80 group-hover:text-blue-100 transition-all select-none">01</span>
@@ -409,7 +413,7 @@ export default function ProfilSaya() {
                   </div>
                   <div>
                     <p className="text-2xl font-black text-[#062863] font-display">{sertifikatCount}</p>
-                    <p className="text-[9px] text-gray-400 font-extrabold tracking-wider uppercase mt-1">Sertifikat Dimiliki</p>
+                    <p className="text-[9px] text-gray-400 font-extrabold tracking-wider uppercase mt-1">{t('pages.certificatesOwned')}</p>
                   </div>
                 </div>
                 <span className="text-gray-100 text-4xl font-black font-display opacity-80 group-hover:text-yellow-100 transition-all select-none">02</span>
@@ -427,7 +431,7 @@ export default function ProfilSaya() {
                   </div>
                   <div>
                     <p className="text-2xl font-black text-[#062863] font-display">{upcomingCount}</p>
-                    <p className="text-[9px] text-gray-400 font-extrabold tracking-wider uppercase mt-1">Seminar Mendatang</p>
+                    <p className="text-[9px] text-gray-400 font-extrabold tracking-wider uppercase mt-1">{t('pages.upcomingSeminars')}</p>
                   </div>
                 </div>
                 <span className="text-gray-100 text-4xl font-black font-display opacity-80 group-hover:text-slate-200 transition-all select-none">03</span>
@@ -452,15 +456,15 @@ export default function ProfilSaya() {
             >
               <X className="w-5 h-5" />
             </button>
-            <h3 className="font-extrabold text-[#062863] text-sm tracking-tight text-center mt-2">Foto Profil {studentName}</h3>
+            <h3 className="font-extrabold text-[#062863] text-sm tracking-tight text-center mt-2">{t('pages.profilePhoto')} {studentName}</h3>
             <div className="w-64 h-64 rounded-full overflow-hidden border-4 border-[#062863]/10 shadow-md bg-slate-50">
-              <img src={studentAvatar} alt="Profile preview" className="w-full h-full object-cover" />
+              <img src={studentAvatar} alt={t('pages.profilePhoto')} className="w-full h-full object-cover" />
             </div>
             <button 
               onClick={() => setShowZoomModal(false)}
               className="px-6 py-2 bg-gray-150 hover:bg-gray-250 text-gray-700 font-bold rounded-xl text-xs transition-all cursor-pointer"
             >
-              Tutup Preview
+              {t('pages.closePreview')}
             </button>
           </div>
         </div>
@@ -478,8 +482,8 @@ export default function ProfilSaya() {
             </button>
 
             <div>
-              <h3 className="text-xl font-extrabold text-[#062863] font-display">Edit Profil Anda</h3>
-              <p className="text-xs text-gray-400 font-semibold mt-1">Ubah data profil pribadi akademis Anda untuk disimpan.</p>
+              <h3 className="text-xl font-extrabold text-[#062863] font-display">{t('pages.editYourProfile')}</h3>
+              <p className="text-sm text-gray-400 font-semibold mt-1">{t('pages.editProfileDescription')}</p>
             </div>
 
             <form onSubmit={handleSaveProfile} className="space-y-5">
@@ -504,13 +508,13 @@ export default function ProfilSaya() {
                     />
                   </label>
                 </div>
-                <span className="text-[9px] text-gray-400 font-extrabold uppercase tracking-wider">Ubah Foto Profil</span>
+                <span className="text-[9px] text-gray-400 font-extrabold uppercase tracking-wider">{t('pages.changeProfilePhoto')}</span>
               </div>
 
               {/* Fields */}
               <div className="space-y-4">
                 <div>
-                  <label className="block text-[10px] font-extrabold text-[#062863] uppercase tracking-wider mb-1.5">Nama Lengkap</label>
+                  <label className="block text-[10px] font-extrabold text-[#062863] uppercase tracking-wider mb-1.5">{t('pages.fullName')}</label>
                   <input 
                     type="text" 
                     required 
@@ -521,7 +525,7 @@ export default function ProfilSaya() {
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-extrabold text-[#062863] uppercase tracking-wider mb-1.5">NIM</label>
+                  <label className="block text-[10px] font-extrabold text-[#062863] uppercase tracking-wider mb-1.5">{t('auth.nimLabel')}</label>
                   <input 
                     type="text" 
                     required 
@@ -532,7 +536,7 @@ export default function ProfilSaya() {
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-extrabold text-[#062863] uppercase tracking-wider mb-1.5">Fakultas</label>
+                  <label className="block text-[10px] font-extrabold text-[#062863] uppercase tracking-wider mb-1.5">{t('common.faculty')}</label>
                   <select 
                     value={editFakultas}
                     onChange={(e) => handleFakultasChange(e.target.value)}
@@ -545,7 +549,7 @@ export default function ProfilSaya() {
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-extrabold text-[#062863] uppercase tracking-wider mb-1.5">Program Studi</label>
+                  <label className="block text-[10px] font-extrabold text-[#062863] uppercase tracking-wider mb-1.5">{t('common.studyProgram')}</label>
                   <select 
                     value={editProdi}
                     onChange={(e) => setEditProdi(e.target.value)}
@@ -569,7 +573,7 @@ export default function ProfilSaya() {
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-extrabold text-[#062863] uppercase tracking-wider mb-1.5">Nomor Telepon</label>
+                  <label className="block text-[10px] font-extrabold text-[#062863] uppercase tracking-wider mb-1.5">{t('pages.phoneNumber')}</label>
                   <input 
                     type="text" 
                     required 
@@ -581,7 +585,7 @@ export default function ProfilSaya() {
 
                 <div className="md:col-span-2 border-t border-dashed border-gray-200 pt-4 mt-2">
                   <label className="block text-[10px] font-extrabold text-amber-600 uppercase tracking-wider mb-1">
-                    Resend API Key (Opsional untuk testing email asli)
+                    {t('pages.optionalEmailKey')}
                   </label>
                   <input 
                     type="password" 
@@ -591,7 +595,7 @@ export default function ProfilSaya() {
                     className="w-full text-xs px-4 py-3 border border-amber-200 bg-amber-50/20 rounded-xl focus:border-amber-500 focus:outline-none transition-all text-gray-800 font-mono"
                   />
                   <p className="text-[9px] text-gray-400 mt-1">
-                    Masukkan key Resend Anda untuk mengirim email verifikasi & tiket pendaftaran asli langsung ke alamat Gmail mahasiswa Anda.
+                    {t('pages.emailKeyDescription')}
                   </p>
                 </div>
               </div>
@@ -603,14 +607,14 @@ export default function ProfilSaya() {
                   onClick={() => setShowEditModal(false)}
                   className="px-6 py-3 border border-gray-200 bg-white hover:bg-gray-50 text-gray-500 font-extrabold rounded-2xl text-xs uppercase tracking-wider transition-all cursor-pointer shadow-sm"
                 >
-                  Batal
+                  {t('pages.cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
                   className="px-6 py-3 bg-[#062863] hover:bg-[#1B2D5B] text-white font-extrabold rounded-2xl text-xs uppercase tracking-wider transition-all shadow-md shadow-[#062863]/10 disabled:opacity-50 cursor-pointer"
                 >
-                  {saving ? 'Menyimpan...' : 'Simpan Perubahan'}
+                  {saving ? t('common.saving') : t('pages.saveChanges')}
                 </button>
               </div>
             </form>

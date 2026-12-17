@@ -2,7 +2,6 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
-import { supabase } from '@/lib/supabaseClient';
 import { 
   Search, 
   Bell, 
@@ -104,19 +103,8 @@ export default function DataPeserta() {
 
   useEffect(() => {
     loadData();
-
-    // Subscribe to real-time pendaftaran table updates
-    const channel = supabase
-      .channel('pendaftaran_realtime_peserta')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'pendaftaran' }, async (payload) => {
-        console.log('Realtime change in pendaftaran table detected:', payload);
-        await loadData();
-      })
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
+    const intervalId = setInterval(loadData, 15000);
+    return () => clearInterval(intervalId);
   }, [user]);
 
   const handleApplyFilters = () => {

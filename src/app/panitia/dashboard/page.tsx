@@ -14,6 +14,8 @@ import {
   QrCode
 } from 'lucide-react';
 import PanitiaSidebar from '@/components/PanitiaSidebar';
+import LanguageSwitcher from '@/components/LanguageSwitcher';
+import { useLanguage } from '@/context/LanguageContext';
 import { 
   getAllKegiatan, 
   getAllUsers, 
@@ -36,6 +38,7 @@ import {
 
 export default function PanitiaDashboard() {
   const { user } = useAuth('panitia');
+  const { t } = useLanguage();
   const router = useRouter();
   
   // Sidebar state
@@ -140,13 +143,14 @@ export default function PanitiaDashboard() {
           <div className="relative w-full max-w-[220px] sm:max-w-md ml-12 lg:ml-0">
             <input 
               type="text" 
-              placeholder="Cari kegiatan atau peserta..." 
-              className="w-full rounded-full border border-gray-200 bg-gray-50/50 py-2.5 pl-10 pr-4 text-[11px] focus:border-[#062863] focus:bg-white focus:outline-none transition-all text-gray-800"
+              placeholder={t('dashboard.searchParticipants')}
+              className="w-full rounded-full border border-gray-200 bg-gray-50/50 py-2.5 pl-10 pr-4 text-sm focus:border-[#062863] focus:bg-white focus:outline-none transition-all text-gray-800"
             />
             <Search className="absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
           </div>
 
           <div className="flex items-center gap-4">
+            <LanguageSwitcher />
             <button 
               onClick={() => router.push('/panitia/notifikasi')}
               className="relative rounded-full p-2 text-gray-400 hover:bg-gray-50 transition-all cursor-pointer"
@@ -179,9 +183,9 @@ export default function PanitiaDashboard() {
           {/* HERO BANNER CARD */}
           <div className="bg-[#001F54] text-white p-8 md:p-10 rounded-[32px] shadow-xl relative overflow-hidden flex flex-col justify-between min-h-[220px]">
             <div className="space-y-2 max-w-xl z-10">
-              <h1 className="text-2xl md:text-3xl font-black font-display tracking-tight">Selamat Datang, {committeeName.split(' ')[0]}</h1>
+              <h1 className="text-2xl md:text-3xl font-black font-display tracking-tight">{t('dashboard.committeeWelcomeTitle')} {committeeName.split(' ')[0]}</h1>
               <p className="text-xs text-white/80 leading-relaxed font-medium">
-                Kelola seminar, webinar, workshop, dan kuliah umum Fakultas dengan lebih mudah dalam satu platform terintegrasi.
+                {t('dashboard.panitiaHeroSubtitle')}
               </p>
             </div>
             
@@ -190,13 +194,13 @@ export default function PanitiaDashboard() {
                 onClick={() => router.push('/panitia/tambah-seminar')}
                 className="bg-[#9A7828] hover:bg-[#806320] text-white font-extrabold px-6 py-3 rounded-2xl text-[11px] uppercase tracking-wider transition-all shadow-md flex items-center gap-2 cursor-pointer"
               >
-                <Plus className="w-4 h-4" /> Buat Kegiatan Baru
+                <Plus className="w-4 h-4" /> {t('dashboard.createNewEvent')}
               </button>
               <button 
                 onClick={() => router.push('/panitia/data-peserta')}
                 className="border border-white/30 hover:bg-white/10 text-white font-extrabold px-6 py-3 rounded-2xl text-[11px] uppercase tracking-wider transition-all cursor-pointer"
               >
-                Kelola Peserta
+                {t('dashboard.manageParticipants')}
               </button>
             </div>
 
@@ -208,10 +212,10 @@ export default function PanitiaDashboard() {
           {/* STATS GRID */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {[
-              { num: totalKegiatanApproved, label: 'Total Kegiatan FST', badge: 'Selesai', badgeBg: 'bg-emerald-50 text-emerald-700', icon: <Calendar className="w-5 h-5 text-[#062863]" />, bg: 'bg-[#EEF2FF]' },
-              { num: totalMahasiswa, label: 'Total Mahasiswa', badge: 'Terdaftar', badgeBg: 'bg-emerald-50 text-emerald-700', icon: <Users className="w-5 h-5 text-[#062863]" />, bg: 'bg-[#EEF2FF]' },
-              { num: totalPendingVerification, label: 'Menunggu Verifikasi', badge: totalPendingVerification > 0 ? 'Review' : 'Bersih', badgeBg: totalPendingVerification > 0 ? 'bg-amber-50 text-amber-700' : 'bg-gray-100 text-gray-700', icon: <ClipboardCheck className="w-5 h-5 text-[#062863]" />, bg: 'bg-[#EEF2FF]' },
-              { num: totalSertifikatTerbit, label: 'Sertifikat Diterbitkan', badge: 'Aktif', badgeBg: 'bg-emerald-50 text-emerald-700', icon: <Award className="w-5 h-5 text-[#062863]" />, bg: 'bg-[#EEF2FF]' }
+              { num: totalKegiatanApproved, label: t('dashboard.totalFacultyEvents'), badge: t('common.completed'), badgeBg: 'bg-emerald-50 text-emerald-700', icon: <Calendar className="w-5 h-5 text-[#062863]" />, bg: 'bg-[#EEF2FF]' },
+              { num: totalMahasiswa, label: t('dashboard.totalStudents'), badge: t('common.registered'), badgeBg: 'bg-emerald-50 text-emerald-700', icon: <Users className="w-5 h-5 text-[#062863]" />, bg: 'bg-[#EEF2FF]' },
+              { num: totalPendingVerification, label: t('dashboard.waitingVerification'), badge: totalPendingVerification > 0 ? t('common.review') : t('common.clear'), badgeBg: totalPendingVerification > 0 ? 'bg-amber-50 text-amber-700' : 'bg-gray-100 text-gray-700', icon: <ClipboardCheck className="w-5 h-5 text-[#062863]" />, bg: 'bg-[#EEF2FF]' },
+              { num: totalSertifikatTerbit, label: t('dashboard.totalCertificates'), badge: t('common.active'), badgeBg: 'bg-emerald-50 text-emerald-700', icon: <Award className="w-5 h-5 text-[#062863]" />, bg: 'bg-[#EEF2FF]' }
             ].map((stat, idx) => (
               <div 
                 key={idx} 
@@ -244,12 +248,12 @@ export default function PanitiaDashboard() {
               <div className="bg-white rounded-[32px] border border-gray-150 p-6 md:p-8 shadow-sm space-y-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h3 className="font-extrabold text-sm text-[#062863] tracking-wide">Pertumbuhan Peserta Bulanan</h3>
-                    <p className="text-[10px] text-gray-400 font-semibold mt-0.5">Statistik registrasi sepanjang tahun 2026</p>
+                    <h3 className="font-extrabold text-sm text-[#062863] tracking-wide">{t('dashboard.monthlyParticipantGrowth')}</h3>
+                    <p className="text-sm text-gray-400 font-semibold mt-0.5">{t('dashboard.registrationStats2026')}</p>
                   </div>
                   <div className="flex items-center gap-1.5 text-[9px] text-gray-500 font-bold">
                     <span className="w-2.5 h-2.5 bg-[#062863] rounded-full inline-block"></span>
-                    <span>Peserta Baru</span>
+                    <span>{t('dashboard.newParticipants')}</span>
                   </div>
                 </div>
 
@@ -278,9 +282,9 @@ export default function PanitiaDashboard() {
               {/* UPCOMING EVENTS TABLE */}
               <div className="bg-white rounded-[32px] border border-gray-150 p-6 md:p-8 shadow-sm space-y-6">
                 <div className="flex items-center justify-between">
-                  <h3 className="font-extrabold text-sm text-[#062863] tracking-wide">Kegiatan Mendatang</h3>
+                  <h3 className="font-extrabold text-sm text-[#062863] tracking-wide">{t('dashboard.upcomingEvents')}</h3>
                   <Link href="/panitia/kelola-seminar" className="text-[10px] font-bold text-[#062863] hover:underline">
-                    Lihat Semua
+                    {t('dashboard.viewAll')}
                   </Link>
                 </div>
 
@@ -288,11 +292,11 @@ export default function PanitiaDashboard() {
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
                       <tr className="border-b border-gray-100 text-gray-400 font-bold uppercase tracking-wider text-[9px] pb-3">
-                        <th className="py-3">Nama Kegiatan</th>
-                        <th className="py-3">Tanggal</th>
-                        <th className="py-3">Lokasi</th>
-                        <th className="py-3">Status</th>
-                        <th className="py-3 text-right">Peserta</th>
+                        <th className="py-3">{t('dashboard.eventName')}</th>
+                        <th className="py-3">{t('common.date')}</th>
+                        <th className="py-3">{t('common.location')}</th>
+                        <th className="py-3">{t('common.status')}</th>
+                        <th className="py-3 text-right">{t('common.participants')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-50 text-gray-600 font-medium">
@@ -306,7 +310,7 @@ export default function PanitiaDashboard() {
                           <td className="py-4 text-[10px] text-gray-500 font-semibold">{row.lokasi}</td>
                           <td className="py-4">
                             <span className="px-2.5 py-0.5 rounded-full text-[8px] font-black border uppercase bg-emerald-50 text-emerald-700 border-emerald-100">
-                              Buka
+                              {t('dashboard.openStatus')}
                             </span>
                           </td>
                           <td className="py-4 text-right font-bold text-[#062863] text-[10px]">{row.regText}</td>
@@ -315,7 +319,7 @@ export default function PanitiaDashboard() {
                       {upcomingKegiatans.length === 0 && (
                         <tr>
                           <td colSpan={5} className="py-6 text-center text-xs text-gray-400 italic font-semibold">
-                            Tidak ada kegiatan mendatang.
+                            {t('common.noData')}
                           </td>
                         </tr>
                       )}
@@ -331,14 +335,14 @@ export default function PanitiaDashboard() {
               
               {/* QUICK ACTIONS */}
               <div className="bg-white rounded-[32px] border border-gray-150 p-6 shadow-sm space-y-4">
-                <h3 className="font-extrabold text-xs text-[#062863] tracking-wide uppercase">Aksi Cepat</h3>
+                <h3 className="font-extrabold text-xs text-[#062863] tracking-wide uppercase">{t('dashboard.quickActions')}</h3>
                 
                 <div className="grid grid-cols-2 gap-3">
                   {[
-                    { label: 'Tambah Kegiatan', icon: <Plus className="w-5 h-5 text-[#9A7828]" />, route: '/panitia/tambah-seminar' },
-                    { label: 'Kelola Peserta', icon: <Users className="w-5 h-5 text-[#9A7828]" />, route: '/panitia/data-peserta' },
-                    { label: 'Generasi Sertifikat', icon: <Award className="w-5 h-5 text-[#9A7828]" />, route: '/panitia/sertifikat' },
-                    { label: 'QR Absensi', icon: <QrCode className="w-5 h-5 text-[#9A7828]" />, route: '/panitia/absensi-qr' }
+                    { label: t('dashboard.addEvent'), icon: <Plus className="w-5 h-5 text-[#9A7828]" />, route: '/panitia/tambah-seminar' },
+                    { label: t('dashboard.manageParticipants'), icon: <Users className="w-5 h-5 text-[#9A7828]" />, route: '/panitia/data-peserta' },
+                    { label: t('dashboard.generateCertificates'), icon: <Award className="w-5 h-5 text-[#9A7828]" />, route: '/panitia/sertifikat' },
+                    { label: t('dashboard.qrAttendance'), icon: <QrCode className="w-5 h-5 text-[#9A7828]" />, route: '/panitia/absensi-qr' }
                   ].map((act, aIdx) => (
                     <button
                       key={aIdx}
@@ -361,7 +365,7 @@ export default function PanitiaDashboard() {
                     className="w-full h-full object-cover"
                   />
                   <span className="absolute top-3 left-3 bg-[#9A7828] text-white text-[8px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider shadow-sm">
-                    Terpopuler
+                    {t('dashboard.mostPopular')}
                   </span>
                 </div>
                 <div className="p-5 space-y-1">
@@ -375,7 +379,7 @@ export default function PanitiaDashboard() {
 
               {/* RECENT ACTIVITIES */}
               <div className="bg-white rounded-[32px] border border-gray-150 p-6 shadow-sm space-y-4">
-                <h3 className="font-extrabold text-xs text-[#062863] tracking-wide uppercase">Aktivitas Terkini</h3>
+                <h3 className="font-extrabold text-xs text-[#062863] tracking-wide uppercase">{t('dashboard.latestActivity')}</h3>
                 
                 <div className="relative border-l border-gray-100 pl-4 space-y-4">
                   {pendaftarans.slice(-3).reverse().map((p, idx) => {
@@ -385,17 +389,17 @@ export default function PanitiaDashboard() {
                       <div key={idx} className="relative">
                         <span className="absolute -left-[20.5px] top-1 w-2 h-2 rounded-full bg-blue-500 ring-4 ring-white"></span>
                         <p className="text-[10px] font-bold text-gray-700 leading-none">
-                          {student?.nama || 'Mahasiswa'} mendaftar {kegiatan?.judul || 'Kegiatan'}
+                            {student?.nama || t('auth.roleMahasiswa')} mendaftar {kegiatan?.judul || t('common.category')}
                         </p>
-                        <p className="text-[8px] text-gray-400 mt-1 font-semibold">Baru saja</p>
+                        <p className="text-[8px] text-gray-400 mt-1 font-semibold">{t('common.today')}</p>
                       </div>
                     );
                   })}
                   {pendaftarans.length === 0 && (
                     <div className="relative">
                       <span className="absolute -left-[20.5px] top-1 w-2 h-2 rounded-full bg-amber-500 ring-4 ring-white"></span>
-                      <p className="text-[10px] font-bold text-gray-700 leading-none">Belum ada aktivitas pendaftaran baru.</p>
-                      <p className="text-[8px] text-gray-400 mt-1 font-semibold">Aktif</p>
+                      <p className="text-[10px] font-bold text-gray-700 leading-none">{t('dashboard.noNewRegistrationActivity')}</p>
+                      <p className="text-[8px] text-gray-400 mt-1 font-semibold">{t('common.active')}</p>
                     </div>
                   )}
                 </div>
@@ -405,7 +409,7 @@ export default function PanitiaDashboard() {
               <div className="bg-white rounded-[32px] border border-gray-150 overflow-hidden shadow-sm">
                 <div className="bg-[#FAF5E6] p-4 border-b border-[#EFE6CE]/50">
                   <h3 className="font-extrabold text-xs text-[#062863] tracking-wide uppercase flex items-center gap-1.5">
-                    📋 Penerbitan Sertifikat
+                    📋 {t('dashboard.certificateIssuance')}
                   </h3>
                 </div>
 
@@ -420,13 +424,13 @@ export default function PanitiaDashboard() {
                         onClick={() => router.push('/panitia/sertifikat')}
                         className="bg-[#9A7828] hover:bg-[#806320] text-white font-extrabold px-3 py-1.5 rounded-xl text-[8px] uppercase tracking-wider cursor-pointer"
                       >
-                        Terbitkan
+                        {t('dashboard.publish')}
                       </button>
                     </div>
                   ))}
                   {certApprovalsList.length === 0 && (
                     <p className="text-xs text-gray-400 font-semibold italic text-center py-4">
-                      Tidak ada antrean sertifikat baru.
+                      {t('dashboard.noNewCertificateQueue')}
                     </p>
                   )}
                 </div>
