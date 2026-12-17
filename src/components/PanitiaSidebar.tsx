@@ -19,16 +19,17 @@ import {
   QrCode,
   ClipboardList,
   Mic2,
-  CalendarRange
+  CalendarRange,
+  FileText
 } from 'lucide-react';
 
 interface SidebarProps {
-  activeTab: 'beranda' | 'kelola' | 'tambah' | 'peserta' | 'absensi-qr' | 'data-absensi' | 'sertifikat' | 'statistik' | 'profil' | 'profil-pembicara' | 'rundown-acara';
+  activeTab: 'beranda' | 'kelola' | 'tambah' | 'peserta' | 'absensi-qr' | 'data-absensi' | 'sertifikat' | 'statistik' | 'profil' | 'profil-pembicara' | 'rundown-acara' | 'makalah';
 }
 
 export default function PanitiaSidebar({ activeTab }: SidebarProps) {
   const { logout } = useAuth('panitia');
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
 
@@ -76,6 +77,12 @@ export default function PanitiaSidebar({ activeTab }: SidebarProps) {
       href: '/panitia/data-peserta',
       label: t('nav.participants'),
       icon: Users
+    },
+    {
+      key: 'makalah' as const,
+      href: '/panitia/makalah',
+      label: language === 'en' ? 'Paper Review' : 'Pemeriksaan Makalah',
+      icon: FileText
     },
     {
       key: 'absensi-qr' as const,
