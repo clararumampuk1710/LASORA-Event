@@ -3,6 +3,7 @@ import React, { useState, useEffect, use } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/hooks/useAuth';
+import MahasiswaPaperUpload from '@/components/MahasiswaPaperUpload';
 import { 
   ArrowLeft,
   MapPin,
@@ -48,6 +49,7 @@ interface Seminar {
   skpi_points: number;
   speaker: string;
   status?: string;
+  pengumpulan_makalah?: boolean;
 }
 export default function SeminarDetailPage({ params: paramsPromise }: { params: Promise<{ id: string }> }) {
   const params = use(paramsPromise);
@@ -119,6 +121,7 @@ export default function SeminarDetailPage({ params: paramsPromise }: { params: P
           skpi_points: 0,
           speaker: kegiatanData.narasumber || t('common.noData'),
           status: kegiatanData.status_pelaksanaan,
+          pengumpulan_makalah: Boolean(kegiatanData.pengumpulan_makalah),
         });
         if (user) {
           const reg = await isUserRegistered(id, user.id);
@@ -464,6 +467,12 @@ export default function SeminarDetailPage({ params: paramsPromise }: { params: P
                   >
                     {registerLoading ? t('common.loading') : t('pages.registerEvent')}
                   </button>
+                )}
+                {seminar.pengumpulan_makalah && (
+                  <MahasiswaPaperUpload
+                    kegiatanId={seminar.id}
+                    isRegistered={isRegistered}
+                  />
                 )}
               </div>
 

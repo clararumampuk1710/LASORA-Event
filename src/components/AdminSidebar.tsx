@@ -13,16 +13,17 @@ import {
   LogOut,
   Menu,
   X,
-  PanelLeftClose
+  PanelLeftClose,
+  FileText
 } from 'lucide-react';
 
 interface SidebarProps {
-  activeTab: 'beranda' | 'verifikasi' | 'pengguna' | 'fakultas' | 'statistik' | 'profil';
+  activeTab: 'beranda' | 'verifikasi' | 'pengguna' | 'fakultas' | 'statistik' | 'profil' | 'makalah';
 }
 
 export default function AdminSidebar({ activeTab }: SidebarProps) {
   const { logout } = useAuth('admin');
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
 
@@ -52,6 +53,12 @@ export default function AdminSidebar({ activeTab }: SidebarProps) {
       href: '/admin/verifikasi',
       label: t('nav.verification'),
       icon: CheckSquare
+    },
+    {
+      key: 'makalah' as const,
+      href: '/admin/makalah',
+      label: language === 'en' ? 'Papers' : 'Makalah',
+      icon: FileText
     },
     {
       key: 'pengguna' as const,
