@@ -18,7 +18,13 @@ import LanguageSwitcher from '@/components/LanguageSwitcher';
 import { useLanguage } from '@/context/LanguageContext';
 import { useNotifications } from '@/hooks/useNotifications';
 import { requestNotificationPermission } from '@/lib/pushNotifications';
-import { getAllKegiatan, getPendaftaranByUser, getAllSertifikatList, type Kegiatan } from '@/lib/dataStore';
+import {
+  getPendaftaranByUserApi,
+  getAllSertifikatList,
+  getAllKegiatan,
+  type Kegiatan,
+} from '@/lib/dataStore';
+import { localizeDefaultActivity } from '@/lib/localizeDefaultActivity';
 
 export default function MahasiswaDashboard() {
   const { user } = useAuth('mahasiswa');
@@ -27,31 +33,10 @@ export default function MahasiswaDashboard() {
   const { unreadCount } = useNotifications();
   const [searchQuery, setSearchQuery] = React.useState('');
   const [isSidebarCollapsed, setIsSidebarCollapsed] = React.useState(false);
-
-  const [stats, setStats] = React.useState({ terdaftar: 0, selesai: 0, sertifikat: 0, hariIni: 0 });
   const [activities, setActivities] = React.useState<Kegiatan[]>([]);
+  const [stats, setStats] = React.useState({ terdaftar: 0, selesai: 0, sertifikat: 0, hariIni: 0 });
   const [activitiesLoading, setActivitiesLoading] = React.useState(true);
   const [activitiesError, setActivitiesError] = React.useState('');
-
-  React.useEffect(() => {
-    let active = true;
-    getAllKegiatan()
-      .then((all) => {
-        if (active) setActivities(all);
-      })
-      .catch((error: unknown) => {
-        if (active) {
-          setActivitiesError(error instanceof Error ? error.message : 'Kegiatan gagal dimuat.');
-        }
-      })
-      .finally(() => {
-        if (active) setActivitiesLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, []);
 
   React.useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -71,35 +56,81 @@ export default function MahasiswaDashboard() {
 
   React.useEffect(() => {
     if (user) {
-      const regs = getPendaftaranByUser(user.id);
-      getAllSertifikatList().then(sList => {
+      Promise.all([getPendaftaranByUserApi(user.id), getAllSertifikatList()]).then(([regs, sList]) => {
         const userSerts = sList.filter(s => s.user_id === user.id);
-        setStats({
+        setStats((previous) => ({
+          ...previous,
           terdaftar: regs.length,
           selesai: 0,
           sertifikat: userSerts.length,
-          hariIni: 0
-        });
+        }));
       }).catch(() => {
-        setStats({ terdaftar: regs.length, selesai: 0, sertifikat: 0, hariIni: 0 });
+        setStats((previous) => ({
+          ...previous,
+          terdaftar: 0,
+          selesai: 0,
+          sertifikat: 0,
+        }));
       });
     }
   }, [user]);
+
+  React.useEffect(() => {
+    let active = true;
+    const loadActivities = async () => {
+      setActivitiesError('');
+      try {
+        const items = await getAllKegiatan();
+        if (active) {
+          const today = new Date();
+          const todayString = [
+            today.getFullYear(),
+            String(today.getMonth() + 1).padStart(2, '0'),
+            String(today.getDate()).padStart(2, '0'),
+          ].join('-');
+          const approvedActivities = items
+            .filter(
+              (item) =>
+                item.status === 'approved' &&
+                !item.is_draft &&
+                item.tanggal >= todayString &&
+                (item.fakultas === 'FST' || item.fakultas === 'Fakultas Sains dan Teknologi'),
+            )
+            .sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.jam.localeCompare(b.jam));
+          setActivities(approvedActivities);
+          setStats((previous) => ({
+            ...previous,
+            hariIni: Math.min(approvedActivities.length, 6),
+          }));
+        }
+      } catch (error: unknown) {
+        if (active) {
+          setActivities([]);
+          setActivitiesError(error instanceof Error ? error.message : 'Kegiatan gagal dimuat.');
+        }
+      } finally {
+        if (active) setActivitiesLoading(false);
+      }
+    };
+    const handleUpdate = () => void loadActivities();
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === 'uinova_kegiatan_updated_at') handleUpdate();
+    };
+    void loadActivities();
+    window.addEventListener('uinova_kegiatan_update', handleUpdate);
+    window.addEventListener('storage', handleStorage);
+    return () => {
+      active = false;
+      window.removeEventListener('uinova_kegiatan_update', handleUpdate);
+      window.removeEventListener('storage', handleStorage);
+    };
+  }, []);
 
 
   const studentName = user?.nama || "Shofwatunnisa";
   const studentInfo = user?.program_studi ? `${user.program_studi} - ${user.fakultas}` : t('pages.defaultStudentInfo');
   const studentAvatar = user?.avatar_url || "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80";
 
-  const today = new Date();
-  const todayString = [
-    today.getFullYear(),
-    String(today.getMonth() + 1).padStart(2, '0'),
-    String(today.getDate()).padStart(2, '0'),
-  ].join('-');
-  const publishedUpcoming = activities
-    .filter((activity) => activity.status === 'approved' && !activity.is_draft && activity.tanggal >= todayString)
-    .sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.jam.localeCompare(b.jam));
   const formatActivityDate = (tanggal: string) => {
     const [year, month, day] = tanggal.split('-').map(Number);
     return new Date(year, month - 1, day).toLocaleDateString(
@@ -107,31 +138,38 @@ export default function MahasiswaDashboard() {
       { day: 'numeric', month: 'long', year: 'numeric' },
     );
   };
-  const mapUpcomingActivity = (activity: Kegiatan) => ({
-    id: activity.id,
-    title: activity.judul,
-    type: activity.kategori,
-    faculty: activity.fakultas,
-    facultyBadge: `${activity.fakultas} • ${activity.program_studi}`.trim(),
-    facultyFull: activity.fakultas,
-    department: activity.program_studi,
-    date: formatActivityDate(activity.tanggal),
-    location: activity.lokasi,
-    img: activity.image_url || 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=400&auto=format&fit=crop&q=80',
+  const upcomingEvents = activities.slice(0, 3).map((item) => {
+    const localized = localizeDefaultActivity(item, t);
+    return {
+      id: item.id,
+      title: localized.judul,
+      type: localized.kategori,
+      faculty: item.fakultas,
+      facultyBadge: `${item.fakultas} • ${item.program_studi}`.trim(),
+      facultyFull: item.fakultas,
+      department: item.program_studi,
+      date: formatActivityDate(item.tanggal),
+      location: item.lokasi,
+      img: item.image_url || 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=400&auto=format&fit=crop&q=80',
+    };
   });
-  const upcomingEvents = publishedUpcoming.slice(0, 3).map(mapUpcomingActivity);
   const filteredUpcoming = upcomingEvents.filter((event) =>
     `${event.title} ${event.facultyFull} ${event.department}`.toLowerCase().includes(searchQuery.toLowerCase()),
   );
-  const recommendedEvents = publishedUpcoming.slice(3, 6).map((activity) => ({
-    ...mapUpcomingActivity(activity),
-    judul: activity.judul,
-    desc: activity.deskripsi,
-    tanggal: `${formatActivityDate(activity.tanggal)}, ${activity.jam}`,
-    lokasi: activity.lokasi,
-    peserta: `${activity.peserta_terdaftar}/${activity.kuota} ${t('pages.participantsCount')}`,
-    fakultas: `${activity.fakultas} • ${activity.program_studi}`.trim(),
-  }));
+  const recommendedEvents = activities.slice(3, 6).map((item) => {
+    const localized = localizeDefaultActivity(item, t);
+    return {
+      id: item.id,
+      type: localized.kategori,
+      fakultas: `${item.fakultas} • ${item.program_studi}`.trim(),
+      judul: localized.judul,
+      desc: localized.deskripsi,
+      tanggal: `${formatActivityDate(item.tanggal)}, ${item.jam}`,
+      lokasi: item.lokasi,
+      peserta: `${item.peserta_terdaftar}/${item.kuota} ${t('pages.participantsCount')}`,
+      img: item.image_url || 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=400&auto=format&fit=crop&q=80',
+    };
+  });
   const filteredRecommended = recommendedEvents.filter((activity) =>
     `${activity.judul} ${activity.fakultas} ${activity.desc}`.toLowerCase().includes(searchQuery.toLowerCase()),
   );
@@ -229,7 +267,7 @@ export default function MahasiswaDashboard() {
               { num: stats.terdaftar, label: `${stats.terdaftar} ${t('dashboard.registeredEvents').toUpperCase()}`, sub: t('common.registered'), icon: CalendarCheck, color: 'text-[#9A7828] bg-[#FAF5EE] border-[#E9DFCE]' },
               { num: stats.selesai, label: `${stats.selesai} ${t('dashboard.completedEvents').toUpperCase()}`, sub: t('common.completed'), icon: ShieldCheck, color: 'text-[#9A7828] bg-[#FAF5EE] border-[#E9DFCE]' },
               { num: stats.sertifikat, label: `${stats.sertifikat} ${t('dashboard.totalCertificates').toUpperCase()}`, sub: t('dashboard.ownedCertificates'), icon: Award, color: 'text-[#9A7828] bg-[#FAF5EE] border-[#E9DFCE]' },
-              { num: stats.hariIni, label: `${stats.hariIni} ${t('dashboard.totalEvents').toUpperCase()}`, sub: t('dashboard.eventsToday'), icon: BookOpen, color: 'text-[#9A7828] bg-[#FAF5EE] border-[#E9DFCE]' }
+              { num: stats.hariIni, label: `${stats.hariIni} ${t('dashboard.totalEvents').toUpperCase()}`, sub: t('dashboard.availableEvents'), icon: BookOpen, color: 'text-[#9A7828] bg-[#FAF5EE] border-[#E9DFCE]' }
             ].map((stat, idx) => {
               const IconComp = stat.icon;
               return (

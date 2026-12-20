@@ -13,6 +13,19 @@ export async function GET(request: Request) {
     const kegiatanId = searchParams.get("kegiatan_id") ?? "";
     const token = searchParams.get("token") ?? "";
 
+    if (!kegiatanId) {
+      return NextResponse.json({ error: "ID kegiatan wajib diisi." }, { status: 400 });
+    }
+
+    if (!token && auth.user.role === "mahasiswa") {
+      return NextResponse.json({
+        data: {
+          valid: true,
+          token: createQrToken(kegiatanId),
+        },
+      });
+    }
+
     const valid = verifyQrToken(kegiatanId, token);
     return NextResponse.json({ data: { valid } });
   } catch (error) {

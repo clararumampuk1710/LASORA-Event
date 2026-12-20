@@ -10,7 +10,7 @@ import {
   Clock,
   CheckCircle2,
   RefreshCw,
-  Play
+  QrCode
 } from 'lucide-react';
 import MahasiswaSidebar from '@/components/MahasiswaSidebar';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
@@ -18,18 +18,12 @@ import { useLanguage } from '@/context/LanguageContext';
 import { localizeDefaultActivity } from '@/lib/localizeDefaultActivity';
 import { useNotifications } from '@/hooks/useNotifications';
 import { 
-  getPendaftaranByUser, 
+  getPendaftaranByUserApi,
   getAllKegiatan, 
   getAllAbsensi, 
-  seedDefaultData, 
+  getQrTokenForStudent,
   type Kegiatan, 
-  getLS, 
-  KEY_KEGIATAN, 
-  KEY_PENDAFTARAN, 
-  KEY_ABSENSI, 
-  KEY_SERTIFIKAT, 
   type Absensi,
-  DEFAULT_KEGIATAN
 } from '@/lib/dataStore';
 
 interface RegisteredSeminar {
@@ -41,7 +35,7 @@ interface RegisteredSeminar {
   location: string;
   image_url: string;
   type: string;
-  status: 'Terdaftar' | 'Menunggu Hari Pelaksanaan' | 'Selesai';
+  status: 'Terdaftar' | 'Menunggu Hari Pelaksanaan' | 'Menunggu Verifikasi Pembayaran' | 'Selesai';
 }
 
 const mockupSeminars: Record<string, RegisteredSeminar> = {
@@ -141,6 +135,7 @@ export default function EventSaya() {
   const { unreadCount } = useNotifications();
   const { t, language } = useLanguage();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -155,52 +150,30 @@ export default function EventSaya() {
     }
   }, []);
   
-  const [events, setEvents] = useState<RegisteredSeminar[]>(() => {
-    if (typeof window === 'undefined') return [];
-    seedDefaultData();
-    const pendList = getPendaftaranByUser(user?.id || '');
-    const kList = getLS<Kegiatan[]>(KEY_KEGIATAN, []);
-    const aList = getLS<Absensi[]>(KEY_ABSENSI, []);
-    return pendList.map((pend: any) => {
-      const k = kList.find((k: any) => k.id === pend.kegiatan_id);
-      if (!k) return null;
-      const hadir = aList.some((a: any) => a.kegiatan_id === k.id && a.user_id === user?.id);
-      const dateObj = k.tanggal ? new Date(k.tanggal) : null;
-      const now = new Date();
-      let status: 'Terdaftar' | 'Menunggu Hari Pelaksanaan' | 'Selesai';
-      if (hadir) status = 'Selesai';
-      else if (dateObj && dateObj < now) status = 'Selesai';
-      else if (dateObj && (dateObj.getTime() - now.getTime()) < 24 * 60 * 60 * 1000) status = 'Menunggu Hari Pelaksanaan';
-      else status = 'Terdaftar';
-      const localized = localizeDefaultActivity(k, t);
-      return {
-        id: k.id, title: localized.judul, faculty: k.fakultas, date: k.tanggal ? new Date(k.tanggal).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', {day:'numeric',month:'long',year:'numeric'}) : 'TBD', time: k.jam || '09.00 WIB', location: k.lokasi, image_url: k.image_url || 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=400&auto=format&fit=crop&q=80', type: localized.kategori, status
-      } as RegisteredSeminar;
-    }).filter(Boolean) as RegisteredSeminar[];
-  });
+  const [events, setEvents] = useState<RegisteredSeminar[]>([]);
   const [fetchLoading, setFetchLoading] = useState(false);
   const [activeSubTab, setActiveSubTab] = useState<'akan-datang' | 'sedang-berlangsung' | 'selesai'>('akan-datang');
 
   useEffect(() => {
     const loadMyEvents = async () => {
       if (!user) return;
-      seedDefaultData();
       try {
         const [pendaftaranList, allKegiatan, absensiList] = await Promise.all([
-          Promise.resolve(getPendaftaranByUser(user.id)),
+          getPendaftaranByUserApi(user.id),
           getAllKegiatan(),
           getAllAbsensi()
         ]);
         
         const myKegiatan: RegisteredSeminar[] = pendaftaranList
-          .map((pend: any) => {
-            const k = allKegiatan.find((k: any) => k.id === pend.kegiatan_id);
+          .map((pend) => {
+            const k = allKegiatan.find((item) => item.id === pend.kegiatan_id);
             if (!k) return null;
-            const hadir = absensiList.some((a: any) => a.kegiatan_id === k.id && a.user_id === user.id);
+            const hadir = absensiList.some((a) => a.kegiatan_id === k.id && a.user_id === user.id);
             const dateObj = k.tanggal ? new Date(k.tanggal) : null;
             const now = new Date();
-            let status: 'Terdaftar' | 'Menunggu Hari Pelaksanaan' | 'Selesai';
-            if (hadir) status = 'Selesai';
+            let status: 'Terdaftar' | 'Menunggu Hari Pelaksanaan' | 'Menunggu Verifikasi Pembayaran' | 'Selesai';
+            if (pend.status_pendaftaran === 'menunggu_verifikasi') status = 'Menunggu Verifikasi Pembayaran';
+            else if (hadir) status = 'Selesai';
             else if (dateObj && dateObj < now) status = 'Selesai';
             else if (dateObj && (dateObj.getTime() - now.getTime()) < 24 * 60 * 60 * 1000) status = 'Menunggu Hari Pelaksanaan';
             else status = 'Terdaftar';
@@ -234,6 +207,15 @@ export default function EventSaya() {
   const studentInfo = user?.program_studi ? `${user.program_studi} - ${user.fakultas}` : t('pages.defaultStudentInfo');
   const studentAvatar = user?.avatar_url || "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80";
 
+  const handleAbsenQr = async (kegiatanId: string) => {
+    try {
+      const token = await getQrTokenForStudent(kegiatanId);
+      router.push(`/absen/${kegiatanId}?token=${encodeURIComponent(token)}`);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "Token QR gagal dibuat.");
+    }
+  };
+
   return (
     <div className="flex min-h-screen bg-[#FAF8F5] font-sans text-[#0A2540]">
       
@@ -246,9 +228,11 @@ export default function EventSaya() {
         {/* TOP BAR */}
         <header className="sticky top-0 z-20 flex h-20 items-center justify-between border-b border-gray-100 bg-white px-4 md:px-10 shadow-sm">
           <div className="relative w-full max-w-[180px] sm:max-w-xs ml-12 lg:ml-0">
-            <input 
+            <input
               type="text" 
               placeholder={t('pages.myEventsSearch')}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full rounded-full border border-gray-200 bg-gray-50 py-2.5 pl-4 pr-10 text-sm focus:border-[#062863] focus:bg-white focus:outline-none transition-all text-gray-800"
             />
             <Search className="absolute right-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
@@ -313,8 +297,12 @@ export default function EventSaya() {
 
           {(() => {
             const filtered = events.filter((e) => {
+              const matchesSearch = `${e.title} ${e.faculty} ${e.location} ${e.type}`
+                .toLowerCase()
+                .includes(searchQuery.toLowerCase());
+              if (!matchesSearch) return false;
               if (activeSubTab === 'akan-datang') {
-                return e.status === 'Terdaftar' || e.status === 'Menunggu Hari Pelaksanaan';
+                return e.status === 'Terdaftar' || e.status === 'Menunggu Hari Pelaksanaan' || e.status === 'Menunggu Verifikasi Pembayaran';
               } else if (activeSubTab === 'selesai') {
                 return e.status === 'Selesai';
               }
@@ -363,15 +351,17 @@ export default function EventSaya() {
                               </span>
                               {/* Status Badge */}
                               <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[9px] font-bold ${
-                                event.status === 'Terdaftar' 
+                                event.status === 'Terdaftar'
                                   ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' 
                                   : isWaiting 
                                   ? 'bg-amber-50 text-amber-600 border border-amber-100'
+                                  : event.status === 'Menunggu Verifikasi Pembayaran'
+                                  ? 'bg-orange-50 text-orange-700 border border-orange-100'
                                   : 'bg-gray-100 text-gray-500'
                               }`}>
                                 {event.status === 'Terdaftar' && <CheckCircle2 className="w-3 h-3 text-emerald-600" />}
                                 {isWaiting && <Clock className="w-3 h-3 text-amber-500" />}
-                                <span>{event.status === 'Terdaftar' ? t('common.registered') : event.status === 'Selesai' ? t('common.completed') : t('common.pending')}</span>
+                                <span>{event.status === 'Terdaftar' ? t('common.registered') : event.status === 'Selesai' ? t('common.completed') : event.status === 'Menunggu Verifikasi Pembayaran' ? 'Menunggu Verifikasi Pembayaran' : t('common.pending')}</span>
                               </span>
                             </div>
                             <h3 className="font-extrabold text-[#062863] text-base leading-snug">
@@ -393,14 +383,14 @@ export default function EventSaya() {
                             >
                               {t('dashboard.viewDetails')}
                             </button>
-                            
-                            {!isWaiting && event.status !== 'Selesai' && (
-                              <button 
-                                onClick={() => router.push(`/mahasiswa/detail-seminar/${event.id}`)}
+
+                            {event.status !== 'Selesai' && (
+                              <button
+                                onClick={() => void handleAbsenQr(event.id)}
                                 className="px-5 py-2.5 rounded-xl bg-[#062863] hover:bg-[#1B2D5B] text-white text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
                               >
-                                <span>{t('pages.joinSeminar')}</span>
-                                <Play className="w-3 h-3 fill-white" />
+                                <QrCode className="w-3.5 h-3.5" />
+                                Absen QR
                               </button>
                             )}
                           </div>

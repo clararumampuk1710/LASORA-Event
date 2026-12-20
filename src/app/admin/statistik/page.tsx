@@ -58,6 +58,7 @@ export default function AdminStatistik() {
   const [selectedProdi, setSelectedProdi] = useState('Semua Program Studi');
   const [selectedCategory, setSelectedCategory] = useState('Semua Kategori');
   const [selectedYear, setSelectedYear] = useState('2026');
+  const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -99,6 +100,7 @@ export default function AdminStatistik() {
     if (selectedCategory !== 'Semua Kategori' && k.kategori?.toLowerCase() !== selectedCategory.toLowerCase()) return false;
     if (selectedProdi !== 'Semua Program Studi' && k.program_studi !== selectedProdi) return false;
     if (selectedYear !== 'Semua' && k.tanggal && !k.tanggal.startsWith(selectedYear)) return false;
+    if (searchQuery && !`${k.judul} ${k.kategori} ${k.program_studi}`.toLowerCase().includes(searchQuery.toLowerCase())) return false;
     return true;
   });
 
@@ -306,6 +308,8 @@ export default function AdminStatistik() {
           <div className="relative w-full max-w-[220px] sm:max-w-md ml-12 lg:ml-0">
             <input 
               type="text" 
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
               placeholder="Cari laporan..." 
               className="w-full rounded-full border border-gray-250 bg-gray-50/50 py-2.5 pl-10 pr-4 text-[11px] focus:border-[#062863] focus:bg-white focus:outline-none transition-all text-gray-800"
             />

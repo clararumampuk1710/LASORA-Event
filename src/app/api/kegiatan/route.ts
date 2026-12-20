@@ -29,7 +29,7 @@ function isValidDate(value: string): boolean {
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const auth = await requireApiUser();
     if (auth.response) return auth.response;
@@ -39,10 +39,16 @@ export async function GET() {
       [rows] = await db.execute<KegiatanRow[]>(
         `${SELECT_KEGIATAN} WHERE k.is_draft = 0 ORDER BY k.created_at DESC`,
       );
-    } else if (auth.user.role === "panitia") {
+    } else if (auth.user.role === "panitia" && new URL(request.url).searchParams.get("scope") === "own") {
       [rows] = await db.execute<KegiatanRow[]>(
         `${SELECT_KEGIATAN} WHERE k.dibuat_oleh = ? ORDER BY k.created_at DESC`,
         [auth.user.id],
+      );
+    } else if (auth.user.role === "panitia") {
+      [rows] = await db.execute<KegiatanRow[]>(
+        `${SELECT_KEGIATAN}
+         WHERE (k.fakultas = 'FST' OR k.fakultas = 'Fakultas Sains dan Teknologi')
+         ORDER BY k.created_at DESC`,
       );
     } else {
       [rows] = await db.execute<KegiatanRow[]>(

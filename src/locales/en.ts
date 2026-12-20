@@ -301,11 +301,11 @@ export const en: TranslationDictionary = {
     committeePortal: "Faculty Committee Portal",
   },
   landing: {
-    badge: "UIN JAKARTA ACADEMICS",
+    badge: "FACULTY OF SCIENCE AND TECHNOLOGY ACADEMICS",
     heroTitle1: "Information Center",
     heroTitle2: "Seminars & Academic",
     heroTitleHighlight: "Events",
-    heroTitleSuffix: "UIN Jakarta",
+    heroTitleSuffix: "Faculty of Science and Technology",
     heroSubtitle:
       "Discover seminars, webinars, workshops, public lectures, and academic opportunities across all faculties at UIN Jakarta in one integrated platform.",
     registerNow: "Register Now",
@@ -434,6 +434,7 @@ export const en: TranslationDictionary = {
     completedEvents: "Completed Events",
     ownedCertificates: "Certificates Owned",
     eventsToday: "Events Today",
+    availableEvents: "Available Events",
     upcomingDescription: "Do not miss important opportunities for your personal development.",
     recommendationsTitle: "Recommended Events",
     recommendationsDescription: "Featured events tailored to your interests and faculty.",

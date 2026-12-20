@@ -4,7 +4,6 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/hooks/useAuth';
 import { 
-  Search, 
   Bell,
   Edit2,
   Users,
@@ -18,7 +17,11 @@ import MahasiswaSidebar from '@/components/MahasiswaSidebar';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
 import { useLanguage } from '@/context/LanguageContext';
 import { useNotifications } from '@/hooks/useNotifications';
-import { getPendaftaranByUser, getAllSertifikatList } from '@/lib/dataStore';
+import {
+  getPendaftaranByUserApi,
+  getAllSertifikatList,
+  updateUser,
+} from '@/lib/dataStore';
 
 const FAKULTAS_LIST = [
   "Fakultas Sains dan Teknologi",
@@ -112,7 +115,7 @@ const PRODI_BY_FAKULTAS: Record<string, string[]> = {
 };
 
 export default function ProfilSaya() {
-  const { user, logout } = useAuth('mahasiswa');
+  const { user, setUser } = useAuth('mahasiswa');
   const { t } = useLanguage();
   const router = useRouter();
   const { unreadCount } = useNotifications();
@@ -133,7 +136,6 @@ export default function ProfilSaya() {
   const [editEmail, setEditEmail] = useState('');
   const [editPhone, setEditPhone] = useState('');
   const [editAvatar, setEditAvatar] = useState('');
-  const [resendKey, setResendKey] = useState('');
 
   // Activity summary stats count
   const [registeredCount, setRegisteredCount] = useState(0);
@@ -165,18 +167,16 @@ export default function ProfilSaya() {
       setEditAvatar(user.avatar_url || 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80');
 
       // Fetch actual registered events & certificates count dynamically
-      const regs = getPendaftaranByUser(user.id);
-      setRegisteredCount(regs.length);
-      setUpcomingCount(regs.length);
+      void getPendaftaranByUserApi(user.id).then((regs) => {
+        setRegisteredCount(regs.length);
+        setUpcomingCount(regs.length);
+      });
 
       getAllSertifikatList().then(sList => {
         const userSerts = sList.filter(s => s.user_id === user.id);
         setSertifikatCount(userSerts.length);
       }).catch(() => setSertifikatCount(0));
 
-      // Load Resend API key
-      const key = localStorage.getItem('uinova_resend_api_key') || '';
-      setResendKey(key);
     }
   }, [user]);
 
@@ -210,56 +210,43 @@ export default function ProfilSaya() {
     }
   };
 
-  const handleSaveProfile = (e: React.FormEvent) => {
+  const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
 
-    setTimeout(() => {
-      if (typeof window !== 'undefined') {
-        const updatedUser = {
-          ...user,
-          nama: editNama,
-          nim: editNim,
-          fakultas: editFakultas,
-          program_studi: editProdi,
-          email: editEmail,
-          no_telepon: editPhone,
-          avatar_url: editAvatar
-        };
+    if (!user) {
+      setSaving(false);
+      return;
+    }
 
-        // Save back to session demo user profile
-        localStorage.setItem('uinova_demo_user', JSON.stringify(updatedUser));
-        localStorage.setItem('uinova_resend_api_key', resendKey);
+    const saved = await updateUser(user.id, {
+      nama: editNama,
+      nim: editNim,
+      fakultas: editFakultas,
+      program_studi: editProdi,
+      email: editEmail,
+      no_telepon: editPhone,
+      avatar_url: editAvatar,
+    });
 
-        // Update uinova_registered_users list
-        const registeredUsers = localStorage.getItem('uinova_registered_users');
-        if (registeredUsers) {
-          try {
-            const list = JSON.parse(registeredUsers);
-            const index = list.findIndex((u: any) => u.email.toLowerCase() === user?.email?.toLowerCase());
-            if (index !== -1) {
-              list[index] = {
-                ...list[index],
-                nama: editNama,
-                nim: editNim,
-                fakultas: editFakultas,
-                program_studi: editProdi,
-                email: editEmail,
-                no_telepon: editPhone,
-                avatar_url: editAvatar
-              };
-              localStorage.setItem('uinova_registered_users', JSON.stringify(list));
-            }
-          } catch {}
-        }
+    if (!saved) {
+      setSaving(false);
+      return;
+    }
 
-        // Trigger session update event
-        window.dispatchEvent(new Event('storage'));
-        setShowEditModal(false);
-        setSaving(false);
-        router.refresh();
-      }
-    }, 1000);
+    setUser({
+      ...user,
+      nama: editNama,
+      nim: editNim,
+      fakultas: editFakultas,
+      program_studi: editProdi,
+      email: editEmail,
+      no_telepon: editPhone,
+      avatar_url: editAvatar,
+    });
+    setShowEditModal(false);
+    setSaving(false);
+    router.refresh();
   };
 
   return (
@@ -273,15 +260,6 @@ export default function ProfilSaya() {
         
         {/* TOP BAR */}
         <header className="sticky top-0 z-20 flex h-20 items-center justify-between border-b border-gray-100 bg-white px-4 md:px-10 shadow-sm">
-          <div className="relative w-full max-w-[180px] sm:max-w-xs ml-12 lg:ml-0">
-            <input 
-              type="text" 
-              placeholder={t('pages.profileSearch')}
-              className="w-full rounded-full border border-gray-200 bg-gray-50 py-2.5 pl-4 pr-10 text-sm focus:border-[#062863] focus:bg-white focus:outline-none transition-all text-gray-800"
-            />
-            <Search className="absolute right-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
-          </div>
-
           <div className="flex items-center gap-3 sm:gap-6">
             <LanguageSwitcher />
             <Link href="/mahasiswa/notifikasi" className="relative rounded-full p-2.5 text-gray-400 hover:bg-gray-50 transition-all">
@@ -583,21 +561,6 @@ export default function ProfilSaya() {
                   />
                 </div>
 
-                <div className="md:col-span-2 border-t border-dashed border-gray-200 pt-4 mt-2">
-                  <label className="block text-[10px] font-extrabold text-amber-600 uppercase tracking-wider mb-1">
-                    {t('pages.optionalEmailKey')}
-                  </label>
-                  <input 
-                    type="password" 
-                    placeholder="re_xxxxxxxxxxxxxxxx"
-                    value={resendKey}
-                    onChange={(e) => setResendKey(e.target.value)}
-                    className="w-full text-xs px-4 py-3 border border-amber-200 bg-amber-50/20 rounded-xl focus:border-amber-500 focus:outline-none transition-all text-gray-800 font-mono"
-                  />
-                  <p className="text-[9px] text-gray-400 mt-1">
-                    {t('pages.emailKeyDescription')}
-                  </p>
-                </div>
               </div>
 
               {/* Actions */}

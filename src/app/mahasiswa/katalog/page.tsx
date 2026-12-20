@@ -94,7 +94,16 @@ export default function SeminarKatalog() {
     async function loadData() {
       try {
         const all = await getAllKegiatan();
-        if (active) setCatalogData(all.filter(k => k.status === 'approved' && !k.is_draft));
+        if (active) {
+          setCatalogData(
+            all.filter(
+              k =>
+                k.status === 'approved' &&
+                !k.is_draft &&
+                (k.fakultas === 'FST' || k.fakultas === 'Fakultas Sains dan Teknologi'),
+            ),
+          );
+        }
       } catch (error) {
         if (active) setCatalogError(error instanceof Error ? error.message : 'Kegiatan gagal dimuat.');
       } finally {
@@ -117,7 +126,13 @@ export default function SeminarKatalog() {
     const matchesSearch = `${item.judul} ${rawItem.judul} ${item.narasumber}`.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesFaculty = selectedFaculty === 'Semua' || item.fakultas === selectedFaculty || selectedFaculty === 'FST';
     const matchesProdi = selectedProdi === 'Semua' || item.program_studi === selectedProdi;
-    const matchesType = selectedType === 'Semua' || rawItem.kategori === selectedType;
+    const matchesType =
+      selectedType === 'Semua' ||
+      (selectedType === 'Seminar'
+        ? rawItem.kategori.startsWith('Seminar')
+        : selectedType === 'Konferensi Ilmiah'
+          ? rawItem.kategori === 'Konferensi'
+          : rawItem.kategori === selectedType);
     const targetDateStr = formatToIndoDate(selectedDate);
     const matchesDate = !selectedDate || item.tanggal.includes(targetDateStr) || item.tanggal.includes(selectedDate);
     return matchesSearch && matchesFaculty && matchesProdi && matchesType && matchesDate;
@@ -283,7 +298,7 @@ export default function SeminarKatalog() {
                 </button>
                 {showTypeDropdown && (
                   <div className="absolute right-0 mt-2 w-40 bg-white border border-gray-100 rounded-2xl shadow-xl z-40 py-2">
-                    {['Semua', 'Seminar Nasional', 'Seminar Internasional', 'Webinar', 'Workshop', 'Konferensi'].map((type) => (
+                    {['Semua', 'Seminar', 'Webinar', 'Konferensi Ilmiah', 'Workshop'].map((type) => (
                       <button
                         key={type}
                         onClick={() => {
@@ -293,7 +308,15 @@ export default function SeminarKatalog() {
                         }}
                         className="w-full text-left px-4 py-2.5 text-xs text-gray-600 hover:bg-[#EEF2FF] hover:text-[#062863] font-semibold transition-all cursor-pointer"
                       >
-                        {type === 'Semua' ? t('common.all') : type === 'Seminar Nasional' ? t('pages.nationalSeminar') : type === 'Seminar Internasional' ? t('pages.internationalSeminar') : type === 'Webinar' ? t('pages.categoryWebinar') : type === 'Workshop' ? t('pages.categoryWorkshop') : type === 'Konferensi' ? t('pages.conference') : type}
+                        {type === 'Semua'
+                          ? t('common.all')
+                          : type === 'Seminar'
+                            ? t('pages.categorySeminar')
+                            : type === 'Webinar'
+                              ? t('pages.categoryWebinar')
+                              : type === 'Workshop'
+                                ? t('pages.categoryWorkshop')
+                                : t('pages.conference')}
                       </button>
                     ))}
                   </div>

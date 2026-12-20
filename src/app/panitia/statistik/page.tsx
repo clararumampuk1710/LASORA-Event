@@ -45,6 +45,7 @@ export default function PanitiaStatistik() {
   const [sertifikats, setSertifikats] = useState<Sertifikat[]>(() => { try { seedDefaultData(); return getLS(KEY_SERTIFIKAT, []); } catch { return []; } });
   
   const [selectedCategory, setSelectedCategory] = useState('Semua Kategori');
+  const [searchQuery, setSearchQuery] = useState('');
   const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
@@ -68,15 +69,11 @@ export default function PanitiaStatistik() {
           getAllSertifikatList()
         ]);
 
-        // Filter activities created by this panitia
-        const panitiaId = user?.id || 'panitia-1';
-        const myKegiatan = allK.filter(k => k.dibuat_oleh === panitiaId || k.dibuat_oleh === 'panitia-1' || !k.dibuat_oleh);
-        const myIds = new Set(myKegiatan.map(k => k.id));
-
-        setKegiatans(myKegiatan);
-        setPendaftarans(allP.filter(p => myIds.has(p.kegiatan_id)));
-        setAbsensis(allA.filter(a => myIds.has(a.kegiatan_id)));
-        setSertifikats(allS.filter(s => myIds.has(s.kegiatan_id)));
+        const allIds = new Set(allK.map(k => k.id));
+        setKegiatans(allK);
+        setPendaftarans(allP.filter(p => allIds.has(p.kegiatan_id)));
+        setAbsensis(allA.filter(a => allIds.has(a.kegiatan_id)));
+        setSertifikats(allS.filter(s => allIds.has(s.kegiatan_id)));
       } catch (err) {
         console.error(err);
       }
@@ -88,6 +85,7 @@ export default function PanitiaStatistik() {
   // ── Filter ──────────────────────────────────────────────
   const filteredKegiatans = kegiatans.filter(k => {
     if (selectedCategory !== 'Semua Kategori' && k.kategori?.toLowerCase() !== selectedCategory.toLowerCase()) return false;
+    if (searchQuery && !`${k.judul} ${k.kategori} ${k.program_studi}`.toLowerCase().includes(searchQuery.toLowerCase())) return false;
     return true;
   });
 
@@ -224,6 +222,8 @@ export default function PanitiaStatistik() {
           <div className="relative w-full max-w-[220px] sm:max-w-md ml-12 lg:ml-0">
             <input 
               type="text" 
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
               placeholder="Cari analisis statistik..." 
               className="w-full rounded-full border border-gray-250 bg-gray-50/50 py-2.5 pl-10 pr-4 text-[11px] focus:border-[#062863] focus:bg-white focus:outline-none transition-all text-gray-800"
             />
