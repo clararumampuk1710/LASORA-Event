@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import PanitiaSidebar from "@/components/PanitiaSidebar";
 import {
   getAllPembicara,
@@ -16,6 +16,9 @@ export default function ProfilPembicaraPage() {
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [photoError, setPhotoError] = useState("");
+  const photoInputRef = useRef<HTMLInputElement>(null);
 
   const [form, setForm] = useState({
     nama: "",
@@ -87,6 +90,40 @@ export default function ProfilPembicaraPage() {
     setShowForm(true);
   };
 
+  const handlePhotoChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    if (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type)) {
+      setPhotoError("Pilih foto berformat JPG, PNG, WEBP, atau GIF.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setPhotoError("Ukuran foto maksimal 5 MB.");
+      return;
+    }
+
+    setUploadingPhoto(true);
+    setPhotoError("");
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("folder", "pembicara");
+      const response = await fetch("/api/upload", { method: "POST", body: formData });
+      const result: { data?: { url?: string }; error?: string } = await response.json();
+      const photoUrl = result.data?.url;
+      if (!response.ok || !photoUrl) {
+        throw new Error(result.error || "Foto pembicara gagal diunggah.");
+      }
+      setForm((current) => ({ ...current, foto_url: photoUrl }));
+    } catch (error) {
+      setPhotoError(error instanceof Error ? error.message : "Foto pembicara gagal diunggah.");
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
+
   const handleDelete = async (id: string) => {
     const yakin = confirm("Yakin ingin menghapus pembicara ini?");
 
@@ -152,19 +189,28 @@ export default function ProfilPembicaraPage() {
               </div>
 
               <div>
-                <label className="mb-1 block text-sm font-medium">
-                  URL Foto
-                </label>
+                <label className="mb-1 block text-sm font-medium">Foto Pembicara</label>
                 <input
-                  type="text"
-                  maxLength={65000}
-                  value={form.foto_url}
-                  onChange={(e) =>
-                    setForm({ ...form, foto_url: e.target.value })
-                  }
-                  className="w-full rounded-lg border p-3"
-                  placeholder="Masukkan URL foto pembicara"
+                  ref={photoInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  onChange={(event) => void handlePhotoChange(event)}
+                  className="hidden"
                 />
+                <div className="flex flex-wrap items-center gap-4">
+                  {form.foto_url ? (
+                    <img src={form.foto_url} alt="Pratinjau foto pembicara" className="h-20 w-20 rounded-lg object-cover" />
+                  ) : null}
+                  <button
+                    type="button"
+                    disabled={uploadingPhoto}
+                    onClick={() => photoInputRef.current?.click()}
+                    className="rounded-lg border border-[#062863] px-4 py-2 text-sm font-semibold text-[#062863] disabled:cursor-wait disabled:opacity-60"
+                  >
+                    {uploadingPhoto ? "Mengunggah foto..." : form.foto_url ? "Ganti Foto" : "Pilih Foto"}
+                  </button>
+                </div>
+                {photoError && <p role="alert" className="mt-2 text-sm text-red-600">{photoError}</p>}
               </div>
 
               <div>
@@ -218,7 +264,8 @@ export default function ProfilPembicaraPage() {
               <div className="flex gap-3">
                 <button
                   type="submit"
-                  className="rounded-lg bg-[#062863] px-5 py-3 text-white"
+                  disabled={uploadingPhoto}
+                  className="rounded-lg bg-[#062863] px-5 py-3 text-white disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {editId ? "Simpan Perubahan" : "Simpan Pembicara"}
                 </button>

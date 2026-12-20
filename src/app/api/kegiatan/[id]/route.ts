@@ -8,6 +8,7 @@ import type { KegiatanPelaksanaanStatus, KegiatanStatus } from "@/types/manageme
 export const runtime = "nodejs";
 
 const KATEGORI = [
+  "Seminar",
   "Seminar Nasional",
   "Seminar Internasional",
   "Workshop",
@@ -17,6 +18,11 @@ const KATEGORI = [
 
 interface ActivityOwnerRow extends RowDataPacket {
   dibuat_oleh: string | number | bigint | null;
+}
+
+interface ActivityOrganizerRow extends RowDataPacket {
+  nama: string;
+  avatar_url: string | null;
 }
 
 type UpdateValue = string | number | null;
@@ -212,7 +218,22 @@ export async function GET(
       return NextResponse.json({ error: "Kegiatan tidak ditemukan." }, { status: 404 });
     }
 
-    return NextResponse.json({ data: kegiatan });
+    const [organizerRows] = await db.execute<ActivityOrganizerRow[]>(
+      `SELECT u.nama, u.avatar_url
+       FROM users u
+       JOIN kegiatan k ON k.dibuat_oleh = u.id
+       WHERE k.id = ?
+       LIMIT 1`,
+      [id],
+    );
+
+    return NextResponse.json({
+      data: {
+        ...kegiatan,
+        penyelenggara_nama: organizerRows[0]?.nama ?? "",
+        penyelenggara_avatar_url: organizerRows[0]?.avatar_url ?? "",
+      },
+    });
   } catch (error) {
     console.error("MySQL kegiatan detail error:", error);
     return NextResponse.json(

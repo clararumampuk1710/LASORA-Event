@@ -7,8 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { getKegiatanById, updateKegiatan } from "@/lib/dataStore";
 
 const KATEGORI = [
-  "Seminar Nasional",
-  "Seminar Internasional",
+  "Seminar",
   "Workshop",
   "Webinar",
   "Konferensi",
@@ -56,7 +55,9 @@ export default function EditSeminarPage({
           judul: kegiatan.judul,
           tema: kegiatan.tema,
           deskripsi: kegiatan.deskripsi,
-          kategori: kegiatan.kategori,
+          kategori: ["Seminar Nasional", "Seminar Internasional"].includes(kegiatan.kategori)
+            ? "Seminar"
+            : kegiatan.kategori,
           fakultas: kegiatan.fakultas,
           program_studi: kegiatan.program_studi,
           tanggal: kegiatan.tanggal,

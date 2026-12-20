@@ -46,7 +46,7 @@ CREATE TABLE `kegiatan` (
   `judul` varchar(255) NOT NULL,
   `tema` varchar(255) NOT NULL DEFAULT '',
   `deskripsi` text DEFAULT NULL,
-  `kategori` enum('Seminar Nasional','Seminar Internasional','Workshop','Webinar','Konferensi') NOT NULL DEFAULT 'Seminar Nasional',
+  `kategori` enum('Seminar','Seminar Nasional','Seminar Internasional','Workshop','Webinar','Konferensi') NOT NULL DEFAULT 'Seminar',
   `fakultas` varchar(150) NOT NULL DEFAULT 'FST',
   `program_studi` varchar(150) DEFAULT NULL,
   `tanggal` date NOT NULL,

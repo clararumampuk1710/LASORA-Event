@@ -12,6 +12,7 @@ import {
 export const runtime = "nodejs";
 
 const KATEGORI = [
+  "Seminar",
   "Seminar Nasional",
   "Seminar Internasional",
   "Workshop",

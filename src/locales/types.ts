@@ -119,6 +119,9 @@ export interface TranslationDictionary {
     catalogTag: string;
     catalogTitle: string;
     catalogSubtitle: string;
+    loadingEvents: string;
+    loadEventsError: string;
+    noEvents: string;
     allCategories: string;
     viewAllEvents: string;
     ctaTitle: string;

@@ -45,7 +45,7 @@ export default function TambahSeminar() {
   const [title, setTitle] = useState('');
   const [theme, setTheme] = useState('');
   const [description, setDescription] = useState('');
-  const [type, setType] = useState('Seminar Nasional');
+  const [type, setType] = useState('Seminar');
   const [faculty, setFaculty] = useState('Fakultas Sains dan Teknologi');
   const [prodiOpt, setProdiOpt] = useState('Teknik Informatika');
   const [date, setDate] = useState('');
@@ -296,8 +296,7 @@ export default function TambahSeminar() {
                         onChange={(e) => setType(e.target.value)}
                         className="w-full text-xs px-4 py-3.5 border border-gray-200 bg-gray-50/50 rounded-xl focus:border-[#062863] focus:bg-white focus:outline-none transition-all text-gray-800 cursor-pointer"
                       >
-                        <option value="Seminar Nasional">Seminar Nasional</option>
-                        <option value="Seminar Internasional">Seminar Internasional</option>
+                        <option value="Seminar">Seminar</option>
                         <option value="Webinar">Webinar</option>
                         <option value="Workshop">Workshop</option>
                         <option value="Konferensi">Konferensi</option>
@@ -312,8 +311,6 @@ export default function TambahSeminar() {
                         className="w-full text-xs px-4 py-3.5 border border-gray-200 bg-gray-50/50 rounded-xl focus:border-[#062863] focus:bg-white focus:outline-none transition-all text-gray-800 cursor-pointer"
                       >
                         <option value="Fakultas Sains dan Teknologi">Fakultas Sains dan Teknologi</option>
-                        <option value="Fakultas Teknik & Informatika">Fakultas Teknik & Informatika</option>
-                        <option value="Fakultas Ekonomi dan Bisnis">Fakultas Ekonomi dan Bisnis</option>
                       </select>
                     </div>
 

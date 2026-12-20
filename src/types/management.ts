@@ -22,6 +22,8 @@ export interface Kegiatan {
   status_pelaksanaan: KegiatanPelaksanaanStatus;
   pengumpulan_makalah: boolean;
   dibuat_oleh: string | null;
+  penyelenggara_nama?: string;
+  penyelenggara_avatar_url?: string;
   created_at?: string;
 }
 

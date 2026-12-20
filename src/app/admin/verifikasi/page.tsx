@@ -142,7 +142,7 @@ export default function AdminVerifikasi() {
     'Teknik Pertambangan'
   ];
 
-  const categoriesList = ['Seminar Nasional', 'Seminar Internasional', 'Webinar', 'Workshop', 'Konferensi'];
+  const categoriesList = ['Seminar', 'Webinar', 'Workshop', 'Konferensi'];
 
   // Filtering
   const filteredRecords = records.filter(row => {
@@ -155,7 +155,12 @@ export default function AdminVerifikasi() {
     if (selectedProdi !== 'Semua Program Studi' && row.program_studi !== selectedProdi) return false;
 
     // Kategori
-    if (selectedKategori !== 'Semua Kategori' && row.kategori.toLowerCase() !== selectedKategori.toLowerCase()) return false;
+    if (selectedKategori !== 'Semua Kategori') {
+      const kategori = ['Seminar Nasional', 'Seminar Internasional'].includes(row.kategori)
+        ? 'Seminar'
+        : row.kategori;
+      if (kategori.toLowerCase() !== selectedKategori.toLowerCase()) return false;
+    }
 
     // Search query
     if (searchQuery) {

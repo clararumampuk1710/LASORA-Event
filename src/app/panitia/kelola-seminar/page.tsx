@@ -90,7 +90,9 @@ export default function KelolaSeminar() {
         return {
           id: k.id,
           title: k.judul,
-          type: k.kategori,
+          type: ['Seminar Nasional', 'Seminar Internasional'].includes(k.kategori)
+            ? 'Seminar'
+            : k.kategori,
           date: k.tanggal ? new Date(k.tanggal).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : 'TBD',
           reg: `${k.peserta_terdaftar || 0}/${k.kuota || 100}`,
           prodi: k.program_studi || 'Semua Prodi',
@@ -274,8 +276,7 @@ export default function KelolaSeminar() {
                 className="w-full px-3 py-2 border border-gray-250 bg-white rounded-xl text-xs font-bold text-[#062863] focus:outline-none focus:border-[#062863] cursor-pointer"
               >
                 <option value="Semua">Semua Kategori</option>
-                <option value="Seminar Nasional">Seminar Nasional</option>
-                <option value="Seminar Internasional">Seminar Internasional</option>
+                <option value="Seminar">Seminar</option>
                 <option value="Webinar">Webinar</option>
                 <option value="Workshop">Workshop</option>
                 <option value="Konferensi">Konferensi</option>
@@ -518,7 +519,7 @@ export default function KelolaSeminar() {
             <div className="p-4 bg-gray-50 border-t border-gray-100 flex justify-between items-center">
               <button
                 onClick={() => handleDelete(selectedEvent.id)}
-                className="inline-flex items-center gap-1 px-4 py-2 bg-red-650 hover:bg-red-700 text-white text-xs font-bold rounded-xl cursor-pointer shadow-sm transition-all"
+                className="inline-flex items-center gap-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-xl cursor-pointer shadow-sm transition-all"
               >
                 <Trash2 className="w-3.5 h-3.5" /> Hapus Kegiatan
               </button>

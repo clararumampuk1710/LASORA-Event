@@ -1,89 +1,60 @@
 "use client";
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { 
-  Award, 
-  Bell, 
   Calendar, 
   MapPin, 
   Users, 
-  Layers, 
-  FileText,
   ArrowRight
 } from 'lucide-react';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
 import { useLanguage } from '@/context/LanguageContext';
 
+type LandingActivity = {
+  id: string;
+  kategori: string;
+  fakultas: string;
+  program_studi: string;
+  judul: string;
+  deskripsi: string;
+  tanggal: string;
+  jam: string;
+  lokasi: string;
+  kuota: number;
+  peserta_terdaftar: number;
+  image_url: string;
+};
+
 export default function LandingPage() {
   const { t, language } = useLanguage();
   const [activeTab, setActiveTab] = useState<'beranda' | 'tentang' | 'katalog'>('beranda');
   const [hoveredTab, setHoveredTab] = useState<'beranda' | 'tentang' | 'katalog' | null>(null);
+  const [activities, setActivities] = useState<LandingActivity[]>([]);
+  const [activitiesLoading, setActivitiesLoading] = useState(true);
+  const [activitiesError, setActivitiesError] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+
+    fetch('/api/landing/kegiatan')
+      .then(async (response) => {
+        if (!response.ok) throw new Error('Failed to load activities');
+        const result: { data: LandingActivity[] } = await response.json();
+        if (active) setActivities(result.data);
+      })
+      .catch(() => {
+        if (active) setActivitiesError(true);
+      })
+      .finally(() => {
+        if (active) setActivitiesLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
   
   const currentTab = hoveredTab || activeTab;
-
-  const seminars = [
-    { 
-      type: t('pages.categoryWebinar'),
-      fakultas: 'FST • Teknik Informatika', 
-      judul: t('pages.demoTitle1'),
-      desc: t('pages.demoDesc1'),
-      tanggal: `${new Date(2026, 5, 20).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}, 09.00 WIB`,
-      lokasi: 'Auditorium FST Lt. 4', 
-      peserta: `0/150 ${t('common.participants').toLowerCase()}`,
-      img: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=600&auto=format&fit=crop&q=80'
-    },
-    { 
-      type: t('pages.categoryWebinar'),
-      fakultas: 'FEB • Perbankan Syariah', 
-      judul: t('pages.demoTitle2'),
-      desc: t('pages.demoDesc2'),
-      tanggal: `${new Date(2026, 5, 25).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}, 13.00 WIB`,
-      lokasi: 'Zoom Meeting', 
-      peserta: `0/500 ${t('common.participants').toLowerCase()}`,
-      img: 'https://images.unsplash.com/photo-1591115765373-5207764f72e7?w=600&auto=format&fit=crop&q=80'
-    },
-    { 
-      type: t('pages.categoryLecture'),
-      fakultas: 'FAH • Hubungan Internasional', 
-      judul: t('pages.demoTitle3'),
-      desc: t('pages.demoDesc3'),
-      tanggal: `${new Date(2026, 6, 2).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}, 10.00 WIB`,
-      lokasi: 'Auditorium Utama Harun Nasution', 
-      peserta: `0/300 ${t('common.participants').toLowerCase()}`,
-      img: 'https://images.unsplash.com/photo-1475721027785-f74eccf877e2?w=600&auto=format&fit=crop&q=80'
-    },
-    { 
-      type: t('pages.categoryWorkshop'),
-      fakultas: 'FST • Fisika', 
-      judul: t('pages.demoTitle4'),
-      desc: t('pages.demoDesc4'),
-      tanggal: `${new Date(2026, 5, 20).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}, 09.00 WIB`,
-      lokasi: 'Auditorium FST Lt. 4', 
-      peserta: `0/150 ${t('common.participants').toLowerCase()}`,
-      img: 'https://images.unsplash.com/photo-1567168544813-cc03465b4fa8?w=600&auto=format&fit=crop&q=80'
-    },
-    { 
-      type: t('pages.categoryWebinar'),
-      fakultas: 'FEB • Manajemen', 
-      judul: t('pages.demoTitle5'),
-      desc: t('pages.demoDesc5'),
-      tanggal: `${new Date(2026, 5, 25).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}, 13.00 WIB`,
-      lokasi: 'Zoom Meeting', 
-      peserta: `0/500 ${t('common.participants').toLowerCase()}`,
-      img: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=600&auto=format&fit=crop&q=80'
-    },
-    { 
-      type: t('pages.categorySeminar'),
-      fakultas: 'FSH • Ilmu Hukum', 
-      judul: t('pages.demoTitle6'),
-      desc: t('pages.demoDesc6'),
-      tanggal: `${new Date(2026, 6, 2).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}, 10.00 WIB`,
-      lokasi: 'Auditorium Utama Harun Nasution', 
-      peserta: `0/300 ${t('common.participants').toLowerCase()}`,
-      img: 'https://images.unsplash.com/photo-1505373877841-8d25f7d46678?w=600&auto=format&fit=crop&q=80'
-    },
-  ];
-  const fstSeminars = seminars.filter((seminar) => seminar.fakultas.startsWith('FST'));
 
   return (
     <main className="min-h-screen flex flex-col bg-[#FAF8F5]">
@@ -293,7 +264,7 @@ export default function LandingPage() {
       {/* STATISTICS BANNER */}
       <section className="bg-[#062863] py-14 grid grid-cols-2 lg:grid-cols-4 text-center text-white gap-8 px-16">
         {[
-          { num: '12', label: t('pages.facultyStat'), gold: false },
+          { num: '8', label: t('pages.programStat'), gold: false },
           { num: '50+', label: t('pages.monthlySeminarsStat'), gold: true },
           { num: '1000+', label: t('pages.studentsStat'), gold: false },
           { num: '1', label: t('pages.unifiedPlatformStat'), gold: true }
@@ -323,25 +294,31 @@ export default function LandingPage() {
           </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {fstSeminars.map((s, idx) => (
+          {activitiesLoading ? (
+            <p className="col-span-full text-center text-sm text-gray-500">{t('landing.loadingEvents')}</p>
+          ) : activitiesError ? (
+            <p className="col-span-full text-center text-sm text-red-600">{t('landing.loadEventsError')}</p>
+          ) : activities.length === 0 ? (
+            <p className="col-span-full text-center text-sm text-gray-500">{t('landing.noEvents')}</p>
+          ) : activities.map((s) => (
             <Link
               href="/login"
-              key={idx} 
+              key={s.id}
               className="bg-white rounded-3xl border border-gray-100 overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col h-full"
             >
               <div className="relative h-48 w-full bg-slate-100 shrink-0">
                 <img 
-                  src={s.img} 
+                  src={s.image_url || '/uploads/landing/fst-seminar.jpg'}
                   alt={s.judul} 
                   className="w-full h-full object-cover"
                 />
                 {/* Consistent Mockup 3 Tag Styling */}
                 <div className="absolute top-4 left-4 flex gap-2 flex-wrap max-w-[90%]">
                   <span className="bg-[#EEF2FF] text-[#062863] text-[10px] font-extrabold px-3 py-1 rounded-full shadow-sm uppercase">
-                    {s.type}
+                    {s.kategori}
                   </span>
                   <span className="bg-[#062863] text-white text-[10px] font-extrabold px-3 py-1 rounded-full shadow-sm">
-                    {s.fakultas}
+                    {s.program_studi ? `${s.fakultas} • ${s.program_studi}` : s.fakultas}
                   </span>
                 </div>
               </div>
@@ -352,14 +329,16 @@ export default function LandingPage() {
                     {s.judul}
                   </h3>
                   <p className="text-gray-400 text-[11px] leading-relaxed line-clamp-3">
-                    {s.desc}
+                    {s.deskripsi}
                   </p>
                 </div>
 
                 <div className="space-y-2 border-t border-gray-100 pt-5 mt-5">
                   <div className="flex items-center gap-2.5 text-xs text-gray-500">
                     <Calendar className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-                    <span className="text-[11px] font-medium">{s.tanggal}</span>
+                    <span className="text-[11px] font-medium">
+                      {new Date(`${s.tanggal}T00:00:00`).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}, {s.jam} WIB
+                    </span>
                   </div>
                   <div className="flex items-center gap-2.5 text-xs text-gray-500">
                     <MapPin className="w-3.5 h-3.5 text-gray-400 shrink-0" />
@@ -367,7 +346,7 @@ export default function LandingPage() {
                   </div>
                   <div className="flex items-center gap-2.5 text-xs text-gray-500">
                     <Users className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-                    <span className="text-[11px] font-medium">{s.peserta}</span>
+                    <span className="text-[11px] font-medium">{s.peserta_terdaftar}/{s.kuota} {t('common.participants').toLowerCase()}</span>
                   </div>
                 </div>
               </div>

@@ -29,6 +29,8 @@ interface Activity {
   location: string;
   speaker: string;
   image_url: string;
+  organizerName?: string;
+  organizerAvatar?: string;
 }
 
 const fstActivities: Record<string, Activity> = {
@@ -172,7 +174,9 @@ export default function AbsenPage({ params: paramsPromise }: { params: Promise<{
           time: k.jam || '09.00 WIB',
           location: k.lokasi,
           speaker: k.narasumber,
-          image_url: k.image_url || 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=400&auto=format&fit=crop&q=80'
+          image_url: k.image_url || 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=400&auto=format&fit=crop&q=80',
+          organizerName: k.penyelenggara_nama || k.fakultas,
+          organizerAvatar: k.penyelenggara_avatar_url || undefined,
         });
       } else {
         setActivity(null);
@@ -412,6 +416,14 @@ export default function AbsenPage({ params: paramsPromise }: { params: Promise<{
                   {activity.description}
                 </p>
               </div>
+
+              <div className="h-44 sm:h-56 w-full overflow-hidden rounded-2xl border border-slate-100 bg-slate-50">
+                <img
+                  src={activity.image_url}
+                  alt={activity.title}
+                  className="h-full w-full object-cover"
+                />
+              </div>
             </div>
 
             {/* Sub horizontal metadata icons row */}
@@ -448,11 +460,19 @@ export default function AbsenPage({ params: paramsPromise }: { params: Promise<{
 
               <div className="flex items-center gap-2">
                 <div className="w-7 h-7 rounded-lg bg-amber-50 flex items-center justify-center text-amber-600 shrink-0">
-                  <Building className="w-3.5 h-3.5" />
+                  {activity.organizerAvatar ? (
+                    <img
+                      src={activity.organizerAvatar}
+                      alt={activity.organizerName || t('pages.organizer')}
+                      className="h-full w-full rounded-lg object-cover"
+                    />
+                  ) : (
+                    <Building className="w-3.5 h-3.5" />
+                  )}
                 </div>
                 <div className="text-[10px] leading-tight">
                   <span className="text-[8px] text-gray-400 font-bold block uppercase">{t('pages.organizer')}</span>
-                  <span className="font-extrabold text-[#062863]">FST</span>
+                  <span className="font-extrabold text-[#062863]">{activity.organizerName || 'FST'}</span>
                 </div>
               </div>
             </div>
@@ -467,15 +487,23 @@ export default function AbsenPage({ params: paramsPromise }: { params: Promise<{
               <div className="bg-white rounded-[32px] border border-gray-150 p-6 shadow-sm space-y-4">
                 <div className="flex items-center gap-3">
                   <div className="relative w-12 h-12 overflow-hidden rounded-full border border-slate-100 bg-slate-50 shrink-0">
-                    <img 
-                      src={user.avatar_url || "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80"} 
-                      alt="Student" 
-                      className="w-full h-full object-cover"
-                    />
+                    {user.avatar_url ? (
+                      <img
+                        src={user.avatar_url}
+                        alt={user.nama}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <span className="flex h-full w-full items-center justify-center bg-[#062863] text-sm font-bold text-white">
+                        {user.nama.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}
+                      </span>
+                    )}
                   </div>
                   <div className="space-y-0.5">
                     <h3 className="font-extrabold text-sm text-[#1B2A63] leading-none">{user.nama}</h3>
-                    <p className="text-[10px] text-gray-400 font-semibold">{user.nim || 'NIM 1123XXXX'}</p>
+                    <p className="text-[10px] text-gray-400 font-semibold">
+                      {user.role === "panitia" ? user.nip || user.email : user.nim || user.email}
+                    </p>
                   </div>
                 </div>
 

@@ -6,7 +6,7 @@ import { requireApiUser } from "@/lib/apiAuth";
 
 export const runtime = "nodejs";
 
-const ALLOWED_FOLDERS = new Set(["poster", "sertifikat"]);
+const ALLOWED_FOLDERS = new Set(["poster", "pembicara", "sertifikat"]);
 const MAX_POSTER_BYTES = 5 * 1024 * 1024;
 const MAX_SERTIFIKAT_BYTES = 10 * 1024 * 1024;
 
@@ -38,21 +38,24 @@ export async function POST(request: Request) {
     if (!ALLOWED_FOLDERS.has(folder)) {
       return NextResponse.json({ error: "Folder tujuan upload tidak valid." }, { status: 400 });
     }
+    if (folder === "pembicara" && !["admin", "panitia"].includes(auth.user.role)) {
+      return NextResponse.json({ error: "Anda tidak memiliki izin mengunggah foto pembicara." }, { status: 403 });
+    }
 
     const fileEntry = formData.get("file");
     if (!(fileEntry instanceof File)) {
       return NextResponse.json({ error: "File wajib disertakan." }, { status: 400 });
     }
 
-    if (folder === "poster") {
+    if (folder === "poster" || folder === "pembicara") {
       if (!IMAGE_EXTENSIONS[fileEntry.type]) {
         return NextResponse.json(
-          { error: "Format poster harus berupa JPG, PNG, WEBP, atau GIF." },
+          { error: "Format gambar harus berupa JPG, PNG, WEBP, atau GIF." },
           { status: 400 },
         );
       }
       if (fileEntry.size > MAX_POSTER_BYTES) {
-        return NextResponse.json({ error: "Ukuran poster maksimal 5 MB." }, { status: 400 });
+        return NextResponse.json({ error: "Ukuran gambar maksimal 5 MB." }, { status: 400 });
       }
     } else {
       if (fileEntry.type !== "application/pdf" && !IMAGE_EXTENSIONS[fileEntry.type]) {
@@ -67,7 +70,7 @@ export async function POST(request: Request) {
     }
 
     const ext =
-      folder === "poster"
+      folder !== "sertifikat"
         ? IMAGE_EXTENSIONS[fileEntry.type]
         : fileEntry.type === "application/pdf"
           ? ".pdf"
