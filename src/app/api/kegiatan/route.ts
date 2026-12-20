@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { ResultSetHeader } from "mysql2/promise";
 import { db } from "@/lib/db";
 import { requireApiUser } from "@/lib/apiAuth";
+import { recordAdminActivity } from "@/lib/adminActivity";
 import {
   getKegiatanById,
   mapKegiatan,
@@ -159,32 +160,55 @@ export async function POST(request: Request) {
       );
     }
 
-    const [insert] = await db.execute<ResultSetHeader>(
-      `INSERT INTO kegiatan
-        (judul, tema, deskripsi, kategori, fakultas, program_studi, tanggal, jam,
-         lokasi, biaya_pendaftaran, kuota, peserta_terdaftar, image_url, status,
-         is_draft, status_pelaksanaan, pengumpulan_makalah, dibuat_oleh)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, 'pending', ?, 'pendaftaran', ?, ?)`,
-      [
-        judul.trim(),
-        finalTema,
-        finalDeskripsi || null,
-        kategori,
-        fakultas.trim(),
-        finalProgramStudi || null,
-        tanggal,
-        `${jam}:00`,
-        finalLokasi,
-        finalFee,
-        finalQuota,
-        finalImageUrl || null,
-        is_draft === true ? 1 : 0,
-        pengumpulan_makalah === true ? 1 : 0,
-        auth.user.id,
-      ],
-    );
+    const connection = auth.user.role === "admin" ? await db.getConnection() : null;
+    let insertId: string | number | bigint;
+    try {
+      if (connection) await connection.beginTransaction();
+      const [insert] = await (connection ?? db).execute<ResultSetHeader>(
+        `INSERT INTO kegiatan
+          (judul, tema, deskripsi, kategori, fakultas, program_studi, tanggal, jam,
+           lokasi, biaya_pendaftaran, kuota, peserta_terdaftar, image_url, status,
+           is_draft, status_pelaksanaan, pengumpulan_makalah, dibuat_oleh)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, 'pending', ?, 'pendaftaran', ?, ?)`,
+        [
+          judul.trim(),
+          finalTema,
+          finalDeskripsi || null,
+          kategori,
+          fakultas.trim(),
+          finalProgramStudi || null,
+          tanggal,
+          `${jam}:00`,
+          finalLokasi,
+          finalFee,
+          finalQuota,
+          finalImageUrl || null,
+          is_draft === true ? 1 : 0,
+          pengumpulan_makalah === true ? 1 : 0,
+          auth.user.id,
+        ],
+      );
+      insertId = insert.insertId;
+      if (connection) {
+        await recordAdminActivity({
+          actorId: auth.user.id,
+          actorName: auth.user.nama,
+          type: "activity_created",
+          title: `Membuat kegiatan "${judul.trim()}"`,
+          details: is_draft === true
+            ? "Kegiatan disimpan sebagai draf."
+            : "Kegiatan dibuat dan menunggu verifikasi.",
+        }, connection);
+        await connection.commit();
+      }
+    } catch (error) {
+      if (connection) await connection.rollback();
+      throw error;
+    } finally {
+      connection?.release();
+    }
 
-    const kegiatan = await getKegiatanById(String(insert.insertId));
+    const kegiatan = await getKegiatanById(String(insertId));
     if (!kegiatan) {
       return NextResponse.json(
         { error: "Kegiatan tersimpan tetapi tidak dapat dimuat kembali." },

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import { db } from "@/lib/db";
 import { requireApiUser } from "@/lib/apiAuth";
+import { recordAdminActivity } from "@/lib/adminActivity";
 
 export const runtime = "nodejs";
 
@@ -250,12 +251,18 @@ export async function PATCH(request: Request) {
 
     await connection.beginTransaction();
     const [rows] = await connection.execute<
-      (PendaftaranRow & { dibuat_oleh: string | number | bigint | null })[]
+      (PendaftaranRow & {
+        dibuat_oleh: string | number | bigint | null;
+        judul_kegiatan: string;
+        nama_peserta: string;
+      })[]
     >(
       `SELECT p.id, p.kegiatan_id, p.user_id, p.kode_registrasi,
-              p.status_pendaftaran, p.tanggal_daftar, k.dibuat_oleh
+              p.status_pendaftaran, p.tanggal_daftar, k.dibuat_oleh,
+              k.judul AS judul_kegiatan, u.nama AS nama_peserta
        FROM pendaftaran p
        JOIN kegiatan k ON k.id = p.kegiatan_id
+       JOIN users u ON u.id = p.user_id
        WHERE p.id = ? FOR UPDATE`,
       [id],
     );
@@ -304,6 +311,19 @@ export async function PATCH(request: Request) {
             : "Pembayaran Anda ditolak. Silakan periksa kembali atau hubungi panitia.",
         ],
       );
+
+      if (auth.user.role === "admin") {
+        await recordAdminActivity(
+          {
+            actorId: auth.user.id,
+            actorName: auth.user.nama,
+            type: status === "diterima" ? "registration_approved" : "registration_rejected",
+            title: `${status === "diterima" ? "Menerima" : "Menolak"} pendaftaran "${registration.nama_peserta}"`,
+            details: `Pendaftaran kegiatan "${registration.judul_kegiatan}" diubah dari ${previousStatus} menjadi ${status}.`,
+          },
+          connection,
+        );
+      }
     }
 
     await connection.commit();

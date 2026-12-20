@@ -201,7 +201,7 @@ export default function SeminarKatalog() {
               <div className="relative h-11 w-11 overflow-hidden rounded-2xl border-2 border-[#062863]/10 shadow-sm">
                 <img 
                   src={studentAvatar} 
-                  alt="Profile Avatar" 
+                  alt={t('pages.profileAvatar')}
                   className="w-full h-full object-cover"
                 />
               </div>

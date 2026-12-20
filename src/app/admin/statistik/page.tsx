@@ -41,7 +41,7 @@ import {
 
 export default function AdminStatistik() {
   const { user } = useAuth('admin');
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const router = useRouter();
   const { unreadCount } = useNotifications();
 
@@ -55,8 +55,8 @@ export default function AdminStatistik() {
   const [sertifikats, setSertifikats] = useState<Sertifikat[]>(() => { try { seedDefaultData(); return getLS(KEY_SERTIFIKAT, []); } catch { return []; } });
   const [exporting, setExporting] = useState(false);
 
-  const [selectedProdi, setSelectedProdi] = useState('Semua Program Studi');
-  const [selectedCategory, setSelectedCategory] = useState('Semua Kategori');
+  const [selectedProdi, setSelectedProdi] = useState('all');
+  const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedYear, setSelectedYear] = useState('2026');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -97,9 +97,9 @@ export default function AdminStatistik() {
 
   // ── Filtering ─────────────────────────────────────────────
   const filteredKegiatans = kegiatans.filter(k => {
-    if (selectedCategory !== 'Semua Kategori' && k.kategori?.toLowerCase() !== selectedCategory.toLowerCase()) return false;
-    if (selectedProdi !== 'Semua Program Studi' && k.program_studi !== selectedProdi) return false;
-    if (selectedYear !== 'Semua' && k.tanggal && !k.tanggal.startsWith(selectedYear)) return false;
+    if (selectedCategory !== 'all' && k.kategori?.toLowerCase() !== selectedCategory.toLowerCase()) return false;
+    if (selectedProdi !== 'all' && k.program_studi !== selectedProdi) return false;
+    if (selectedYear !== 'all' && k.tanggal && !k.tanggal.startsWith(selectedYear)) return false;
     if (searchQuery && !`${k.judul} ${k.kategori} ${k.program_studi}`.toLowerCase().includes(searchQuery.toLowerCase())) return false;
     return true;
   });
@@ -109,7 +109,7 @@ export default function AdminStatistik() {
   const filteredAbsensis = absensis.filter(a => filteredKegiatanIds.has(a.kegiatan_id));
   const filteredSertifikats = sertifikats.filter(s => filteredKegiatanIds.has(s.kegiatan_id));
   const filteredUsers = usersList.filter(u => {
-    if (selectedProdi !== 'Semua Program Studi' && u.program_studi !== selectedProdi) return false;
+    if (selectedProdi !== 'all' && u.program_studi !== selectedProdi) return false;
     return true;
   });
 
@@ -122,7 +122,9 @@ export default function AdminStatistik() {
   const adminCount = usersList.filter(u => u.role === 'admin').length;
 
   // ── Monthly Trend ──────────────────────────────────────────
-  const monthLabels = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agt','Sep','Okt','Nov','Des'];
+  const monthLabels = Array.from({ length: 12 }, (_, i) =>
+    new Date(2026, i, 1).toLocaleString(language === 'en' ? 'en-US' : 'id-ID', { month: 'short' }),
+  );
   const monthlyCounts = monthLabels.map((month, i) => {
     const kCount = filteredKegiatans.filter(k => {
       if (!k.tanggal) return false;
@@ -138,10 +140,18 @@ export default function AdminStatistik() {
 
   // ── Category Stats ──────────────────────────────────────────
   const categoriesList = ['Seminar', 'Workshop', 'Webinar', 'Kuliah Umum'];
+  const localizeCategory = (category: string) => {
+    if (category === 'Seminar') return t('pages.categorySeminar');
+    if (category === 'Webinar') return t('pages.categoryWebinar');
+    if (category === 'Workshop') return t('pages.categoryWorkshop');
+    if (category === 'Kuliah Umum') return t('pages.categoryLecture');
+    if (category === 'Konferensi') return t('pages.categoryConference');
+    return category;
+  };
   const categoryStats = categoriesList.map(cat => {
     const count = filteredKegiatans.filter(k => k.kategori?.toLowerCase() === cat.toLowerCase()).length;
     const pct = filteredKegiatans.length > 0 ? Math.round((count / filteredKegiatans.length) * 100) : 0;
-    return { name: cat, count, pct };
+    return { name: cat, label: localizeCategory(cat), count, pct };
   });
 
   // ── Prodi Stats ─────────────────────────────────────────────
@@ -171,9 +181,9 @@ export default function AdminStatistik() {
       const u = usersList.find(user => user.id === p.user_id);
       return {
         ts: p.tanggal_daftar || '',
-        title: `Pendaftaran: ${(p as any).profiles?.nama || u?.nama || p.user_id}`,
-        desc: `Mendaftar kegiatan`,
-        status: 'DAFTAR',
+        title: t('pages.adminActivityRegistrationTitle').replace('{name}', (p as any).profiles?.nama || u?.nama || p.user_id),
+        desc: t('pages.adminActivityRegistered'),
+        status: t('pages.adminActivityRegistrationStatus'),
         color: 'bg-blue-50 text-blue-700 border-blue-100'
       };
     }),
@@ -182,17 +192,17 @@ export default function AdminStatistik() {
       const k = kegiatans.find(keg => keg.id === a.kegiatan_id);
       return {
         ts: a.waktu_scan || '',
-        title: `Kehadiran: ${(a as any).profiles?.nama || u?.nama || a.user_id}`,
-        desc: `Hadir di "${(a as any).kegiatan?.judul || k?.judul || '-'}"`,
-        status: 'HADIR',
+        title: t('pages.adminActivityAttendanceTitle').replace('{name}', (a as any).profiles?.nama || u?.nama || a.user_id),
+        desc: t('pages.adminActivityAttendedAt').replace('{title}', (a as any).kegiatan?.judul || k?.judul || '-'),
+        status: t('pages.adminActivityAttendanceStatus'),
         color: 'bg-emerald-50 text-emerald-700 border-emerald-100'
       };
     }),
     ...kegiatans.filter(k => k.status === 'approved').slice(0, 6).map(k => ({
       ts: k.tanggal || k.created_at || '',
-      title: `Kegiatan Disetujui: ${k.judul}`,
-      desc: `${k.kategori} - ${k.program_studi}`,
-      status: 'DISETUJUI',
+      title: t('pages.adminActivityApprovedTitle').replace('{title}', k.judul),
+      desc: `${localizeCategory(k.kategori)} - ${k.program_studi}`,
+      status: t('common.approved'),
       color: 'bg-indigo-50 text-indigo-700 border-indigo-100'
     })),
   ]
@@ -203,7 +213,14 @@ export default function AdminStatistik() {
   const handleExportLaporanPDF = () => {
     setExporting(true);
     try {
-      const headers = ['Judul Kegiatan', 'Kategori', 'Status', 'Program Studi', 'Pendaftar', 'Hadir'];
+      const headers = [
+        t('pages.adminEventTitle'),
+        t('common.category'),
+        t('common.status'),
+        t('common.studyProgram'),
+        t('pages.adminRegistrants'),
+        t('pages.adminAttendees'),
+      ];
       const rows = filteredKegiatans.map(k => [
         k.judul?.substring(0, 28) || '-',
         k.kategori || '-',
@@ -213,10 +230,10 @@ export default function AdminStatistik() {
         String(absensis.filter(a => a.kegiatan_id === k.id).length),
       ]);
       downloadPDFReport(
-        `Laporan Statistik Admin UINova - ${selectedYear}`,
+        t('pages.adminStatisticsReportTitle').replace('{year}', selectedYear),
         headers,
         rows,
-        `Laporan_Admin_UINova_${new Date().toLocaleDateString('id-ID').replace(/\//g, '-')}.pdf`
+        `Admin_UINova_Report_${new Date().toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID').replace(/\//g, '-')}.pdf`
       );
     } finally {
       setExporting(false);
@@ -227,18 +244,18 @@ export default function AdminStatistik() {
     setExporting(true);
     try {
       const rows = filteredUsers.map(u => ({
-        'Nama': u.nama || '-',
-        'Email': u.email || '-',
+        [t('pages.adminName')]: u.nama || '-',
+        [t('pages.adminEmail')]: u.email || '-',
         'NIM': u.nim || '-',
-        'Role': u.role || '-',
-        'Program Studi': u.program_studi || '-',
-        'Fakultas': u.fakultas || '-',
-        'Bergabung': (u as any).created_at ? new Date((u as any).created_at).toLocaleDateString('id-ID') : '-',
+        [t('pages.adminRole')]: u.role || '-',
+        [t('common.studyProgram')]: u.program_studi || '-',
+        [t('common.faculty')]: u.fakultas || '-',
+        [t('pages.adminJoined')]: (u as any).created_at ? new Date((u as any).created_at).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID') : '-',
       }));
       downloadCSV(
         rows,
-        ['Nama', 'Email', 'NIM', 'Role', 'Program Studi', 'Fakultas', 'Bergabung'],
-        `Data_Pengguna_UINova_${new Date().toLocaleDateString('id-ID').replace(/\//g, '-')}.csv`
+        [t('pages.adminName'), t('pages.adminEmail'), 'NIM', t('pages.adminRole'), t('common.studyProgram'), t('common.faculty'), t('pages.adminJoined')],
+        `UINova_Users_${new Date().toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID').replace(/\//g, '-')}.csv`
       );
     } finally {
       setExporting(false);
@@ -252,18 +269,18 @@ export default function AdminStatistik() {
         const u = usersList.find(usr => usr.id === a.user_id);
         const k = kegiatans.find(keg => keg.id === a.kegiatan_id);
         return {
-          'Nama': (a as any).profiles?.nama || u?.nama || '-',
+          [t('pages.adminName')]: (a as any).profiles?.nama || u?.nama || '-',
           'NIM': (a as any).profiles?.nim || u?.nim || '-',
-          'Program Studi': (a as any).profiles?.program_studi || u?.program_studi || '-',
-          'Kegiatan': (a as any).kegiatan?.judul || k?.judul || '-',
-          'Waktu Scan': a.waktu_scan ? new Date(a.waktu_scan).toLocaleString('id-ID') : '-',
-          'Status': a.status_kehadiran || 'Hadir',
+          [t('common.studyProgram')]: (a as any).profiles?.program_studi || u?.program_studi || '-',
+          [t('common.event')]: (a as any).kegiatan?.judul || k?.judul || '-',
+          [t('pages.adminScanTime')]: a.waktu_scan ? new Date(a.waktu_scan).toLocaleString(language === 'en' ? 'en-US' : 'id-ID') : '-',
+          [t('common.status')]: a.status_kehadiran || t('pages.adminAttendancePresent'),
         };
       });
       downloadCSV(
         rows,
-        ['Nama', 'NIM', 'Program Studi', 'Kegiatan', 'Waktu Scan', 'Status'],
-        `Data_Absensi_Admin_${new Date().toLocaleDateString('id-ID').replace(/\//g, '-')}.csv`
+        [t('pages.adminName'), 'NIM', t('pages.adminStudyProgramShort'), t('common.event'), t('pages.adminScanTime'), t('common.status')],
+        `Admin_Attendance_${new Date().toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID').replace(/\//g, '-')}.csv`
       );
     } finally {
       setExporting(false);
@@ -274,27 +291,27 @@ export default function AdminStatistik() {
     setExporting(true);
     try {
       const rows = filteredKegiatans.map(k => ({
-        'Judul Kegiatan': k.judul,
-        'Kategori': k.kategori,
-        'Tanggal': k.tanggal,
-        'Lokasi': k.lokasi,
-        'Status': k.status,
-        'Program Studi': k.program_studi,
-        'Kuota': k.kuota,
-        'Pendaftar': pendaftarans.filter(p => p.kegiatan_id === k.id).length,
-        'Hadir': absensis.filter(a => a.kegiatan_id === k.id).length,
+        [t('pages.adminEventTitle')]: k.judul,
+        [t('common.category')]: k.kategori,
+        [t('common.date')]: k.tanggal,
+        [t('common.location')]: k.lokasi,
+        [t('common.status')]: k.status,
+        [t('common.studyProgram')]: k.program_studi,
+        [t('common.quota')]: k.kuota,
+        [t('pages.adminRegistrants')]: pendaftarans.filter(p => p.kegiatan_id === k.id).length,
+        [t('pages.adminAttendees')]: absensis.filter(a => a.kegiatan_id === k.id).length,
       }));
       downloadCSV(
         rows,
-        ['Judul Kegiatan', 'Kategori', 'Tanggal', 'Lokasi', 'Status', 'Program Studi', 'Kuota', 'Pendaftar', 'Hadir'],
-        `Data_Kegiatan_Admin_${new Date().toLocaleDateString('id-ID').replace(/\//g, '-')}.csv`
+        [t('pages.adminEventTitle'), t('common.category'), t('common.date'), t('common.location'), t('common.status'), t('common.studyProgram'), t('common.quota'), t('pages.adminRegistrants'), t('pages.adminAttendees')],
+        `Admin_Events_${new Date().toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID').replace(/\//g, '-')}.csv`
       );
     } finally {
       setExporting(false);
     }
   };
 
-  const adminName = user?.nama || "Admin UINova";
+  const adminName = user?.nama || t('pages.adminUinovaName');
   const adminAvatar = user?.avatar_url || "https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=150&auto=format&fit=crop&q=80";
 
   return (
@@ -310,7 +327,7 @@ export default function AdminStatistik() {
               type="text" 
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder="Cari laporan..." 
+              placeholder={t('pages.adminSearchReports')}
               className="w-full rounded-full border border-gray-250 bg-gray-50/50 py-2.5 pl-10 pr-4 text-[11px] focus:border-[#062863] focus:bg-white focus:outline-none transition-all text-gray-800"
             />
             <Search className="absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
@@ -335,10 +352,10 @@ export default function AdminStatistik() {
             >
               <div className="text-right hidden sm:block">
                 <p className="text-xs font-black text-[#062863] font-display leading-tight">{adminName}</p>
-                <p className="text-[8px] text-gray-400 font-extrabold uppercase tracking-wider">Admin</p>
+                <p className="text-[8px] text-gray-400 font-extrabold uppercase tracking-wider">{t('auth.roleAdmin')}</p>
               </div>
               <div className="relative h-9 w-9 overflow-hidden rounded-full border border-gray-200 shadow-sm bg-slate-100">
-                <img src={adminAvatar} alt="Admin Avatar" className="w-full h-full object-cover" />
+                <img src={adminAvatar} alt={t('pages.adminAvatar')} className="w-full h-full object-cover" />
               </div>
             </div>
           </div>
@@ -349,19 +366,19 @@ export default function AdminStatistik() {
           {/* HERO */}
           <div className="bg-[#002D72] text-white p-8 md:p-10 rounded-[32px] shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-6 relative overflow-hidden">
             <div className="space-y-1 z-10 relative">
-              <h1 className="text-2xl font-black font-display tracking-tight">Laporan & Statistik UINova</h1>
+              <h1 className="text-2xl font-black font-display tracking-tight">{t('pages.adminStatisticsTitle')}</h1>
               <p className="text-xs text-white/80 leading-relaxed font-medium mt-2">
-                Rekap seluruh kegiatan, pengguna, dan aktivitas platform FST secara real-time.
+                {t('pages.adminStatisticsDescription')}
               </p>
               <div className="flex flex-wrap gap-2 mt-3">
                 <span className="text-[9px] font-black bg-white/10 px-2.5 py-1 rounded-full uppercase tracking-wide">
-                  {kegiatans.length} Kegiatan Total
+                  {kegiatans.length} {t('pages.adminTotalEvents')}
                 </span>
                 <span className="text-[9px] font-black bg-white/10 px-2.5 py-1 rounded-full uppercase tracking-wide">
-                  {usersList.length} Pengguna Terdaftar
+                  {usersList.length} {t('pages.adminRegisteredUsers')}
                 </span>
                 <span className="text-[9px] font-black bg-white/10 px-2.5 py-1 rounded-full uppercase tracking-wide">
-                  {pendaftarans.length} Total Pendaftaran
+                  {pendaftarans.length} {t('pages.adminTotalRegistrations')}
                 </span>
               </div>
             </div>
@@ -371,7 +388,7 @@ export default function AdminStatistik() {
                 disabled={exporting}
                 className="bg-[#2B6CB0] hover:bg-[#1B5C9D] text-white font-extrabold px-5 py-3 rounded-2xl text-[11px] uppercase tracking-wider transition-all shadow-md flex items-center gap-2 cursor-pointer disabled:opacity-50"
               >
-                <FileText className="w-4 h-4" /> Unduh Laporan PDF
+                <FileText className="w-4 h-4" /> {t('pages.adminDownloadPdfReport')}
               </button>
               <div className="flex gap-2">
                 <button 
@@ -379,14 +396,14 @@ export default function AdminStatistik() {
                   disabled={exporting}
                   className="flex-1 bg-white/10 hover:bg-white/20 text-white font-bold px-3 py-2 rounded-xl text-[9px] uppercase tracking-wider flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
-                  <Table2 className="w-3 h-3" /> CSV Kegiatan
+                  <Table2 className="w-3 h-3" /> {t('pages.adminEventsCsv')}
                 </button>
                 <button 
                   onClick={handleExportPenggunaCSV}
                   disabled={exporting}
                   className="flex-1 bg-white/10 hover:bg-white/20 text-white font-bold px-3 py-2 rounded-xl text-[9px] uppercase tracking-wider flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
-                  <Users className="w-3 h-3" /> CSV Pengguna
+                  <Users className="w-3 h-3" /> {t('pages.adminUsersCsv')}
                 </button>
               </div>
             </div>
@@ -396,13 +413,13 @@ export default function AdminStatistik() {
           <div className="bg-white rounded-[32px] border border-gray-150 p-6 shadow-sm">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <span className="text-[10px] font-black text-[#062863] uppercase tracking-wider flex items-center gap-1.5 shrink-0">
-                <Filter className="w-3.5 h-3.5" /> Filter Data
+                <Filter className="w-3.5 h-3.5" /> {t('pages.adminFilterData')}
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 flex-1">
                 {[
-                  { val: selectedYear, set: setSelectedYear, opts: [{ v: '2026', l: 'Tahun 2026' }, { v: 'Semua', l: 'Semua Tahun' }] },
-                  { val: selectedProdi, set: setSelectedProdi, opts: [{ v: 'Semua Program Studi', l: 'Semua Program Studi' }, ...prodisList.map(p => ({ v: p.name, l: p.name }))] },
-                  { val: selectedCategory, set: setSelectedCategory, opts: [{ v: 'Semua Kategori', l: 'Semua Kategori' }, ...categoriesList.map(c => ({ v: c, l: c }))] },
+                  { val: selectedYear, set: setSelectedYear, opts: [{ v: '2026', l: t('pages.adminYear').replace('{year}', '2026') }, { v: 'all', l: t('pages.adminAllYears') }] },
+                  { val: selectedProdi, set: setSelectedProdi, opts: [{ v: 'all', l: t('pages.adminAllStudyPrograms') }, ...prodisList.map(p => ({ v: p.name, l: p.name }))] },
+                  { val: selectedCategory, set: setSelectedCategory, opts: [{ v: 'all', l: t('landing.allCategories') }, ...categoriesList.map(c => ({ v: c, l: localizeCategory(c) }))] },
                 ].map((f, i) => (
                   <div key={i} className="relative">
                     <select
@@ -417,10 +434,10 @@ export default function AdminStatistik() {
                 ))}
               </div>
               <button 
-                onClick={() => { setSelectedProdi('Semua Program Studi'); setSelectedCategory('Semua Kategori'); setSelectedYear('2026'); }}
+                onClick={() => { setSelectedProdi('all'); setSelectedCategory('all'); setSelectedYear('2026'); }}
                 className="text-[9px] font-black text-gray-400 hover:text-[#062863] uppercase tracking-wider shrink-0 cursor-pointer"
               >
-                Reset
+                {t('pages.resetFilters')}
               </button>
             </div>
           </div>
@@ -428,10 +445,10 @@ export default function AdminStatistik() {
           {/* METRIC CARDS */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
             {[
-              { num: filteredKegiatans.length, label: 'Total Kegiatan (Filtered)', icon: <Calendar className="w-4 h-4 text-indigo-600" />, bg: 'bg-indigo-50', sub: `${approvedCount} disetujui, ${pendingCount} pending` },
-              { num: filteredUsers.length, label: 'Total Pengguna', icon: <Users className="w-4 h-4 text-blue-600" />, bg: 'bg-blue-50', sub: `${mahasiswaCount} mhs, ${panitiaCount} panitia, ${adminCount} admin` },
-              { num: filteredPendaftarans.length, label: 'Total Pendaftaran', icon: <Activity className="w-4 h-4 text-amber-600" />, bg: 'bg-amber-50', sub: `${filteredAbsensis.length} hadir` },
-              { num: filteredSertifikats.length, label: 'Sertifikat Terbit', icon: <Award className="w-4 h-4 text-emerald-600" />, bg: 'bg-emerald-50', sub: `dari ${filteredAbsensis.length} peserta hadir` },
+              { num: filteredKegiatans.length, label: t('pages.adminFilteredEvents'), icon: <Calendar className="w-4 h-4 text-indigo-600" />, bg: 'bg-indigo-50', sub: t('pages.adminApprovedPendingSummary').replace('{approved}', String(approvedCount)).replace('{pending}', String(pendingCount)) },
+              { num: filteredUsers.length, label: t('pages.adminTotalUsers'), icon: <Users className="w-4 h-4 text-blue-600" />, bg: 'bg-blue-50', sub: t('pages.adminUserRoleSummary').replace('{students}', String(mahasiswaCount)).replace('{committee}', String(panitiaCount)).replace('{admins}', String(adminCount)) },
+              { num: filteredPendaftarans.length, label: t('pages.adminTotalRegistrations'), icon: <Activity className="w-4 h-4 text-amber-600" />, bg: 'bg-amber-50', sub: t('pages.adminAttendedCount').replace('{count}', String(filteredAbsensis.length)) },
+              { num: filteredSertifikats.length, label: t('pages.adminCertificatesIssued'), icon: <Award className="w-4 h-4 text-emerald-600" />, bg: 'bg-emerald-50', sub: t('pages.adminFromAttendees').replace('{count}', String(filteredAbsensis.length)) },
             ].map((stat, idx) => (
               <div key={idx} className="bg-white p-5 rounded-[24px] border border-gray-150 shadow-sm hover:shadow-md transition-all">
                 <div className="flex items-center justify-between mb-2">
@@ -446,12 +463,12 @@ export default function AdminStatistik() {
 
           {/* STATUS REKAP */}
           <div className="bg-white rounded-[32px] border border-gray-150 p-6 md:p-8 shadow-sm">
-            <h3 className="font-extrabold text-xs text-[#062863] tracking-wide uppercase mb-4">Rekap Status Kegiatan Seluruh FST</h3>
+            <h3 className="font-extrabold text-xs text-[#062863] tracking-wide uppercase mb-4">{t('pages.adminEventStatusSummary')}</h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               {[
-                { label: 'Disetujui', count: approvedCount, total: kegiatans.length, color: 'bg-emerald-500', textColor: 'text-emerald-700' },
-                { label: 'Menunggu', count: pendingCount, total: kegiatans.length, color: 'bg-amber-400', textColor: 'text-amber-700' },
-                { label: 'Ditolak', count: rejectedCount, total: kegiatans.length, color: 'bg-red-400', textColor: 'text-red-700' },
+                { label: t('common.approved'), count: approvedCount, total: kegiatans.length, color: 'bg-emerald-500', textColor: 'text-emerald-700' },
+                { label: t('common.pending'), count: pendingCount, total: kegiatans.length, color: 'bg-amber-400', textColor: 'text-amber-700' },
+                { label: t('common.rejected'), count: rejectedCount, total: kegiatans.length, color: 'bg-red-400', textColor: 'text-red-700' },
               ].map(s => (
                 <div key={s.label} className="bg-slate-50 p-4 rounded-2xl border border-gray-100">
                   <div className="flex items-center justify-between mb-2">
@@ -461,7 +478,7 @@ export default function AdminStatistik() {
                   <div className="w-full bg-gray-200 rounded-full h-2 overflow-hidden">
                     <div className={`${s.color} h-full rounded-full`} style={{ width: `${s.total > 0 ? Math.round((s.count / s.total) * 100) : 0}%` }} />
                   </div>
-                  <p className="text-[9px] text-gray-400 font-semibold mt-1">{s.total > 0 ? Math.round((s.count / s.total) * 100) : 0}% dari total</p>
+                  <p className="text-[9px] text-gray-400 font-semibold mt-1">{t('pages.adminPercentOfTotal').replace('{percent}', String(s.total > 0 ? Math.round((s.count / s.total) * 100) : 0))}</p>
                 </div>
               ))}
             </div>
@@ -474,8 +491,8 @@ export default function AdminStatistik() {
             <div className="lg:col-span-2 bg-white rounded-[32px] border border-gray-150 p-6 md:p-8 shadow-sm space-y-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="font-extrabold text-sm text-[#062863] tracking-wide uppercase">Tren Partisipasi per Bulan</h3>
-                  <p className="text-[10px] text-gray-400 font-semibold mt-0.5">Jumlah kegiatan (biru) & pendaftar (hijau)</p>
+                  <h3 className="font-extrabold text-sm text-[#062863] tracking-wide uppercase">{t('pages.adminMonthlyParticipationTrend')}</h3>
+                  <p className="text-[10px] text-gray-400 font-semibold mt-0.5">{t('pages.adminChartLegendDescription')}</p>
                 </div>
               </div>
               <div className="flex items-end justify-between gap-1 h-48 pt-4 border-b border-gray-100 px-1">
@@ -497,19 +514,19 @@ export default function AdminStatistik() {
                 ))}
               </div>
               <div className="flex items-center gap-4 text-[9px] font-bold text-gray-500">
-                <span className="flex items-center gap-1.5"><span className="w-3 h-3 bg-[#002D72] rounded-sm"></span> Kegiatan</span>
-                <span className="flex items-center gap-1.5"><span className="w-3 h-3 bg-emerald-400 rounded-sm"></span> Pendaftar</span>
+                <span className="flex items-center gap-1.5"><span className="w-3 h-3 bg-[#002D72] rounded-sm"></span> {t('common.events')}</span>
+                <span className="flex items-center gap-1.5"><span className="w-3 h-3 bg-emerald-400 rounded-sm"></span> {t('pages.adminRegistrants')}</span>
               </div>
             </div>
 
             {/* User Role Distribution */}
             <div className="bg-white rounded-[32px] border border-gray-150 p-6 md:p-8 shadow-sm space-y-4">
-              <h3 className="font-extrabold text-xs text-[#062863] tracking-wide uppercase">Distribusi Pengguna per Role</h3>
+              <h3 className="font-extrabold text-xs text-[#062863] tracking-wide uppercase">{t('pages.adminUserRoleDistribution')}</h3>
               <div className="space-y-3 pt-2">
                 {[
-                  { label: 'Mahasiswa', count: mahasiswaCount, total: usersList.length, color: 'bg-blue-600' },
-                  { label: 'Panitia', count: panitiaCount, total: usersList.length, color: 'bg-indigo-500' },
-                  { label: 'Admin', count: adminCount, total: usersList.length, color: 'bg-amber-500' },
+                  { label: t('auth.roleMahasiswa'), count: mahasiswaCount, total: usersList.length, color: 'bg-blue-600' },
+                  { label: t('auth.rolePanitia'), count: panitiaCount, total: usersList.length, color: 'bg-indigo-500' },
+                  { label: t('auth.roleAdmin'), count: adminCount, total: usersList.length, color: 'bg-amber-500' },
                 ].map(r => (
                   <div key={r.label} className="space-y-1">
                     <div className="flex items-center justify-between text-xs font-bold">
@@ -524,12 +541,12 @@ export default function AdminStatistik() {
               </div>
 
               <div className="mt-4 pt-4 border-t border-gray-100">
-                <h4 className="font-extrabold text-[9px] text-[#062863] tracking-wide uppercase mb-3">Kategori Kegiatan</h4>
+                <h4 className="font-extrabold text-[9px] text-[#062863] tracking-wide uppercase mb-3">{t('pages.adminEventCategories')}</h4>
                 {categoryStats.map((c, i) => (
                   <div key={c.name} className="flex items-center justify-between text-[9px] font-bold mb-2">
                     <span className="flex items-center gap-1.5">
                       <span className={`w-2 h-2 rounded-full ${i === 0 ? 'bg-blue-600' : i === 1 ? 'bg-indigo-500' : i === 2 ? 'bg-amber-500' : 'bg-emerald-500'}`}></span>
-                      {c.name}
+                      {c.label}
                     </span>
                     <span className="text-[#062863]">{c.pct}%</span>
                   </div>
@@ -541,13 +558,13 @@ export default function AdminStatistik() {
           {/* PRODI PALING AKTIF */}
           <div className="bg-white rounded-[32px] border border-gray-150 p-6 md:p-8 shadow-sm space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="font-extrabold text-sm text-[#062863] tracking-wide uppercase">Program Studi Paling Aktif (Total Pendaftar)</h3>
+              <h3 className="font-extrabold text-sm text-[#062863] tracking-wide uppercase">{t('pages.adminMostActivePrograms')}</h3>
               <button
                 onClick={handleExportAbsensiCSV}
                 disabled={exporting}
                 className="bg-[#002D72] hover:bg-[#1B2D5B] text-white font-bold px-3 py-2 rounded-xl text-[9px] uppercase flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
-                <Table2 className="w-3 h-3" /> Export Absensi
+                <Table2 className="w-3 h-3" /> {t('pages.adminExportAttendance')}
               </button>
             </div>
             <div className="space-y-3">
@@ -557,7 +574,7 @@ export default function AdminStatistik() {
                   <div className="flex-1">
                     <div className="flex items-center justify-between mb-1">
                       <span className="font-bold text-[#062863] text-[10px]">{p.name}</span>
-                      <span className="text-[#062863] font-black">{p.registrants} pendaftar</span>
+                      <span className="text-[#062863] font-black">{p.registrants} {t('pages.adminRegistrantsUnit')}</span>
                     </div>
                     <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
                       <div className="bg-[#002D72] h-full rounded-full" style={{ width: `${Math.max((p.registrants / maxRegistrants) * 100, 2)}%` }} />
@@ -571,25 +588,25 @@ export default function AdminStatistik() {
           {/* ACTIVITY LOG */}
           <div className="bg-white rounded-[32px] border border-gray-150 p-6 md:p-8 shadow-sm space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="font-extrabold text-sm text-[#062863] font-display">Ringkasan Aktivitas Platform</h3>
-              <span className="text-[9px] font-black text-gray-400 uppercase">Live Data</span>
+              <h3 className="font-extrabold text-sm text-[#062863] font-display">{t('pages.adminActivitySummary')}</h3>
+              <span className="text-[9px] font-black text-gray-400 uppercase">{t('pages.adminLiveData')}</span>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-gray-100 text-gray-400 font-bold uppercase tracking-wider text-[9px]">
-                    <th className="py-3 pr-4">Waktu</th>
-                    <th className="py-3">Aktivitas</th>
-                    <th className="py-3 text-right">Status</th>
+                    <th className="py-3 pr-4">{t('common.time')}</th>
+                    <th className="py-3">{t('pages.adminActivity')}</th>
+                    <th className="py-3 text-right">{t('common.status')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50 text-gray-600 font-medium">
                   {activityLogs.length === 0 ? (
-                    <tr><td colSpan={3} className="py-8 text-center text-gray-400 text-xs italic">Belum ada aktivitas terbaru.</td></tr>
+                    <tr><td colSpan={3} className="py-8 text-center text-gray-400 text-xs italic">{t('pages.adminNoRecentActivity')}</td></tr>
                   ) : activityLogs.map((row, rIdx) => (
                     <tr key={rIdx} className="hover:bg-gray-50/50 transition-all">
                       <td className="py-3 font-semibold text-[10px] text-gray-500 pr-4 whitespace-nowrap">
-                        {row.ts ? new Date(row.ts).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) : '-'}
+                        {row.ts ? new Date(row.ts).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'short' }) : '-'}
                       </td>
                       <td className="py-3">
                         <p className="font-bold text-[#062863] text-[10px] leading-none">{row.title}</p>

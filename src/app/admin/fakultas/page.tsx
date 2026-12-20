@@ -54,9 +54,9 @@ export default function AdminFakultas() {
   const [sertifikats, setSertifikats] = useState<Sertifikat[]>(() => { try { seedDefaultData(); return getLS(KEY_SERTIFIKAT, []); } catch { return []; } });
   
   // Filters
-  const [selectedProdi, setSelectedProdi] = useState('Semua Program Studi');
-  const [selectedKategori, setSelectedKategori] = useState('Semua Kategori');
-  const [selectedStatus, setSelectedStatus] = useState('Semua Status');
+  const [selectedProdi, setSelectedProdi] = useState('all');
+  const [selectedKategori, setSelectedKategori] = useState('all');
+  const [selectedStatus, setSelectedStatus] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
@@ -116,12 +116,12 @@ export default function AdminFakultas() {
 
   // Filtering logic
   const filteredKegiatans = kegiatans.filter(k => {
-    if (selectedProdi !== 'Semua Program Studi' && k.program_studi !== selectedProdi) return false;
-    if (selectedKategori !== 'Semua Kategori' && k.kategori.toLowerCase() !== selectedKategori.toLowerCase()) return false;
-    if (selectedStatus !== 'Semua Status') {
-      if (selectedStatus === 'Aktif' && k.status !== 'approved') return false;
-      if (selectedStatus === 'Pending' && k.status !== 'pending') return false;
-      if (selectedStatus === 'Selesai' && k.status === 'pending') return false; // Or other criteria
+    if (selectedProdi !== 'all' && k.program_studi !== selectedProdi) return false;
+    if (selectedKategori !== 'all' && k.kategori.toLowerCase() !== selectedKategori.toLowerCase()) return false;
+    if (selectedStatus !== 'all') {
+      if (selectedStatus === 'approved' && k.status !== 'approved') return false;
+      if (selectedStatus === 'pending' && k.status !== 'pending') return false;
+      if (selectedStatus === 'completed' && k.status === 'pending') return false;
     }
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
@@ -145,8 +145,22 @@ export default function AdminFakultas() {
   const eventCertificates = sertifikats.filter(s => s.kegiatan_id === activeEvent?.id);
 
   const adminName = user?.nama || "Keifer Watson";
-  const adminInfo = "Admin";
+  const adminInfo = t('auth.roleAdmin');
   const adminAvatar = user?.avatar_url || "https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=150&auto=format&fit=crop&q=80";
+  const localizeCategory = (category: string) => {
+    if (category === 'Seminar' || category.startsWith('Seminar ')) return t('pages.categorySeminar');
+    if (category === 'Webinar') return t('pages.categoryWebinar');
+    if (category === 'Workshop') return t('pages.categoryWorkshop');
+    if (category === 'Kuliah Umum') return t('pages.categoryLecture');
+    if (category === 'Konferensi') return t('pages.categoryConference');
+    return category;
+  };
+  const subTabLabels: Record<typeof activeSubTab, string> = {
+    Informasi: t('pages.adminInformation'),
+    Peserta: t('common.participants'),
+    Absensi: t('pages.adminAttendance'),
+    Sertifikat: t('pages.adminCertificates'),
+  };
 
   return (
     <div className="flex min-h-screen bg-[#FAF8F5] font-sans text-[#0A2540]">
@@ -164,7 +178,7 @@ export default function AdminFakultas() {
               type="text" 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari kegiatan..." 
+              placeholder={t('pages.adminSearchEvents')}
               className="w-full rounded-full border border-gray-250 bg-gray-50/50 py-2.5 pl-10 pr-4 text-[11px] focus:border-[#062863] focus:bg-white focus:outline-none transition-all text-gray-800"
             />
             <Search className="absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
@@ -190,7 +204,7 @@ export default function AdminFakultas() {
               <div className="relative h-9 w-9 overflow-hidden rounded-full border border-gray-200 shadow-sm bg-slate-100">
                 <img 
                   src={adminAvatar} 
-                  alt="Profile Avatar" 
+                  alt={t('pages.profileAvatar')}
                   className="w-full h-full object-cover"
                 />
               </div>
@@ -204,9 +218,9 @@ export default function AdminFakultas() {
           {/* HERO BANNER CARD */}
           <div className="bg-[#002D72] text-white p-8 md:p-10 rounded-[32px] shadow-xl relative overflow-hidden">
             <div className="space-y-1 z-10 relative">
-              <h1 className="text-2xl font-black font-display tracking-tight leading-none">Kelola Kegiatan FST</h1>
+              <h1 className="text-2xl font-black font-display tracking-tight leading-none">{t('pages.adminFacultyEventsTitle')}</h1>
               <p className="text-xs text-white/80 leading-relaxed font-medium mt-2">
-                Pantau seluruh kegiatan akademik yang tersedia pada platform UINova.
+                {t('pages.adminFacultyEventsDescription')}
               </p>
             </div>
           </div>
@@ -214,10 +228,10 @@ export default function AdminFakultas() {
           {/* STATS ROW */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
             {[
-              { num: kegiatans.length, label: 'TOTAL KEGIATAN', icon: <BookOpen className="w-4 h-4 text-blue-600" />, bg: 'bg-blue-50' },
-              { num: kegiatans.filter(k => k.kategori.toLowerCase() === 'seminar').length, label: 'SEMINAR', icon: <Users className="w-4 h-4 text-indigo-600" />, bg: 'bg-indigo-50' },
-              { num: kegiatans.filter(k => k.kategori.toLowerCase() === 'workshop').length, label: 'WORKSHOP', icon: <Monitor className="w-4 h-4 text-amber-600" />, bg: 'bg-amber-50' },
-              { num: kegiatans.filter(k => k.kategori.toLowerCase() === 'webinar').length, label: 'WEBINAR', icon: <Video className="w-4 h-4 text-emerald-600" />, bg: 'bg-emerald-50' }
+              { num: kegiatans.length, label: t('pages.adminTotalEvents').toUpperCase(), icon: <BookOpen className="w-4 h-4 text-blue-600" />, bg: 'bg-blue-50' },
+              { num: kegiatans.filter(k => k.kategori.toLowerCase() === 'seminar').length, label: t('pages.categorySeminar').toUpperCase(), icon: <Users className="w-4 h-4 text-indigo-600" />, bg: 'bg-indigo-50' },
+              { num: kegiatans.filter(k => k.kategori.toLowerCase() === 'workshop').length, label: t('pages.categoryWorkshop').toUpperCase(), icon: <Monitor className="w-4 h-4 text-amber-600" />, bg: 'bg-amber-50' },
+              { num: kegiatans.filter(k => k.kategori.toLowerCase() === 'webinar').length, label: t('pages.categoryWebinar').toUpperCase(), icon: <Video className="w-4 h-4 text-emerald-600" />, bg: 'bg-emerald-50' }
             ].map((stat, idx) => (
               <div 
                 key={idx} 
@@ -238,13 +252,13 @@ export default function AdminFakultas() {
           <div className="bg-white rounded-[32px] border border-gray-150 p-6 md:p-8 shadow-sm">
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
               <div className="relative">
-                <label className="block text-[8px] font-extrabold text-gray-400 uppercase mb-1.5 font-bold">Pilihan Prodi</label>
+                <label className="block text-[8px] font-extrabold text-gray-400 uppercase mb-1.5 font-bold">{t('common.studyProgram')}</label>
                 <select 
                   value={selectedProdi}
                   onChange={(e) => setSelectedProdi(e.target.value)}
                   className="appearance-none w-full text-xs px-4 py-2.5 border border-gray-250 bg-gray-50/50 rounded-xl focus:outline-none cursor-pointer text-[#062863] font-bold"
                 >
-                  <option value="Semua Program Studi">Semua Program Studi</option>
+                  <option value="all">{t('pages.adminAllStudyPrograms')}</option>
                   {prodisList.map(name => (
                     <option key={name} value={name}>{name}</option>
                   ))}
@@ -253,30 +267,30 @@ export default function AdminFakultas() {
               </div>
 
               <div className="relative">
-                <label className="block text-[8px] font-extrabold text-gray-400 uppercase mb-1.5 font-bold">Kategori Kegiatan</label>
+                <label className="block text-[8px] font-extrabold text-gray-400 uppercase mb-1.5 font-bold">{t('pages.adminEventCategory')}</label>
                 <select 
                   value={selectedKategori}
                   onChange={(e) => setSelectedKategori(e.target.value)}
                   className="appearance-none w-full text-xs px-4 py-2.5 border border-gray-250 bg-gray-50/50 rounded-xl focus:outline-none cursor-pointer text-[#062863] font-bold"
                 >
-                  <option value="Semua Kategori">Semua Kategori</option>
+                  <option value="all">{t('landing.allCategories')}</option>
                   {categoriesList.map(name => (
-                    <option key={name} value={name}>{name}</option>
+                    <option key={name} value={name}>{localizeCategory(name)}</option>
                   ))}
                 </select>
                 <ChevronDown className="w-4 h-4 text-gray-400 absolute right-3 top-9 pointer-events-none" />
               </div>
 
               <div className="relative">
-                <label className="block text-[8px] font-extrabold text-gray-400 uppercase mb-1.5 font-bold">Status Verifikasi</label>
+                <label className="block text-[8px] font-extrabold text-gray-400 uppercase mb-1.5 font-bold">{t('pages.adminVerificationStatus')}</label>
                 <select 
                   value={selectedStatus}
                   onChange={(e) => setSelectedStatus(e.target.value)}
                   className="appearance-none w-full text-xs px-4 py-2.5 border border-gray-250 bg-gray-50/50 rounded-xl focus:outline-none cursor-pointer text-[#062863] font-bold"
                 >
-                  <option value="Semua Status">Semua Status</option>
-                  <option value="Aktif">Disetujui</option>
-                  <option value="Pending">Menunggu Verifikasi</option>
+                  <option value="all">{t('pages.adminAllStatuses')}</option>
+                  <option value="approved">{t('common.approved')}</option>
+                  <option value="pending">{t('pages.adminVerificationPending')}</option>
                 </select>
                 <ChevronDown className="w-4 h-4 text-gray-400 absolute right-3 top-9 pointer-events-none" />
               </div>
@@ -285,7 +299,7 @@ export default function AdminFakultas() {
                 onClick={() => router.push('/panitia/tambah-seminar')}
                 className="w-full py-2.5 bg-[#2B6CB0] hover:bg-[#1B5C9D] text-white font-extrabold text-[10px] uppercase rounded-xl transition-all shadow-md cursor-pointer flex items-center justify-center gap-1.5 font-bold"
               >
-                <Plus className="w-4 h-4" /> Tambah Kegiatan
+                <Plus className="w-4 h-4" /> {t('pages.adminAddEvent')}
               </button>
             </div>
           </div>
@@ -296,18 +310,18 @@ export default function AdminFakultas() {
             {/* LEFT 2 COLUMNS: ACTIVITIES TABLE */}
             <div className="lg:col-span-2 bg-white rounded-[32px] border border-gray-150 p-6 md:p-8 shadow-sm space-y-6">
               <div className="flex items-center justify-between border-b border-gray-50 pb-2">
-                <h3 className="font-extrabold text-sm text-[#062863] tracking-wide uppercase">Daftar Kegiatan</h3>
+                <h3 className="font-extrabold text-sm text-[#062863] tracking-wide uppercase">{t('pages.adminEventList')}</h3>
               </div>
 
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="border-b border-gray-100 text-gray-400 font-bold uppercase tracking-wider text-[9px] pb-3">
-                      <th className="py-3">Nama Kegiatan</th>
-                      <th className="py-3">Kategori</th>
-                      <th className="py-3">Prodi</th>
-                      <th className="py-3">Status</th>
-                      <th className="py-3 text-right">Peserta</th>
+                      <th className="py-3">{t('pages.adminEventName')}</th>
+                      <th className="py-3">{t('common.category')}</th>
+                      <th className="py-3">{t('pages.adminStudyProgramShort')}</th>
+                      <th className="py-3">{t('common.status')}</th>
+                      <th className="py-3 text-right">{t('common.participants')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-50 text-gray-600 font-medium">
@@ -323,11 +337,11 @@ export default function AdminFakultas() {
                         >
                           <td className="py-4 pl-2">
                             <p className="font-bold text-[#062863] text-xs leading-tight line-clamp-1">{row.judul}</p>
-                            <span className="text-[8px] text-gray-400 font-semibold leading-none mt-1 inline-block">{row.narasumber || 'Narasumber'}</span>
+                            <span className="text-[8px] text-gray-400 font-semibold leading-none mt-1 inline-block">{row.narasumber || t('pages.adminSpeaker')}</span>
                           </td>
                           <td className="py-4">
                             <span className="px-2 py-0.5 rounded text-[8px] font-black uppercase bg-blue-50 text-blue-700 border border-blue-100">
-                              {row.kategori}
+                              {localizeCategory(row.kategori)}
                             </span>
                           </td>
                           <td className="py-4 font-semibold text-[10px] text-gray-500">{row.program_studi}</td>
@@ -336,7 +350,7 @@ export default function AdminFakultas() {
                               <span className={`w-2 h-2 rounded-full ${
                                 row.status === 'approved' ? 'bg-emerald-500' : 'bg-amber-500'
                               }`}></span>
-                              {row.status === 'approved' ? 'Disetujui' : 'Pending'}
+                              {row.status === 'approved' ? t('common.approved') : t('common.pending')}
                             </span>
                           </td>
                           <td className="py-4 text-right font-bold text-[#062863]">{regs}/{row.kuota}</td>
@@ -345,7 +359,7 @@ export default function AdminFakultas() {
                     })}
                     {filteredKegiatans.length === 0 && (
                       <tr>
-                        <td colSpan={5} className="py-6 text-center text-xs text-gray-400 italic">Tidak ada kegiatan ditemukan.</td>
+                        <td colSpan={5} className="py-6 text-center text-xs text-gray-400 italic">{t('pages.adminNoEventsFound')}</td>
                       </tr>
                     )}
                   </tbody>
@@ -360,11 +374,11 @@ export default function AdminFakultas() {
                   <div className="relative h-40 bg-slate-100">
                     <img 
                       src={activeEvent.image_url || "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=600&auto=format&fit=crop&q=80"} 
-                      alt="Event Banner" 
+                      alt={t('pages.adminEventBanner')}
                       className="w-full h-full object-cover"
                     />
                     <span className="absolute top-3 left-3 bg-[#EEF2FF] text-[#062863] text-[8px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider border border-[#062863]/10">
-                      {activeEvent.status === 'approved' ? 'Disetujui' : 'Pending'}
+                      {activeEvent.status === 'approved' ? t('common.approved') : t('common.pending')}
                     </span>
                   </div>
 
@@ -378,7 +392,7 @@ export default function AdminFakultas() {
                           activeSubTab === tab ? 'text-[#062863]' : 'text-gray-400 hover:text-[#062863]'
                         }`}
                       >
-                        {tab}
+                        {subTabLabels[tab]}
                         {activeSubTab === tab && <span className="absolute bottom-0 left-0 w-full h-0.5 bg-[#062863]"></span>}
                       </button>
                     ))}
@@ -388,7 +402,7 @@ export default function AdminFakultas() {
                     {activeSubTab === 'Informasi' && (
                       <>
                         <div className="space-y-1">
-                          <span className="text-[8px] text-gray-400 font-extrabold uppercase">Kapasitas Peserta</span>
+                          <span className="text-[8px] text-gray-400 font-extrabold uppercase">{t('pages.adminParticipantCapacity')}</span>
                           <div className="flex items-center justify-between text-[9px] font-bold text-[#062863] pb-1">
                             <span>{registeredCount} / {activeEvent.kuota}</span>
                           </div>
@@ -399,27 +413,27 @@ export default function AdminFakultas() {
 
                         <div className="grid grid-cols-2 gap-4 pt-2">
                           <div className="bg-slate-50/50 p-3.5 border border-gray-100 rounded-2xl">
-                            <span className="text-[8px] text-gray-400 font-extrabold uppercase">Absen Terisi</span>
-                            <p className="text-sm font-black text-[#062863] mt-1">{attendedCount} Orang</p>
+                            <span className="text-[8px] text-gray-400 font-extrabold uppercase">{t('pages.adminAttendanceRecorded')}</span>
+                            <p className="text-sm font-black text-[#062863] mt-1">{attendedCount} {t('pages.adminPeople')}</p>
                           </div>
                           <div className="bg-slate-50/50 p-3.5 border border-gray-100 rounded-2xl">
-                            <span className="text-[8px] text-gray-400 font-extrabold uppercase">Sertifikat Terkirim</span>
-                            <p className="text-sm font-black text-[#062863] mt-1">{certifiedCount} Orang</p>
+                            <span className="text-[8px] text-gray-400 font-extrabold uppercase">{t('pages.adminCertificatesSent')}</span>
+                            <p className="text-sm font-black text-[#062863] mt-1">{certifiedCount} {t('pages.adminPeople')}</p>
                           </div>
                         </div>
 
                         <div className="space-y-3 pt-3 border-t border-gray-100 text-xs font-semibold text-gray-600">
                           <div className="flex items-center gap-2">
                             <Calendar className="w-4 h-4 text-gray-400 shrink-0" />
-                            <span>{activeEvent.tanggal || 'TBD'} • {activeEvent.jam || 'TBD'}</span>
+                            <span>{activeEvent.tanggal || t('pages.panitiaTbd')} • {activeEvent.jam || t('pages.panitiaTbd')}</span>
                           </div>
                           <div className="flex items-center gap-2">
                             <MapPin className="w-4 h-4 text-gray-400 shrink-0" />
-                            <span>{activeEvent.lokasi || 'TBD'}</span>
+                            <span>{activeEvent.lokasi || t('pages.panitiaTbd')}</span>
                           </div>
                           <div className="flex items-center gap-2">
                             <Users className="w-4 h-4 text-gray-400 shrink-0" />
-                            <span>{activeEvent.narasumber || 'TBD'}</span>
+                            <span>{activeEvent.narasumber || t('pages.panitiaTbd')}</span>
                           </div>
                         </div>
                       </>
@@ -432,15 +446,15 @@ export default function AdminFakultas() {
                           return (
                             <div key={index} className="flex items-center justify-between p-2 border border-gray-50 rounded-xl bg-gray-50/40">
                               <div>
-                                <p className="text-[10px] font-bold text-[#062863]">{student?.nama || 'Nama Mahasiswa'}</p>
-                                <p className="text-[8px] text-gray-400 font-semibold">{student?.nim || 'NIM'}</p>
+                                <p className="text-[10px] font-bold text-[#062863]">{student?.nama || t('pages.adminStudentName')}</p>
+                                <p className="text-[8px] text-gray-400 font-semibold">{student?.nim || t('pages.adminStudentId')}</p>
                               </div>
-                              <span className="text-[8px] text-gray-500 font-bold">{student?.program_studi || 'Prodi'}</span>
+                              <span className="text-[8px] text-gray-500 font-bold">{student?.program_studi || t('pages.adminStudyProgramShort')}</span>
                             </div>
                           );
                         })}
                         {eventRegistrations.length === 0 && (
-                          <p className="text-xs text-gray-400 italic text-center py-4">Belum ada peserta terdaftar.</p>
+                          <p className="text-xs text-gray-400 italic text-center py-4">{t('pages.adminNoRegisteredParticipants')}</p>
                         )}
                       </div>
                     )}
@@ -452,15 +466,15 @@ export default function AdminFakultas() {
                           return (
                             <div key={index} className="flex items-center justify-between p-2 border border-gray-50 rounded-xl bg-green-50/20">
                               <div>
-                                <p className="text-[10px] font-bold text-[#062863]">{student?.nama || 'Nama Mahasiswa'}</p>
-                                <p className="text-[8px] text-gray-400 font-semibold">{student?.nim || 'NIM'}</p>
+                                <p className="text-[10px] font-bold text-[#062863]">{student?.nama || t('pages.adminStudentName')}</p>
+                                <p className="text-[8px] text-gray-400 font-semibold">{student?.nim || t('pages.adminStudentId')}</p>
                               </div>
-                              <span className="text-[8px] text-emerald-600 font-bold">Hadir ✅</span>
+                              <span className="text-[8px] text-emerald-600 font-bold">{t('pages.adminAttended')} ✅</span>
                             </div>
                           );
                         })}
                         {eventAttendees.length === 0 && (
-                          <p className="text-xs text-gray-400 italic text-center py-4">Belum ada kehadiran tercatat.</p>
+                          <p className="text-xs text-gray-400 italic text-center py-4">{t('pages.adminNoAttendance')}</p>
                         )}
                       </div>
                     )}
@@ -472,22 +486,22 @@ export default function AdminFakultas() {
                           return (
                             <div key={index} className="flex items-center justify-between p-2 border border-gray-50 rounded-xl bg-blue-50/20">
                               <div>
-                                <p className="text-[10px] font-bold text-[#062863]">{student?.nama || 'Nama Mahasiswa'}</p>
-                                <p className="text-[8px] text-gray-400 font-semibold">No: {s.nomor_sertifikat}</p>
+                                <p className="text-[10px] font-bold text-[#062863]">{student?.nama || t('pages.adminStudentName')}</p>
+                                <p className="text-[8px] text-gray-400 font-semibold">{t('pages.adminCertificateNumber')}: {s.nomor_sertifikat}</p>
                               </div>
-                              <span className="text-[8px] text-blue-600 font-bold">Terkirim ✉️</span>
+                              <span className="text-[8px] text-blue-600 font-bold">{t('pages.adminSent')} ✉️</span>
                             </div>
                           );
                         })}
                         {eventCertificates.length === 0 && (
-                          <p className="text-xs text-gray-400 italic text-center py-4">Belum ada sertifikat terbit.</p>
+                          <p className="text-xs text-gray-400 italic text-center py-4">{t('pages.adminNoCertificates')}</p>
                         )}
                       </div>
                     )}
                   </div>
                 </div>
               ) : (
-                <div className="text-center py-12 text-xs text-gray-400 italic">Pilih salah satu kegiatan untuk memuat detail.</div>
+                <div className="text-center py-12 text-xs text-gray-400 italic">{t('pages.adminChooseEventForDetails')}</div>
               )}
             </div>
 

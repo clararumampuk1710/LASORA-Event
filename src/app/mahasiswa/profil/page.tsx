@@ -470,7 +470,7 @@ export default function ProfilSaya() {
               <div className="flex flex-col items-center justify-center py-2 space-y-2">
                 <div className="relative w-20 h-20">
                   <div className="w-full h-full rounded-full overflow-hidden border-2 border-[#062863]/15 shadow-sm bg-slate-50">
-                    <img src={editAvatar} alt="Edit Avatar Preview" className="w-full h-full object-cover" />
+                    <img src={editAvatar} alt={t('pages.profilePhotoPreview')} className="w-full h-full object-cover" />
                   </div>
                   <label 
                     htmlFor="avatar-upload"

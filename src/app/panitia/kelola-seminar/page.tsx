@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/hooks/useAuth';
+import { useLanguage } from '@/context/LanguageContext';
 import { 
   Search, 
   Bell, 
@@ -43,6 +44,7 @@ interface ActivityItem {
 
 export default function KelolaSeminar() {
   const { user } = useAuth('panitia');
+  const { t, language } = useLanguage();
   const router = useRouter();
 
   // Sidebar collapse state
@@ -93,11 +95,11 @@ export default function KelolaSeminar() {
           type: ['Seminar Nasional', 'Seminar Internasional'].includes(k.kategori)
             ? 'Seminar'
             : k.kategori,
-          date: k.tanggal ? new Date(k.tanggal).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : 'TBD',
+          date: k.tanggal ? new Date(k.tanggal).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : t('pages.panitiaTbd'),
           reg: `${k.peserta_terdaftar || 0}/${k.kuota || 100}`,
-          prodi: k.program_studi || 'Semua Prodi',
-          location: k.lokasi || 'TBD',
-          speaker: k.narasumber || 'Atur melalui Rundown',
+          prodi: k.program_studi || t('pages.panitiaAllProgramsShort'),
+          location: k.lokasi || t('pages.panitiaTbd'),
+          speaker: k.narasumber || t('pages.panitiaManageSpeakerInRundown'),
           desc: k.deskripsi || '',
           img: k.image_url || 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=150&auto=format&fit=crop&q=80',
           isDraft: k.is_draft,
@@ -106,7 +108,7 @@ export default function KelolaSeminar() {
       });
       setActivitiesList(mapped);
     } catch (error) {
-      setLoadError(error instanceof Error ? error.message : 'Daftar kegiatan gagal dimuat.');
+      setLoadError(error instanceof Error ? error.message : t('pages.panitiaEventListLoadFailed'));
     } finally {
       setLoading(false);
     }
@@ -130,19 +132,19 @@ export default function KelolaSeminar() {
         setSelectedEvent(prev => prev ? { ...prev, status: newStatus } : null);
       }
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Status kegiatan gagal diperbarui.');
+      alert(error instanceof Error ? error.message : t('pages.panitiaManageStatusFailed'));
     }
   };
 
   const handleDelete = async (id: string) => {
-    const confirmDelete = confirm('Hapus kegiatan ini? Seluruh rundown, pendaftaran, absensi, makalah, dan sertifikat terkait juga akan terhapus.');
+    const confirmDelete = confirm(t('pages.panitiaDeleteEventConfirm'));
     if (confirmDelete) {
       try {
         await deleteKegiatan(id);
         setSelectedEvent(null);
         await loadData();
       } catch (error) {
-        alert(error instanceof Error ? error.message : 'Kegiatan gagal dihapus.');
+        alert(error instanceof Error ? error.message : t('pages.panitiaDeleteEventFailed'));
       }
     }
   };
@@ -186,7 +188,7 @@ export default function KelolaSeminar() {
           <div className="relative w-full max-w-[220px] sm:max-w-md ml-12 lg:ml-0">
             <input 
               type="text" 
-              placeholder="Cari kegiatan, pemateri, atau lokasi..." 
+              placeholder={t('pages.panitiaManageSearch')}
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
@@ -211,12 +213,12 @@ export default function KelolaSeminar() {
             <div className="flex items-center gap-3 border-l border-gray-150 pl-4">
               <div className="text-right hidden sm:block">
                 <p className="text-xs font-black text-[#062863] font-display leading-tight">{committeeName}</p>
-                <p className="text-[8px] text-gray-400 font-extrabold uppercase tracking-wider">{committeeInfo}</p>
+                <p className="text-[8px] text-gray-400 font-extrabold uppercase tracking-wider">{t('pages.panitiaCommittee')}</p>
               </div>
               <div className="relative h-9 w-9 overflow-hidden rounded-full border border-gray-200 shadow-sm bg-slate-100">
                 <img 
                   src={committeeAvatar} 
-                  alt="Profile Avatar" 
+                  alt={t('pages.profileAvatar')}
                   className="w-full h-full object-cover"
                 />
               </div>
@@ -230,8 +232,8 @@ export default function KelolaSeminar() {
           {/* TITLE HEADER */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-              <h2 className="text-2xl font-extrabold text-[#062863] font-display tracking-tight font-bold">Kelola Kegiatan Akademik</h2>
-              <p className="text-gray-400 text-xs font-semibold mt-1">Kelola status pelaksanaan, modifikasi detail, atau terbitkan QR absensi kegiatan Anda.</p>
+              <h2 className="text-2xl font-extrabold text-[#062863] font-display tracking-tight font-bold">{t('pages.panitiaManageEventsTitle')}</h2>
+              <p className="text-gray-400 text-xs font-semibold mt-1">{t('pages.panitiaManageEventsDescription')}</p>
             </div>
 
             {loadError && (
@@ -244,17 +246,17 @@ export default function KelolaSeminar() {
               href="/panitia/tambah-seminar"
               className="inline-flex items-center justify-center gap-1.5 px-4.5 py-2.5 bg-[#062863] hover:bg-[#1B2D5B] text-white text-[10px] font-black uppercase tracking-wider rounded-xl transition-all shadow-md shrink-0 cursor-pointer font-bold"
             >
-              <Plus className="w-4 h-4" /> Buat Kegiatan Baru
+              <Plus className="w-4 h-4" /> {t('pages.panitiaCreateEvent')}
             </Link>
           </div>
 
           {/* STATISTIK RINGKAS */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
             {[
-              { num: totalCount, label: 'TOTAL KEGIATAN', color: 'text-[#062863]' },
-              { num: draftCount, label: 'TAHAP PENDAFTARAN', color: 'text-amber-600' },
-              { num: activeCount, label: 'BERLANGSUNG', color: 'text-emerald-600' },
-              { num: selesaiCount, label: 'SELESAI', color: 'text-blue-600' }
+              { num: totalCount, label: t('pages.panitiaTotalEvents'), color: 'text-[#062863]' },
+              { num: draftCount, label: t('pages.panitiaRegistrationStage'), color: 'text-amber-600' },
+              { num: activeCount, label: t('pages.panitiaOngoing'), color: 'text-emerald-600' },
+              { num: selesaiCount, label: t('pages.panitiaFinished'), color: 'text-blue-600' }
             ].map((box, idx) => (
               <div key={idx} className="bg-white p-5 rounded-[24px] border border-gray-150 shadow-sm flex flex-col justify-center h-[90px]">
                 <span className="text-[8px] font-extrabold text-gray-400 tracking-wider uppercase">{box.label}</span>
@@ -266,7 +268,7 @@ export default function KelolaSeminar() {
           {/* FILTERS CONTAINER */}
           <div className="bg-white rounded-[24px] border border-gray-150 p-6 shadow-sm flex flex-col sm:flex-row sm:items-center gap-4">
             <div className="space-y-1 w-full sm:max-w-[200px]">
-              <label className="text-[8px] font-extrabold text-gray-400 uppercase tracking-wider font-bold">Kategori Kegiatan</label>
+              <label className="text-[8px] font-extrabold text-gray-400 uppercase tracking-wider font-bold">{t('pages.panitiaEventCategory')}</label>
               <select
                 value={selectedCategory}
                 onChange={(e) => {
@@ -275,16 +277,16 @@ export default function KelolaSeminar() {
                 }}
                 className="w-full px-3 py-2 border border-gray-250 bg-white rounded-xl text-xs font-bold text-[#062863] focus:outline-none focus:border-[#062863] cursor-pointer"
               >
-                <option value="Semua">Semua Kategori</option>
-                <option value="Seminar">Seminar</option>
-                <option value="Webinar">Webinar</option>
-                <option value="Workshop">Workshop</option>
-                <option value="Konferensi">Konferensi</option>
+                <option value="Semua">{t('pages.panitiaCategoryAll')}</option>
+                <option value="Seminar">{t('pages.panitiaCategorySeminar')}</option>
+                <option value="Webinar">{t('pages.panitiaCategoryWebinar')}</option>
+                <option value="Workshop">{t('pages.panitiaCategoryWorkshop')}</option>
+                <option value="Konferensi">{t('pages.panitiaCategoryConference')}</option>
               </select>
             </div>
 
             <div className="space-y-1 w-full sm:max-w-[220px]">
-              <label className="text-[8px] font-extrabold text-gray-400 uppercase tracking-wider font-bold">Program Studi Target</label>
+              <label className="text-[8px] font-extrabold text-gray-400 uppercase tracking-wider font-bold">{t('pages.panitiaTargetProgram')}</label>
               <select
                 value={selectedProdi}
                 onChange={(e) => {
@@ -293,7 +295,7 @@ export default function KelolaSeminar() {
                 }}
                 className="w-full px-3 py-2 border border-gray-250 bg-white rounded-xl text-xs font-bold text-[#062863] focus:outline-none focus:border-[#062863] cursor-pointer"
               >
-                <option value="Semua">Semua Prodi</option>
+                <option value="Semua">{t('pages.panitiaAllProgramsShort')}</option>
                 <option value="Teknik Informatika">Teknik Informatika</option>
                 <option value="Sistem Informasi">Sistem Informasi</option>
                 <option value="Matematika">Matematika</option>
@@ -310,20 +312,20 @@ export default function KelolaSeminar() {
           <div className="bg-white rounded-[32px] border border-gray-150 p-6 md:p-8 shadow-sm space-y-6">
             
             <div className="flex items-center justify-between border-b border-gray-50 pb-2">
-              <h4 className="font-extrabold text-xs text-[#062863] leading-none uppercase">Daftar Kegiatan FST</h4>
+              <h4 className="font-extrabold text-xs text-[#062863] leading-none uppercase">{t('pages.panitiaEventList')}</h4>
             </div>
 
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-gray-100 text-gray-400 font-bold uppercase tracking-wider text-[9px] pb-3">
-                    <th className="py-3">Nama Kegiatan</th>
-                    <th className="py-3 text-center">Terdaftar</th>
-                    <th className="py-3">Kategori</th>
-                    <th className="py-3">Prodi</th>
-                    <th className="py-3">Tanggal</th>
-                    <th className="py-3 text-center">Status Pelaksanaan</th>
-                    <th className="py-3 text-right">Aksi</th>
+                    <th className="py-3">{t('pages.panitiaEventName')}</th>
+                    <th className="py-3 text-center">{t('pages.panitiaRegistered')}</th>
+                    <th className="py-3">{t('pages.panitiaCategory')}</th>
+                    <th className="py-3">{t('pages.panitiaStudyProgram')}</th>
+                    <th className="py-3">{t('pages.panitiaDate')}</th>
+                    <th className="py-3 text-center">{t('pages.panitiaEventStatus')}</th>
+                    <th className="py-3 text-right">{t('pages.panitiaActions')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50 text-gray-600 font-medium">
@@ -331,13 +333,13 @@ export default function KelolaSeminar() {
                     <tr key={row.id} className="hover:bg-gray-50/50 transition-all">
                       <td className="py-4 font-bold text-[#062863] max-w-xs">{row.title}</td>
                       <td className="py-4 text-center font-bold text-[#062863]">{row.reg}</td>
-                      <td className="py-4 text-[10px] text-gray-500 font-bold">{row.type}</td>
+                      <td className="py-4 text-[10px] text-gray-500 font-bold">{row.type === 'Seminar' ? t('pages.categorySeminar') : row.type === 'Webinar' ? t('pages.categoryWebinar') : row.type === 'Workshop' ? t('pages.categoryWorkshop') : row.type === 'Kuliah Umum' ? t('pages.categoryLecture') : row.type === 'Konferensi' ? t('pages.categoryConference') : row.type}</td>
                       <td className="py-4 text-[10px] text-gray-500 font-bold">{row.prodi}</td>
                       <td className="py-4 text-[10px] text-gray-500 font-semibold">{row.date}</td>
                       <td className="py-4 text-center">
                         {row.isDraft ? (
                           <span className="inline-flex rounded-full border border-gray-200 bg-gray-50 px-2.5 py-1 text-[9px] font-black uppercase text-gray-500">
-                            Draft
+                            {t('common.draft')}
                           </span>
                         ) : <select
                           value={row.status}
@@ -350,9 +352,9 @@ export default function KelolaSeminar() {
                               : 'bg-amber-50 text-amber-700 border-amber-100'
                           }`}
                         >
-                          <option value="Pendaftaran">Pendaftaran</option>
-                          <option value="Berlangsung">Berlangsung</option>
-                          <option value="Selesai">Selesai</option>
+                          <option value="Pendaftaran">{t('pages.panitiaRegistrationStatus')}</option>
+                          <option value="Berlangsung">{t('pages.panitiaInProgressStatus')}</option>
+                          <option value="Selesai">{t('pages.panitiaCompletedStatus')}</option>
                         </select>}
                       </td>
                       <td className="py-4 text-right">
@@ -361,13 +363,13 @@ export default function KelolaSeminar() {
                           href={`/panitia/edit-seminar/${encodeURIComponent(row.id)}`}
                           className="border border-blue-200 hover:bg-blue-50 text-[#062863] font-extrabold px-3 py-1.5 rounded-xl text-[9px] uppercase tracking-wider"
                         >
-                          Edit
+                          {t('pages.panitiaEdit')}
                         </Link>
                         <button 
                           onClick={() => setSelectedEvent(row)}
                           className="border border-gray-200 hover:bg-gray-50 text-[#062863] font-extrabold px-3 py-1.5 rounded-xl text-[9px] uppercase tracking-wider cursor-pointer font-bold"
                         >
-                          Lihat Detail
+                          {t('pages.panitiaViewDetails')}
                         </button>
                         </div>
                       </td>
@@ -376,14 +378,14 @@ export default function KelolaSeminar() {
                   {!loading && filtered.length === 0 && (
                     <tr>
                       <td colSpan={7} className="text-center py-8 text-xs text-gray-400 font-bold italic">
-                        Tidak ada kegiatan akademik yang sesuai kriteria filter.
+                        {t('pages.panitiaNoEventsForFilter')}
                       </td>
                     </tr>
                   )}
                   {loading && (
                     <tr>
                       <td colSpan={7} className="text-center py-8 text-xs text-gray-400">
-                        Memuat kegiatan dari database...
+                        {t('pages.panitiaLoadingEventsFromDatabase')}
                       </td>
                     </tr>
                   )}
@@ -393,7 +395,7 @@ export default function KelolaSeminar() {
 
             {/* PAGINATION */}
             <div className="flex items-center justify-between border-t border-gray-100 pt-4">
-              <span className="text-[9px] text-gray-400 font-bold">Menampilkan {indexOfFirstItem + 1} - {Math.min(indexOfLastItem, filtered.length)} dari {filtered.length} kegiatan</span>
+              <span className="text-[9px] text-gray-400 font-bold">{t('pages.panitiaShowingRange').replace('{from}', String(indexOfFirstItem + 1)).replace('{to}', String(Math.min(indexOfLastItem, filtered.length))).replace('{total}', String(filtered.length))}</span>
               {totalPages > 1 && (
                 <div className="flex items-center gap-1.5">
                   <button 
@@ -455,31 +457,31 @@ export default function KelolaSeminar() {
             <div className="p-6 space-y-6 overflow-y-auto flex-1 text-xs text-gray-600">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <p className="text-[9px] text-gray-400 font-extrabold uppercase">Pemateri / Narasumber</p>
+                  <p className="text-[9px] text-gray-400 font-extrabold uppercase">{t('pages.panitiaSpeaker')}</p>
                   <p className="font-bold text-[#062863] mt-0.5">{selectedEvent.speaker}</p>
                 </div>
                 <div>
-                  <p className="text-[9px] text-gray-400 font-extrabold uppercase">Target Program Studi</p>
+                  <p className="text-[9px] text-gray-400 font-extrabold uppercase">{t('pages.panitiaTargetStudyProgram')}</p>
                   <p className="font-bold text-[#062863] mt-0.5">{selectedEvent.prodi}</p>
                 </div>
                 <div>
-                  <p className="text-[9px] text-gray-400 font-extrabold uppercase">Tanggal Pelaksanaan</p>
+                  <p className="text-[9px] text-gray-400 font-extrabold uppercase">{t('pages.panitiaEventDate')}</p>
                   <p className="font-bold text-[#062863] mt-0.5">{selectedEvent.date}</p>
                 </div>
                 <div>
-                  <p className="text-[9px] text-gray-400 font-extrabold uppercase">Lokasi Kegiatan</p>
+                  <p className="text-[9px] text-gray-400 font-extrabold uppercase">{t('pages.panitiaEventLocation')}</p>
                   <p className="font-bold text-[#062863] mt-0.5">{selectedEvent.location}</p>
                 </div>
               </div>
 
               <div>
-                <p className="text-[9px] text-gray-400 font-extrabold uppercase">Deskripsi Kegiatan</p>
+                <p className="text-[9px] text-gray-400 font-extrabold uppercase">{t('pages.panitiaEventDescription')}</p>
                 <p className="font-medium text-slate-700 leading-relaxed mt-1">{selectedEvent.desc}</p>
               </div>
 
               {/* Status Update Options */}
               {!selectedEvent.isDraft && <div className="bg-gray-50 border border-gray-100 p-4 rounded-2xl space-y-3">
-                <p className="text-[9px] text-gray-400 font-extrabold uppercase">Ubah Status Pelaksanaan</p>
+                <p className="text-[9px] text-gray-400 font-extrabold uppercase">{t('pages.panitiaChangeEventStatus')}</p>
                 <div className="grid grid-cols-3 gap-2">
                   <button
                     onClick={() => handleUpdateStatus(selectedEvent.id, 'Pendaftaran')}
@@ -489,7 +491,7 @@ export default function KelolaSeminar() {
                         : 'border border-gray-200 hover:bg-gray-100 text-gray-600 bg-white'
                     }`}
                   >
-                    Reset (Pendaftaran)
+                    {t('pages.panitiaResetRegistration')}
                   </button>
                   <button
                     onClick={() => handleUpdateStatus(selectedEvent.id, 'Berlangsung')}
@@ -499,7 +501,7 @@ export default function KelolaSeminar() {
                         : 'border border-gray-200 hover:bg-gray-100 text-gray-600 bg-white'
                     }`}
                   >
-                    Berlangsung
+                    {t('pages.panitiaInProgressStatus')}
                   </button>
                   <button
                     onClick={() => handleUpdateStatus(selectedEvent.id, 'Selesai')}
@@ -509,7 +511,7 @@ export default function KelolaSeminar() {
                         : 'border border-gray-200 hover:bg-gray-100 text-gray-600 bg-white'
                     }`}
                   >
-                    Selesai
+                    {t('pages.panitiaCompletedStatus')}
                   </button>
                 </div>
               </div>}
@@ -521,7 +523,7 @@ export default function KelolaSeminar() {
                 onClick={() => handleDelete(selectedEvent.id)}
                 className="inline-flex items-center gap-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-xl cursor-pointer shadow-sm transition-all"
               >
-                <Trash2 className="w-3.5 h-3.5" /> Hapus Kegiatan
+                <Trash2 className="w-3.5 h-3.5" /> {t('pages.panitiaDeleteEvent')}
               </button>
 
               <div className="flex gap-2">
@@ -529,13 +531,13 @@ export default function KelolaSeminar() {
                   href={`/panitia/edit-seminar/${encodeURIComponent(selectedEvent.id)}`}
                   className="px-4 py-2 text-xs font-bold text-[#062863] hover:bg-blue-50 rounded-xl"
                 >
-                  Edit Kegiatan
+                  {t('pages.panitiaEditEvent')}
                 </Link>
                 <button
                   onClick={() => setSelectedEvent(null)}
                   className="px-4 py-2 text-xs font-bold text-gray-500 hover:bg-gray-150 rounded-xl cursor-pointer"
                 >
-                  Tutup
+                  {t('pages.panitiaClose')}
                 </button>
               </div>
             </div>

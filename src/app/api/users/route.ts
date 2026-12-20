@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import { db } from "@/lib/db";
 import { requireApiUser } from "@/lib/apiAuth";
+import { recordAdminActivity } from "@/lib/adminActivity";
 import { hashPassword } from "@/lib/auth";
 
 export const runtime = "nodejs";
@@ -101,37 +102,54 @@ export async function POST(request: Request) {
     }
 
     const passwordHash = await hashPassword(rawPassword);
-    const [result] = await db.execute<ResultSetHeader>(
-      `INSERT INTO users (
-        nama, email, password_hash, nim, nip, no_telepon, fakultas,
-        program_studi, institusi, unit_organisasi, role, status_akun, avatar_url, jenis_kelamin
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        nama,
-        email,
-        passwordHash,
-        typeof record.nim === "string" ? record.nim.trim() || null : null,
-        typeof record.nip === "string" ? record.nip.trim() || null : null,
-        typeof record.no_telepon === "string" ? record.no_telepon.trim() || null : null,
-        typeof record.fakultas === "string" ? record.fakultas.trim() || null : null,
-        typeof record.program_studi === "string" ? record.program_studi.trim() || null : null,
-        typeof record.institusi === "string" ? record.institusi.trim() || null : null,
-        typeof record.unit_organisasi === "string" ? record.unit_organisasi.trim() || null : null,
-        role,
-        statusAkun,
-        typeof record.avatar_url === "string" ? record.avatar_url.trim() || null : null,
-        typeof record.jenis_kelamin === "string" ? record.jenis_kelamin.trim() || null : null,
-      ],
-    );
+    const connection = await db.getConnection();
+    try {
+      await connection.beginTransaction();
+      const [result] = await connection.execute<ResultSetHeader>(
+        `INSERT INTO users (
+          nama, email, password_hash, nim, nip, no_telepon, fakultas,
+          program_studi, institusi, unit_organisasi, role, status_akun, avatar_url, jenis_kelamin
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          nama,
+          email,
+          passwordHash,
+          typeof record.nim === "string" ? record.nim.trim() || null : null,
+          typeof record.nip === "string" ? record.nip.trim() || null : null,
+          typeof record.no_telepon === "string" ? record.no_telepon.trim() || null : null,
+          typeof record.fakultas === "string" ? record.fakultas.trim() || null : null,
+          typeof record.program_studi === "string" ? record.program_studi.trim() || null : null,
+          typeof record.institusi === "string" ? record.institusi.trim() || null : null,
+          typeof record.unit_organisasi === "string" ? record.unit_organisasi.trim() || null : null,
+          role,
+          statusAkun,
+          typeof record.avatar_url === "string" ? record.avatar_url.trim() || null : null,
+          typeof record.jenis_kelamin === "string" ? record.jenis_kelamin.trim() || null : null,
+        ],
+      );
 
-    const [rows] = await db.execute<UserListRow[]>(
-      `SELECT id, nama, email, nim, nip, no_telepon, fakultas, program_studi,
-              institusi, unit_organisasi, role, status_akun, avatar_url, jenis_kelamin, created_at
-       FROM users WHERE id = ? LIMIT 1`,
-      [result.insertId],
-    );
+      await recordAdminActivity({
+        actorId: auth.user.id,
+        actorName: auth.user.nama,
+        type: "user_created",
+        title: `Menambahkan pengguna "${nama}"`,
+        details: `Akun dibuat dengan peran ${role} dan status ${statusAkun}.`,
+      }, connection);
 
-    return NextResponse.json({ data: rows[0] ? mapUser(rows[0]) : null }, { status: 201 });
+      const [rows] = await connection.execute<UserListRow[]>(
+        `SELECT id, nama, email, nim, nip, no_telepon, fakultas, program_studi,
+                institusi, unit_organisasi, role, status_akun, avatar_url, jenis_kelamin, created_at
+         FROM users WHERE id = ? LIMIT 1`,
+        [result.insertId],
+      );
+      await connection.commit();
+      return NextResponse.json({ data: rows[0] ? mapUser(rows[0]) : null }, { status: 201 });
+    } catch (error) {
+      await connection.rollback();
+      throw error;
+    } finally {
+      connection.release();
+    }
   } catch (error) {
     console.error("MySQL create user error:", error);
     return NextResponse.json({ error: "Pengguna tidak dapat ditambahkan." }, { status: 500 });

@@ -292,7 +292,7 @@ export default function SeminarDetailPage({ params: paramsPromise }: { params: P
               <div className="relative h-11 w-11 overflow-hidden rounded-2xl border-2 border-[#062863]/10 shadow-sm">
                 <img 
                   src={studentAvatar} 
-                  alt="Profile Avatar" 
+                  alt={t('pages.profileAvatar')}
                   className="w-full h-full object-cover"
                 />
               </div>
@@ -414,7 +414,7 @@ export default function SeminarDetailPage({ params: paramsPromise }: { params: P
                           {isZoom ? (
                             <span className="flex items-center gap-1.5 flex-wrap">
                               <span>{seminar.location}</span>
-                              <span className="text-[9px] bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-md font-extrabold uppercase tracking-wide border border-emerald-100/50">Zoom Meeting</span>
+                              <span className="text-[9px] bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-md font-extrabold uppercase tracking-wide border border-emerald-100/50">{t('pages.meetingPlatform')}</span>
                             </span>
                           ) : (
                             seminar.location
@@ -527,14 +527,14 @@ export default function SeminarDetailPage({ params: paramsPromise }: { params: P
       {showPaymentModal && seminar && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
           <div className="w-full max-w-md rounded-[32px] border border-gray-100 bg-white p-8 text-center shadow-2xl">
-            <h3 className="text-xl font-black text-[#062863] font-display">Pembayaran Kegiatan</h3>
+            <h3 className="text-xl font-black text-[#062863] font-display">{t('pages.eventPayment')}</h3>
             <p className="mt-2 text-xs leading-relaxed text-gray-500">
-              Scan QR berikut sebagai contoh pembayaran. Pendaftaran akan menunggu verifikasi panitia/admin.
+              {t('pages.paymentQrInstructions')}
             </p>
             <div className="mt-6 rounded-2xl border border-gray-100 bg-gray-50 p-4">
               <img
                 src={`https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(`UINOVA|${seminar.id}|${seminar.fee}|${user?.id || ''}`)}`}
-                alt="QR pembayaran"
+                alt={t('pages.paymentQrCode')}
                 className="mx-auto h-56 w-56 object-contain"
               />
             </div>
@@ -547,7 +547,7 @@ export default function SeminarDetailPage({ params: paramsPromise }: { params: P
                 onClick={() => setShowPaymentModal(false)}
                 className="flex-1 rounded-2xl border border-gray-200 px-4 py-3 text-xs font-bold text-gray-500"
               >
-                Batal
+                {t('common.cancel')}
               </button>
               <button
                 type="button"
@@ -555,7 +555,7 @@ export default function SeminarDetailPage({ params: paramsPromise }: { params: P
                 disabled={registerLoading}
                 className="flex-1 rounded-2xl bg-[#062863] px-4 py-3 text-xs font-bold text-white disabled:opacity-50"
               >
-                Saya Sudah Bayar
+                {t('pages.paymentSubmitted')}
               </button>
             </div>
           </div>

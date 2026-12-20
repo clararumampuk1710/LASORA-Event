@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/hooks/useAuth';
 import { useLanguage } from '@/context/LanguageContext';
+import LanguageSwitcher from '@/components/LanguageSwitcher';
 import { 
   LayoutDashboard, 
   BookOpen, 
@@ -191,7 +192,9 @@ export default function PanitiaSidebar({ activeTab }: SidebarProps) {
             </div>
 
             {/* Logout Collapsed */}
-            <div className="relative group w-full flex justify-center border-t border-white/5 pt-4">
+            <div className="flex flex-col items-center gap-3 border-t border-white/5 pt-4">
+              <LanguageSwitcher className="scale-[0.62] origin-center" />
+              <div className="relative group w-full flex justify-center">
               <button
                 onClick={logout}
                 className="flex items-center justify-center w-12 h-12 rounded-2xl text-white/70 hover:bg-white/10 hover:text-white transition-all cursor-pointer"
@@ -200,6 +203,7 @@ export default function PanitiaSidebar({ activeTab }: SidebarProps) {
               </button>
               <div className="absolute left-full ml-4 top-1/2 -translate-y-1/2 px-2.5 py-1.5 bg-gray-800 text-white text-[10px] font-bold rounded-lg opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity whitespace-nowrap z-50 shadow-lg">
                 {t('common.logout')}
+              </div>
               </div>
             </div>
           </div>
@@ -260,13 +264,16 @@ export default function PanitiaSidebar({ activeTab }: SidebarProps) {
             </div>
 
             {/* Logout */}
-            <button
-              onClick={logout}
-              className="flex items-center gap-3.5 px-4 py-3.5 text-xs font-bold rounded-2xl text-white/70 hover:bg-white/10 hover:text-white transition-all w-full text-left cursor-pointer border-t border-white/5 pt-6"
-            >
-              <LogOut className="w-4 h-4 text-white/70" />
-              <span>{t('common.logout')}</span>
-            </button>
+            <div className="flex items-center justify-between gap-2 border-t border-white/5 pt-4">
+              <button
+                onClick={logout}
+                className="flex items-center gap-3.5 px-4 py-3.5 text-xs font-bold rounded-2xl text-white/70 hover:bg-white/10 hover:text-white transition-all flex-1 text-left cursor-pointer"
+              >
+                <LogOut className="w-4 h-4 text-white/70" />
+                <span>{t('common.logout')}</span>
+              </button>
+              <LanguageSwitcher />
+            </div>
           </div>
         )}
       </aside>

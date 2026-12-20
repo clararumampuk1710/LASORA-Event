@@ -157,7 +157,7 @@ export default function AdminDashboard() {
               <div className="relative h-9 w-9 overflow-hidden rounded-full border border-gray-200 shadow-sm bg-slate-100">
                 <img 
                   src={adminAvatar} 
-                  alt="Profile Avatar" 
+                  alt={t('pages.profileAvatar')}
                   className="w-full h-full object-cover"
                 />
               </div>

@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import PanitiaSidebar from "@/components/PanitiaSidebar";
+import { useLanguage } from "@/context/LanguageContext";
 import {
   getAllPembicara,
   createPembicara,
@@ -12,6 +13,7 @@ import {
 } from "@/lib/dataStore";
 
 export default function ProfilPembicaraPage() {
+  const { t } = useLanguage();
   const [pembicara, setPembicara] = useState<Pembicara[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -32,7 +34,7 @@ export default function ProfilPembicaraPage() {
     try {
       setPembicara(await getAllPembicara());
     } catch (error) {
-      alert(error instanceof Error ? error.message : "Daftar pembicara gagal dimuat.");
+      alert(error instanceof Error ? error.message : t('pages.panitiaSpeakerLoadFailed'));
     } finally {
       setLoading(false);
     }
@@ -58,22 +60,22 @@ export default function ProfilPembicaraPage() {
     e.preventDefault();
 
     if (!form.nama.trim()) {
-      alert("Nama pembicara wajib diisi.");
+      alert(t('pages.panitiaSpeakerRequired'));
       return;
     }
 
     try {
       if (editId) {
         await updatePembicara(editId, form);
-        alert("Profil pembicara berhasil diperbarui.");
+        alert(t('pages.panitiaSpeakerUpdated'));
       } else {
         await createPembicara(form);
-        alert("Pembicara berhasil ditambahkan.");
+        alert(t('pages.panitiaSpeakerAdded'));
       }
       await loadPembicara();
       resetForm();
     } catch (error) {
-      alert(error instanceof Error ? error.message : "Data pembicara gagal disimpan.");
+      alert(error instanceof Error ? error.message : t('pages.panitiaSpeakerSaveFailed'));
     }
   };
 
@@ -96,11 +98,11 @@ export default function ProfilPembicaraPage() {
     if (!file) return;
 
     if (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type)) {
-      setPhotoError("Pilih foto berformat JPG, PNG, WEBP, atau GIF.");
+      setPhotoError(t('pages.panitiaInvalidPhotoFormat'));
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      setPhotoError("Ukuran foto maksimal 5 MB.");
+      setPhotoError(t('pages.panitiaPhotoTooLarge'));
       return;
     }
 
@@ -114,27 +116,27 @@ export default function ProfilPembicaraPage() {
       const result: { data?: { url?: string }; error?: string } = await response.json();
       const photoUrl = result.data?.url;
       if (!response.ok || !photoUrl) {
-        throw new Error(result.error || "Foto pembicara gagal diunggah.");
+        throw new Error(result.error || t('pages.panitiaPhotoUploadFailed'));
       }
       setForm((current) => ({ ...current, foto_url: photoUrl }));
     } catch (error) {
-      setPhotoError(error instanceof Error ? error.message : "Foto pembicara gagal diunggah.");
+      setPhotoError(error instanceof Error ? error.message : t('pages.panitiaPhotoUploadFailed'));
     } finally {
       setUploadingPhoto(false);
     }
   };
 
   const handleDelete = async (id: string) => {
-    const yakin = confirm("Yakin ingin menghapus pembicara ini?");
+    const yakin = confirm(t('pages.panitiaDeleteSpeakerConfirm'));
 
     if (!yakin) return;
 
     try {
       await deletePembicara(id);
       await loadPembicara();
-      alert("Pembicara berhasil dihapus.");
+      alert(t('pages.panitiaSpeakerDeleted'));
     } catch (error) {
-      alert(error instanceof Error ? error.message : "Pembicara gagal dihapus.");
+      alert(error instanceof Error ? error.message : t('pages.panitiaSpeakerDeleteFailed'));
     }
   };
 
@@ -146,10 +148,10 @@ export default function ProfilPembicaraPage() {
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold text-[#062863]">
-              Profil Pembicara
+              {t('pages.panitiaSpeakersTitle')}
             </h1>
             <p className="mt-2 text-sm text-gray-500">
-              Kelola informasi pembicara yang akan mengisi acara.
+              {t('pages.panitiaSpeakersDescription')}
             </p>
           </div>
 
@@ -160,20 +162,20 @@ export default function ProfilPembicaraPage() {
             }}
             className="rounded-lg bg-[#062863] px-5 py-3 text-sm font-semibold text-white hover:bg-[#0A397F]"
           >
-            + Tambah Pembicara
+            + {t('pages.panitiaAddSpeaker')}
           </button>
         </div>
 
         {showForm && (
           <div className="mb-8 rounded-xl bg-white p-6 shadow-sm">
             <h2 className="mb-5 text-lg font-bold text-[#062863]">
-              {editId ? "Edit Pembicara" : "Tambah Pembicara"}
+              {editId ? t('pages.panitiaEditSpeaker') : t('pages.panitiaAddSpeaker')}
             </h2>
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="mb-1 block text-sm font-medium">
-                  Nama Pembicara *
+                  {t('pages.panitiaSpeakerName')} *
                 </label>
                 <input
                   type="text"
@@ -183,13 +185,13 @@ export default function ProfilPembicaraPage() {
                     setForm({ ...form, nama: e.target.value })
                   }
                   className="w-full rounded-lg border p-3"
-                  placeholder="Masukkan nama pembicara"
+                  placeholder={t('pages.panitiaSpeakerNamePlaceholder')}
                   required
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-sm font-medium">Foto Pembicara</label>
+                <label className="mb-1 block text-sm font-medium">{t('pages.panitiaSpeakerPhoto')}</label>
                 <input
                   ref={photoInputRef}
                   type="file"
@@ -199,7 +201,7 @@ export default function ProfilPembicaraPage() {
                 />
                 <div className="flex flex-wrap items-center gap-4">
                   {form.foto_url ? (
-                    <img src={form.foto_url} alt="Pratinjau foto pembicara" className="h-20 w-20 rounded-lg object-cover" />
+                    <img src={form.foto_url} alt={t('pages.panitiaSpeakerPhoto')} className="h-20 w-20 rounded-lg object-cover" />
                   ) : null}
                   <button
                     type="button"
@@ -207,7 +209,7 @@ export default function ProfilPembicaraPage() {
                     onClick={() => photoInputRef.current?.click()}
                     className="rounded-lg border border-[#062863] px-4 py-2 text-sm font-semibold text-[#062863] disabled:cursor-wait disabled:opacity-60"
                   >
-                    {uploadingPhoto ? "Mengunggah foto..." : form.foto_url ? "Ganti Foto" : "Pilih Foto"}
+                    {uploadingPhoto ? t('pages.panitiaUploadingPhoto') : form.foto_url ? t('pages.panitiaChangePhoto') : t('pages.panitiaUploadPhoto')}
                   </button>
                 </div>
                 {photoError && <p role="alert" className="mt-2 text-sm text-red-600">{photoError}</p>}
@@ -215,7 +217,7 @@ export default function ProfilPembicaraPage() {
 
               <div>
                 <label className="mb-1 block text-sm font-medium">
-                  Institusi
+                  {t('pages.panitiaSpeakerInstitution')}
                 </label>
                 <input
                   type="text"
@@ -225,13 +227,13 @@ export default function ProfilPembicaraPage() {
                     setForm({ ...form, institusi: e.target.value })
                   }
                   className="w-full rounded-lg border p-3"
-                  placeholder="Contoh: Universitas Islam Negeri Jakarta"
+                  placeholder={t('pages.panitiaInstitutionPlaceholder')}
                 />
               </div>
 
               <div>
                 <label className="mb-1 block text-sm font-medium">
-                  Jabatan
+                  {t('pages.panitiaSpeakerPosition')}
                 </label>
                 <input
                   type="text"
@@ -241,13 +243,13 @@ export default function ProfilPembicaraPage() {
                     setForm({ ...form, jabatan: e.target.value })
                   }
                   className="w-full rounded-lg border p-3"
-                  placeholder="Masukkan jabatan pembicara"
+                  placeholder={t('pages.panitiaSpeakerPositionPlaceholder')}
                 />
               </div>
 
               <div>
                 <label className="mb-1 block text-sm font-medium">
-                  Biografi Singkat
+                  {t('pages.panitiaSpeakerBiography')}
                 </label>
                 <textarea
                   maxLength={65000}
@@ -257,7 +259,7 @@ export default function ProfilPembicaraPage() {
                   }
                   className="w-full rounded-lg border p-3"
                   rows={4}
-                  placeholder="Tuliskan biografi singkat pembicara"
+                  placeholder={t('pages.panitiaSpeakerBioPlaceholder')}
                 />
               </div>
 
@@ -267,7 +269,7 @@ export default function ProfilPembicaraPage() {
                   disabled={uploadingPhoto}
                   className="rounded-lg bg-[#062863] px-5 py-3 text-white disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {editId ? "Simpan Perubahan" : "Simpan Pembicara"}
+                  {editId ? t('profile.saveChanges') : t('pages.panitiaSpeakerSave')}
                 </button>
 
                 <button
@@ -275,7 +277,7 @@ export default function ProfilPembicaraPage() {
                   onClick={resetForm}
                   className="rounded-lg border px-5 py-3 text-gray-600"
                 >
-                  Batal
+                  {t('pages.panitiaCancel')}
                 </button>
               </div>
             </form>
@@ -284,16 +286,16 @@ export default function ProfilPembicaraPage() {
 
         <div className="rounded-xl bg-white p-6 shadow-sm">
           <h2 className="mb-5 text-lg font-bold text-[#062863]">
-            Daftar Pembicara ({pembicara.length})
+            {t('pages.panitiaSpeakerList')} ({pembicara.length})
           </h2>
 
           {loading ? (
-            <div className="py-12 text-center text-gray-500">Memuat daftar pembicara...</div>
+            <div className="py-12 text-center text-gray-500">{t('pages.panitiaLoadingSpeakers')}</div>
           ) : pembicara.length === 0 ? (
             <div className="py-12 text-center text-gray-500">
-              Belum ada data pembicara.
+              {t('pages.panitiaNoSpeakers')}
               <p className="mt-1 text-sm">
-                Klik tombol Tambah Pembicara untuk memasukkan data.
+                {t('pages.panitiaAddSpeakerPrompt')}
               </p>
             </div>
           ) : (
@@ -311,7 +313,7 @@ export default function ProfilPembicaraPage() {
                     />
                   ) : (
                     <div className="flex h-20 w-20 items-center justify-center rounded-lg bg-gray-100 text-xs text-gray-400">
-                      No Foto
+                      {t('pages.panitiaNoPhoto')}
                     </div>
                   )}
 
@@ -320,13 +322,13 @@ export default function ProfilPembicaraPage() {
                       {item.nama}
                     </h3>
                     <p className="text-sm text-gray-600">
-                      {item.jabatan || "Jabatan belum diisi"}
+                      {item.jabatan || t('pages.panitiaSpeakerPositionEmpty')}
                     </p>
                     <p className="text-sm text-gray-500">
-                      {item.institusi || "Institusi belum diisi"}
+                      {item.institusi || t('pages.panitiaSpeakerInstitutionEmpty')}
                     </p>
                     <p className="mt-2 text-sm text-gray-600">
-                      {item.bio || "Belum ada biografi."}
+                      {item.bio || t('pages.panitiaSpeakerBioEmpty')}
                     </p>
                   </div>
 
@@ -335,13 +337,13 @@ export default function ProfilPembicaraPage() {
                       onClick={() => handleEdit(item)}
                       className="rounded-lg border border-blue-200 px-4 py-2 text-sm text-blue-700"
                     >
-                      Edit
+                      {t('pages.panitiaEdit')}
                     </button>
                     <button
                       onClick={() => handleDelete(item.id)}
                       className="rounded-lg border border-red-200 px-4 py-2 text-sm text-red-600"
                     >
-                      Hapus
+                      {t('pages.panitiaDelete')}
                     </button>
                   </div>
                 </div>

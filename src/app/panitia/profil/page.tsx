@@ -2,26 +2,17 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
+import { useLanguage } from '@/context/LanguageContext';
 import { 
-  Bell, 
-  User, 
-  Shield, 
-  Lock, 
-  Mail, 
-  Phone, 
-  Calendar, 
-  PenTool, 
-  Activity,
-  History,
-  CheckCircle,
-  FileEdit,
-  Trash2
+  Bell,
+  Calendar,
 } from 'lucide-react';
 import PanitiaSidebar from '@/components/PanitiaSidebar';
-import { updateUser } from '@/lib/dataStore';
+import { getAllKegiatan, updateUser, type Kegiatan } from '@/lib/dataStore';
 
 export default function PanitiaProfil() {
   const { user, setUser } = useAuth('panitia');
+  const { t, language } = useLanguage();
   const router = useRouter();
 
   // Sidebar collapse state
@@ -33,8 +24,9 @@ export default function PanitiaProfil() {
   const [phone, setPhone] = useState('+62 812-3456-7890');
   const [faculty, setFaculty] = useState('Fakultas Sains dan Teknologi');
   const [avatarUrl, setAvatarUrl] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+  const [activeEvents, setActiveEvents] = useState<Kegiatan[]>([]);
+  const [activityLoading, setActivityLoading] = useState(true);
+  const [activityError, setActivityError] = useState('');
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -64,6 +56,29 @@ export default function PanitiaProfil() {
     }
   }, [user]);
 
+  useEffect(() => {
+    let active = true;
+    getAllKegiatan('own')
+      .then((events) => {
+        if (!active) return;
+        const currentEvents = events
+          .filter((event) => !event.is_draft && event.status !== 'rejected' && event.status_pelaksanaan !== 'selesai')
+          .sort((left, right) => (right.created_at || '').localeCompare(left.created_at || ''));
+        setActiveEvents(currentEvents);
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setActivityError(error instanceof Error ? error.message : t('pages.panitiaEventListLoadFailed'));
+        }
+      })
+      .finally(() => {
+        if (active) setActivityLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleSave = async () => {
     if (!user) return;
@@ -75,11 +90,11 @@ export default function PanitiaProfil() {
       avatar_url: avatarUrl,
     });
     if (!saved) {
-      alert('Profil gagal diperbarui.');
+      alert(t('pages.panitiaProfileSaveFailed'));
       return;
     }
     setUser({ ...user, nama: name, email, no_telepon: phone, fakultas: faculty, avatar_url: avatarUrl });
-    alert('Informasi profil berhasil diperbarui!');
+    alert(t('pages.panitiaProfileSaved'));
   };
 
   const handleAvatarChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -90,27 +105,8 @@ export default function PanitiaProfil() {
     reader.readAsDataURL(file);
   };
 
-  const handleUpdatePassword = () => {
-    if (!newPassword || newPassword !== confirmPassword) {
-      alert('Sandi baru tidak cocok atau kosong!');
-      return;
-    }
-    // Update local storage credentials
-    if (typeof window !== 'undefined') {
-      const localUsersStr = localStorage.getItem('uinova_registered_users');
-      const localUsers = localUsersStr ? JSON.parse(localUsersStr) : [];
-      const updatedUsers = localUsers.map((u: any) => 
-        u.email.toLowerCase() === email.toLowerCase() ? { ...u, password: newPassword } : u
-      );
-      localStorage.setItem('uinova_registered_users', JSON.stringify(updatedUsers));
-    }
-    alert('Sandi akun berhasil diperbarui! Anda dapat login menggunakan sandi baru ini.');
-    setNewPassword('');
-    setConfirmPassword('');
-  };
-
   const committeeName = user?.nama || "Raisa Marrie";
-  const committeeInfo = "Panitia FST";
+  const committeeInfo = `${t('pages.panitiaCommitteePrefix')} ${faculty}`;
   const committeeAvatar = avatarUrl || user?.avatar_url || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80";
 
   return (
@@ -143,7 +139,7 @@ export default function PanitiaProfil() {
               <div className="relative h-9 w-9 overflow-hidden rounded-full border border-gray-200 shadow-sm bg-slate-100">
                 <img 
                   src={committeeAvatar} 
-                  alt="Profile Avatar" 
+                  alt={t('pages.profileAvatar')}
                   className="w-full h-full object-cover"
                 />
               </div>
@@ -157,26 +153,26 @@ export default function PanitiaProfil() {
           {/* HERO BANNER CARD */}
           <div className="bg-[#002D72] text-white p-8 md:p-10 rounded-[32px] shadow-xl relative overflow-hidden">
             <div className="space-y-1 z-10 relative">
-              <h1 className="text-2xl font-black font-display tracking-tight leading-none">Profil Panitia</h1>
+              <h1 className="text-2xl font-black font-display tracking-tight leading-none">{t('pages.panitiaProfileTitle')}</h1>
               <p className="text-xs text-white/80 leading-relaxed font-medium mt-2">
-                Kelola informasi profil personal dan pengaturan keamanan akun Anda.
+                {t('pages.panitiaProfileDescription')}
               </p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             
-            {/* COLUMN 1: PHOTO & SECURITY CARD */}
+            {/* COLUMN 1: PROFILE CARD */}
             <div className="space-y-8">
               
               {/* PANITIA PROFILE CARD */}
               <div className="bg-white rounded-[32px] border border-gray-150 p-6 shadow-sm flex flex-col items-center justify-between text-center min-h-[300px]">
                 <div className="relative w-28 h-28 mt-4">
                   <div className="w-full h-full rounded-full overflow-hidden border-4 border-slate-100 shadow-inner">
-                    <img src={committeeAvatar} alt="panitia photo" className="w-full h-full object-cover" />
+                    <img src={committeeAvatar} alt={t('pages.profileAvatar')} className="w-full h-full object-cover" />
                   </div>
                   <label className="absolute bottom-1 right-1 w-7 h-7 bg-[#2B6CB0] text-white rounded-full flex items-center justify-center border border-white text-xs shadow-md cursor-pointer hover:bg-[#1B5C9D] transition-colors">
-                    Edit
+                    {t('pages.panitiaEdit')}
                     <input type="file" accept="image/*" className="hidden" onChange={handleAvatarChange} />
                   </label>
                 </div>
@@ -185,79 +181,30 @@ export default function PanitiaProfil() {
                   <h3 className="font-extrabold text-sm text-[#062863] font-display">{name}</h3>
                   <p className="text-[10px] text-gray-400 font-semibold">{email}</p>
                   <span className="bg-amber-50 text-amber-700 px-3 py-1 rounded-full text-[9px] font-black border border-amber-100 inline-block uppercase tracking-wider">
-                    Panitia Pelaksana | ID: 29019284
+                    {faculty}
                   </span>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4 border-t border-gray-100 w-full pt-4 mt-6">
-                  <div className="space-y-0.5">
-                    <span className="text-[8px] text-gray-400 font-extrabold uppercase">KEGIATAN</span>
-                    <p className="text-[#062863] text-[10px] font-black leading-none">24</p>
-                  </div>
-                  <div className="space-y-0.5">
-                    <span className="text-[8px] text-gray-400 font-extrabold uppercase">SERTIFIKAT</span>
-                    <p className="text-[#062863] text-[10px] font-black leading-none">1.8k</p>
-                  </div>
-                </div>
-              </div>
-
-              {/* KEAMANAN AKUN CARD */}
-              <div className="bg-white rounded-[32px] border border-gray-150 p-6 shadow-sm space-y-4">
-                <h3 className="font-extrabold text-xs text-[#062863] tracking-wide uppercase">
-                  Keamanan Akun
-                </h3>
-
-                <div className="space-y-4 pt-2">
-                  <div>
-                    <label className="block text-[8px] font-extrabold text-gray-400 uppercase tracking-wider mb-2">Password Baru</label>
-                    <input 
-                      type="password" 
-                      placeholder="••••••••"
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      className="w-full text-xs px-4 py-2.5 border border-gray-200 bg-gray-50/50 rounded-xl focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[8px] font-extrabold text-gray-400 uppercase tracking-wider mb-2">Konfirmasi Password</label>
-                    <input 
-                      type="password" 
-                      placeholder="••••••••"
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      className="w-full text-xs px-4 py-2.5 border border-gray-200 bg-gray-50/50 rounded-xl focus:outline-none"
-                    />
-                  </div>
-
-                  <button
-                    onClick={handleUpdatePassword}
-                    className="w-full py-2.5 bg-gray-250 hover:bg-gray-300 text-[#062863] font-extrabold text-[10px] uppercase rounded-xl transition-all cursor-pointer"
-                  >
-                    Perbarui Password
-                  </button>
                 </div>
               </div>
 
             </div>
 
-            {/* COLUMN 2 & 3: PERSONAL INFO & RECENT LOGS */}
+            {/* COLUMN 2 & 3: PERSONAL INFO & ACTIVE EVENTS */}
             <div className="lg:col-span-2 space-y-8">
               
               {/* INFORMASI PERSONAL */}
               <div className="bg-white rounded-[32px] border border-gray-150 p-6 md:p-8 shadow-sm space-y-6">
                 <div className="flex items-center justify-between border-b border-gray-50 pb-4">
                   <h3 className="font-extrabold text-xs text-[#062863] tracking-wide uppercase">
-                    Informasi Personal
+                    {t('pages.panitiaPersonalInfo')}
                   </h3>
                   <span className="text-[9px] text-gray-400 font-extrabold uppercase flex items-center gap-1">
-                    Terdaftar: 12 Jan 2026
+                    {faculty}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                   <div>
-                    <label className="block text-[9px] font-extrabold text-[#062863] uppercase tracking-wider mb-2">Nama Lengkap</label>
+                    <label className="block text-[9px] font-extrabold text-[#062863] uppercase tracking-wider mb-2">{t('pages.panitiaFullName')}</label>
                     <input 
                       type="text" 
                       value={name}
@@ -267,7 +214,7 @@ export default function PanitiaProfil() {
                   </div>
 
                   <div>
-                    <label className="block text-[9px] font-extrabold text-[#062863] uppercase tracking-wider mb-2">Email Institusi</label>
+                    <label className="block text-[9px] font-extrabold text-[#062863] uppercase tracking-wider mb-2">{t('pages.panitiaInstitutionalEmail')}</label>
                     <input 
                       type="email" 
                       value={email}
@@ -277,7 +224,7 @@ export default function PanitiaProfil() {
                   </div>
 
                   <div>
-                    <label className="block text-[9px] font-extrabold text-[#062863] uppercase tracking-wider mb-2">Nomor Telepon</label>
+                    <label className="block text-[9px] font-extrabold text-[#062863] uppercase tracking-wider mb-2">{t('pages.panitiaPhone')}</label>
                     <input 
                       type="text" 
                       value={phone}
@@ -287,7 +234,7 @@ export default function PanitiaProfil() {
                   </div>
 
                   <div>
-                    <label className="block text-[9px] font-extrabold text-[#062863] uppercase tracking-wider mb-2">Fakultas</label>
+                    <label className="block text-[9px] font-extrabold text-[#062863] uppercase tracking-wider mb-2">{t('pages.panitiaFaculty')}</label>
                     <input 
                       type="text" 
                       value={faculty}
@@ -302,48 +249,66 @@ export default function PanitiaProfil() {
                     onClick={() => router.back()}
                     className="px-5 py-2.5 text-gray-400 hover:text-gray-600 font-extrabold text-xs cursor-pointer"
                   >
-                    Batal
+                    {t('pages.panitiaCancel')}
                   </button>
                   <button 
                     onClick={handleSave}
                     className="px-6 py-2.5 bg-[#2B6CB0] hover:bg-[#1B5C9D] text-white font-extrabold text-xs uppercase rounded-xl transition-all shadow-md cursor-pointer tracking-wider"
                   >
-                    Simpan Perubahan
+                    {t('profile.saveChanges')}
                   </button>
                 </div>
               </div>
 
-              {/* RIWAYAT AKTIVITAS TERBARU */}
+              {/* KEGIATAN AKTIF */}
               <div className="bg-white rounded-[32px] border border-gray-150 p-6 md:p-8 shadow-sm space-y-6">
                 <div className="flex items-center justify-between border-b border-gray-50 pb-2">
                   <h3 className="font-extrabold text-xs text-[#062863] tracking-wide uppercase">
-                    Aktivitas Terakhir
+                    {t('pages.panitiaActiveEvents')}
                   </h3>
                   <button
                     onClick={() => router.push('/panitia/kelola-seminar')}
                     className="text-[10px] font-bold text-[#2B6CB0] hover:underline cursor-pointer"
                   >
-                    Lihat Semua
+                    {t('pages.panitiaViewEvents')}
                   </button>
                 </div>
 
                 <div className="space-y-6 pt-2">
-                  {[
-                    { id: '1', title: "Updated event 'Simposium AI'", subtitle: 'Perubahan jadwal aula utama selesai diperbarui.', time: '15 menit yang lalu', icon: <FileEdit className="w-5 h-5 text-blue-600" />, bg: 'bg-blue-50' },
-                    { id: '2', title: 'Verified 50 participants', subtitle: 'Pengecekan dan validasi absensi kegiatan.', time: '2 jam yang lalu', icon: <CheckCircle className="w-5 h-5 text-indigo-600" />, bg: 'bg-indigo-50' },
-                    { id: '3', title: 'Published certificate batch', subtitle: 'Penerbitan 50 sertifikat Workshop UI/UX.', time: 'Kemarin, 14:20', icon: <Trash2 className="w-5 h-5 text-amber-600" />, bg: 'bg-amber-50' }
-                  ].map((log) => (
-                    <div key={log.id} className="flex items-start gap-4">
-                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${log.bg} shrink-0 mt-0.5`}>
-                        {log.icon}
+                  {activityLoading ? (
+                    <p className="text-sm text-gray-500">{t('pages.panitiaLoadingEvents')}</p>
+                  ) : activityError ? (
+                    <p role="alert" className="text-sm text-red-600">{activityError}</p>
+                  ) : activeEvents.length === 0 ? (
+                    <p className="text-sm text-gray-500">{t('pages.panitiaNoActiveEvents')}</p>
+                  ) : activeEvents.slice(0, 3).map((event) => {
+                    const status = event.status === 'pending'
+                      ? t('pages.panitiaPendingVerification')
+                      : event.status_pelaksanaan === 'berlangsung'
+                        ? t('pages.panitiaInProgressStatus')
+                        : t('pages.panitiaRegistrationOpen');
+                    const eventDate = event.tanggal
+                      ? new Date(`${event.tanggal}T00:00:00`).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', {
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric',
+                        })
+                      : t('pages.panitiaDateUndetermined');
+
+                    return (
+                      <div key={event.id} className="flex items-start gap-4">
+                        <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-blue-50 text-blue-600 shrink-0 mt-0.5">
+                          <Calendar className="w-5 h-5" />
+                        </div>
+                        <div className="space-y-0.5">
+                          <p className="text-[11px] font-black text-[#002D72] leading-snug">{event.judul}</p>
+                          <p className="text-[10px] text-gray-500 font-medium leading-relaxed">
+                            {(event.kategori === 'Seminar' ? t('pages.categorySeminar') : event.kategori === 'Webinar' ? t('pages.categoryWebinar') : event.kategori === 'Workshop' ? t('pages.categoryWorkshop') : event.kategori === 'Kuliah Umum' ? t('pages.categoryLecture') : event.kategori === 'Konferensi' ? t('pages.categoryConference') : event.kategori)} · {eventDate} · {status}
+                          </p>
+                        </div>
                       </div>
-                      <div className="space-y-0.5">
-                        <p className="text-[11px] font-black text-[#002D72] leading-snug">{log.title}</p>
-                        <p className="text-[10px] text-gray-500 font-medium leading-relaxed">{log.subtitle}</p>
-                        <p className="text-[8px] text-gray-400 mt-1 font-semibold">{log.time}</p>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
 

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import PanitiaSidebar from "@/components/PanitiaSidebar";
+import { useLanguage } from "@/context/LanguageContext";
 import {
   getAllKegiatan,
   getAllPembicara,
@@ -25,6 +26,7 @@ const emptyForm = {
 };
 
 export default function RundownAcaraPage() {
+  const { t } = useLanguage();
   const [kegiatan, setKegiatan] = useState<Kegiatan[]>([]);
   const [pembicara, setPembicara] = useState<Pembicara[]>([]);
   const [rundown, setRundown] = useState<RundownSesi[]>([]);
@@ -54,7 +56,7 @@ export default function RundownAcaraPage() {
           setRundown(selected.sessions);
         }
       } catch (error) {
-        alert(error instanceof Error ? error.message : "Data rundown gagal dimuat.");
+        alert(error instanceof Error ? error.message : t('pages.panitiaRundownLoadFailed'));
       } finally {
         setLoading(false);
       }
@@ -70,7 +72,7 @@ export default function RundownAcaraPage() {
   const submitSesi = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!kegiatanId) {
-      alert("Pilih kegiatan terlebih dahulu.");
+      alert(t('pages.panitiaSelectEventRequired'));
       return;
     }
 
@@ -92,7 +94,7 @@ export default function RundownAcaraPage() {
       setRundown(await getRundownByKegiatan(kegiatanId));
       resetForm();
     } catch (error) {
-      alert(error instanceof Error ? error.message : "Sesi gagal disimpan.");
+      alert(error instanceof Error ? error.message : t('pages.panitiaSessionSaveFailed'));
     } finally {
       setSaving(false);
     }
@@ -114,12 +116,12 @@ export default function RundownAcaraPage() {
   };
 
   const hapusSesi = async (id: string) => {
-    if (!confirm("Yakin ingin menghapus sesi ini?")) return;
+    if (!confirm(t('pages.panitiaDeleteSessionConfirm'))) return;
     try {
       await deleteRundownSesi(id);
       setRundown(await getRundownByKegiatan(kegiatanId));
     } catch (error) {
-      alert(error instanceof Error ? error.message : "Sesi gagal dihapus.");
+      alert(error instanceof Error ? error.message : t('pages.panitiaSessionDeleteFailed'));
     }
   };
 
@@ -131,8 +133,8 @@ export default function RundownAcaraPage() {
       <main className="ml-0 p-6 md:ml-64 md:p-10">
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-[#172554]">Rundown Acara</h1>
-            <p className="mt-2 text-sm text-gray-500">Atur sesi, waktu, narasumber, dan moderator.</p>
+            <h1 className="text-2xl font-bold text-[#172554]">{t('pages.panitiaRundownTitle')}</h1>
+            <p className="mt-2 text-sm text-gray-500">{t('pages.panitiaRundownDescription')}</p>
           </div>
           <button
             disabled={!kegiatanId}
@@ -142,12 +144,12 @@ export default function RundownAcaraPage() {
             }}
             className="rounded-lg bg-[#2563EB] px-5 py-3 text-sm font-semibold text-white hover:bg-[#1D4ED8]"
           >
-            + Tambah Sesi
+            + {t('pages.panitiaAddSession')}
           </button>
         </div>
 
         <div className="mb-6 rounded-xl border bg-white p-5">
-          <label className="mb-2 block text-sm font-semibold text-[#172554]">Pilih Kegiatan</label>
+          <label className="mb-2 block text-sm font-semibold text-[#172554]">{t('pages.panitiaChooseEvent')}</label>
           <select
             value={kegiatanId}
             onChange={(event) => {
@@ -156,7 +158,7 @@ export default function RundownAcaraPage() {
               void getRundownByKegiatan(event.target.value)
                 .then(setRundown)
                 .catch((error: unknown) => alert(
-                  error instanceof Error ? error.message : "Rundown gagal dimuat.",
+                  error instanceof Error ? error.message : t('pages.panitiaRundownLoadFailed'),
                 ));
             }}
             className="w-full rounded-lg border p-3"
@@ -170,60 +172,60 @@ export default function RundownAcaraPage() {
         {showForm && (
           <form onSubmit={submitSesi} className="mb-8 rounded-xl bg-white p-6 shadow-sm space-y-4">
             <h2 className="text-lg font-bold text-[#172554]">
-              {editId ? "Edit Sesi" : "Tambah Sesi"}
+              {editId ? t('pages.panitiaEditSession') : t('pages.panitiaAddSession')}
             </h2>
             <div className="grid gap-4 md:grid-cols-2">
               <label className="space-y-1 text-sm font-medium">
-                Judul Sesi *
+                {t('pages.panitiaSessionTitle')} *
                 <input required maxLength={255} value={form.judul} onChange={(e) => setForm({ ...form, judul: e.target.value })} className="w-full rounded-lg border p-3" />
               </label>
               <label className="space-y-1 text-sm font-medium">
-                Tanggal *
+                {t('pages.panitiaDate')} *
                 <input required type="date" value={form.tanggal} onChange={(e) => setForm({ ...form, tanggal: e.target.value })} className="w-full rounded-lg border p-3" />
               </label>
               <label className="space-y-1 text-sm font-medium">
-                Waktu Mulai *
+                {t('pages.panitiaStartTime')} *
                 <input required type="time" value={form.waktu_mulai} onChange={(e) => setForm({ ...form, waktu_mulai: e.target.value })} className="w-full rounded-lg border p-3" />
               </label>
               <label className="space-y-1 text-sm font-medium">
-                Waktu Selesai *
+                {t('pages.panitiaEndTime')} *
                 <input required type="time" value={form.waktu_selesai} onChange={(e) => setForm({ ...form, waktu_selesai: e.target.value })} className="w-full rounded-lg border p-3" />
               </label>
               <label className="space-y-1 text-sm font-medium">
-                Urutan
+                {t('pages.panitiaSessionOrder')}
                 <input required type="number" min={1} max={4294967295} value={form.urutan} onChange={(e) => setForm({ ...form, urutan: Number(e.target.value) })} className="w-full rounded-lg border p-3" />
               </label>
               <label className="space-y-1 text-sm font-medium">
-                Narasumber
+                {t('pages.panitiaSpeaker')}
                 <select value={form.pembicara_id} onChange={(e) => setForm({ ...form, pembicara_id: e.target.value })} className="w-full rounded-lg border p-3">
-                  <option value="">Pilih narasumber</option>
+                  <option value="">{t('pages.panitiaChooseSpeaker')}</option>
                   {pembicara.map((item) => <option key={item.id} value={item.id}>{item.nama}</option>)}
                 </select>
               </label>
               <label className="space-y-1 text-sm font-medium md:col-span-2">
-                Moderator
-                <input maxLength={150} value={form.moderator} onChange={(e) => setForm({ ...form, moderator: e.target.value })} className="w-full rounded-lg border p-3" placeholder="Nama moderator" />
+                {t('pages.panitiaModerator')}
+                <input maxLength={150} value={form.moderator} onChange={(e) => setForm({ ...form, moderator: e.target.value })} className="w-full rounded-lg border p-3" placeholder={t('pages.panitiaModeratorPlaceholder')} />
               </label>
             </div>
             <div className="flex gap-3">
               <button type="submit" disabled={saving} className="rounded-lg bg-[#2563EB] px-5 py-3 text-white disabled:opacity-50">
-                {saving ? "Menyimpan..." : "Simpan Sesi"}
+                {saving ? t('common.saving') : t('pages.panitiaSaveSession')}
               </button>
-              <button type="button" onClick={resetForm} className="rounded-lg border px-5 py-3 text-gray-600">Batal</button>
+              <button type="button" onClick={resetForm} className="rounded-lg border px-5 py-3 text-gray-600">{t('pages.panitiaCancel')}</button>
             </div>
           </form>
         )}
 
         <div className="rounded-xl bg-white p-6 shadow-sm">
           <h2 className="mb-5 text-lg font-bold text-[#172554]">
-            Sesi {selectedKegiatan?.judul ? `- ${selectedKegiatan.judul}` : ""}
+            {t('pages.panitiaSessions')} {selectedKegiatan?.judul ? `- ${selectedKegiatan.judul}` : ""}
           </h2>
           {loading ? (
-            <p className="py-10 text-center text-sm text-gray-500">Memuat rundown...</p>
+            <p className="py-10 text-center text-sm text-gray-500">{t('pages.panitiaRundownLoading')}</p>
           ) : !kegiatanId ? (
-            <p className="py-10 text-center text-sm text-gray-500">Belum ada kegiatan.</p>
+            <p className="py-10 text-center text-sm text-gray-500">{t('pages.panitiaRundownEmptyEvents')}</p>
           ) : rundown.length === 0 ? (
-            <p className="py-10 text-center text-sm text-gray-500">Belum ada rundown untuk kegiatan ini.</p>
+            <p className="py-10 text-center text-sm text-gray-500">{t('pages.panitiaNoRundown')}</p>
           ) : (
             <div className="space-y-3">
               {rundown.map((sesi) => {
@@ -236,11 +238,11 @@ export default function RundownAcaraPage() {
                     <div>
                       <h3 className="font-bold text-[#172554]">{sesi.judul}</h3>
                       <p className="text-sm text-gray-600">{sesi.tanggal} • {sesi.waktu_mulai}–{sesi.waktu_selesai}</p>
-                      <p className="text-sm text-gray-500">Narasumber: {narasumber?.nama || "Belum dipilih"} • Moderator: {sesi.moderator || "-"}</p>
+                      <p className="text-sm text-gray-500">{t('pages.panitiaSpeakerLabel')} {narasumber?.nama || t('pages.panitiaSpeakerNotSelected')} • {t('pages.panitiaModeratorLabel')} {sesi.moderator || "-"}</p>
                     </div>
                     <div className="flex gap-2">
-                      <button onClick={() => editSesi(sesi)} className="rounded-lg border border-blue-200 px-4 py-2 text-sm text-blue-700">Edit</button>
-                      <button onClick={() => hapusSesi(sesi.id)} className="rounded-lg border border-red-200 px-4 py-2 text-sm text-red-600">Hapus</button>
+                      <button onClick={() => editSesi(sesi)} className="rounded-lg border border-blue-200 px-4 py-2 text-sm text-blue-700">{t('pages.panitiaEdit')}</button>
+                      <button onClick={() => hapusSesi(sesi.id)} className="rounded-lg border border-red-200 px-4 py-2 text-sm text-red-600">{t('pages.panitiaDelete')}</button>
                     </div>
                   </div>
                 );

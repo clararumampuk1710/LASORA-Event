@@ -13,7 +13,6 @@ import {
   X,
 } from "lucide-react";
 import PanitiaSidebar from "@/components/PanitiaSidebar";
-import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { useAuth } from "@/hooks/useAuth";
 import { useLanguage } from "@/context/LanguageContext";
 import { getAllKegiatan, type Kegiatan } from "@/lib/dataStore";
@@ -25,29 +24,37 @@ function formatFileSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-function getStatusBadge(status: MakalahStatus, isEn: boolean) {
+function getStatusBadge(status: MakalahStatus, t: (key: string) => string) {
   if (status === "diterima") {
     return {
-      label: isEn ? "Accepted" : "Diterima",
+      label: t("pages.paperAcceptedStatus"),
       className: "bg-emerald-50 text-emerald-700 border-emerald-200",
     };
   }
   if (status === "perlu_revisi") {
     return {
-      label: isEn ? "Revision Required" : "Perlu Revisi",
+      label: t("pages.paperRevisionRequired"),
       className: "bg-amber-50 text-amber-700 border-amber-200",
     };
   }
   return {
-    label: isEn ? "Pending Review" : "Menunggu Pemeriksaan",
+    label: t("pages.paperPendingReview"),
     className: "bg-blue-50 text-blue-700 border-blue-200",
   };
 }
 
 export default function PanitiaMakalahPage() {
   const { user } = useAuth("panitia");
-  const { language } = useLanguage();
+  const { t, language } = useLanguage();
   const isEn = language === "en";
+  const categoryLabel = (category: string) => {
+    if (category === "Seminar") return t("pages.categorySeminar");
+    if (category === "Webinar") return t("pages.categoryWebinar");
+    if (category === "Workshop") return t("pages.categoryWorkshop");
+    if (category === "Kuliah Umum") return t("pages.categoryLecture");
+    if (category === "Konferensi") return t("pages.categoryConference");
+    return category;
+  };
 
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [list, setList] = useState<Makalah[]>([]);
@@ -96,17 +103,17 @@ export default function PanitiaMakalahPage() {
       ]);
       const json = await res.json().catch(() => null);
       if (!res.ok) {
-        throw new Error(json?.error || (isEn ? "Failed to load papers." : "Daftar makalah gagal dimuat."));
+        throw new Error(json?.error || t("pages.paperLoadFailed"));
       }
       setList(Array.isArray(json?.data) ? json.data : []);
       if (json?.summary) setSummary(json.summary);
       setKegiatanList(events);
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : isEn ? "Failed to load papers." : "Daftar makalah gagal dimuat.");
+      setErrorMsg(error instanceof Error ? error.message : t("pages.paperLoadFailed"));
     } finally {
       setLoading(false);
     }
-  }, [filterKegiatan, filterStatus, isEn]);
+  }, [filterKegiatan, filterStatus, t]);
 
   useEffect(() => {
     void loadData();
@@ -139,9 +146,7 @@ export default function PanitiaMakalahPage() {
 
     if (reviewStatus === "perlu_revisi" && !reviewNote.trim()) {
       setModalError(
-        isEn
-          ? "Revision note is required when status is Revision Required."
-          : "Catatan revisi wajib diisi jika status diubah menjadi Perlu Revisi.",
+        t("pages.paperRevisionNoteRequired"),
       );
       return;
     }
@@ -158,12 +163,12 @@ export default function PanitiaMakalahPage() {
       });
       const json = await res.json().catch(() => null);
       if (!res.ok) {
-        throw new Error(json?.error || (isEn ? "Failed to save review." : "Gagal menyimpan hasil pemeriksaan."));
+        throw new Error(json?.error || t("pages.paperSaveFailed"));
       }
       setSelected(null);
       await loadData();
     } catch (error) {
-      setModalError(error instanceof Error ? error.message : isEn ? "Failed to save review." : "Gagal menyimpan hasil pemeriksaan.");
+      setModalError(error instanceof Error ? error.message : t("pages.paperSaveFailed"));
     } finally {
       setSaving(false);
     }
@@ -177,17 +182,16 @@ export default function PanitiaMakalahPage() {
         <header className="sticky top-0 z-20 flex h-20 items-center justify-between border-b border-gray-100 bg-white px-4 md:px-10 shadow-sm">
           <div className="ml-12 lg:ml-0">
             <h1 className="text-lg font-black text-[#172554] font-display">
-              {isEn ? "Paper Review" : "Pemeriksaan Makalah"}
+              {t("pages.paperReviewTitle")}
             </h1>
             <p className="text-[11px] font-medium text-gray-500">
-              {isEn ? "Review submitted conference PDFs and provide feedback." : "Periksa naskah PDF konferensi dan berikan status atau catatan revisi."}
+              {t("pages.paperReviewDescription")}
             </p>
           </div>
           <div className="flex items-center gap-3">
-            <LanguageSwitcher />
             <div className="hidden sm:block text-right border-l border-gray-100 pl-4">
-              <p className="text-xs font-bold text-[#062863]">{user?.nama || "Panitia"}</p>
-              <p className="text-[10px] font-semibold text-gray-400 uppercase">{isEn ? "Committee" : "Panitia"}</p>
+              <p className="text-xs font-bold text-[#062863]">{user?.nama || t("auth.rolePanitia")}</p>
+              <p className="text-[10px] font-semibold text-gray-400 uppercase">{t("auth.rolePanitia")}</p>
             </div>
           </div>
         </header>
@@ -196,28 +200,28 @@ export default function PanitiaMakalahPage() {
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold text-gray-500">{isEn ? "Total Papers" : "Total Makalah"}</p>
+                <p className="text-xs font-semibold text-gray-500">{t("pages.paperTotalPapers")}</p>
                 <FileText className="h-4 w-4 text-[#172554]" />
               </div>
               <p className="mt-2 text-2xl font-black text-[#172554]">{summary.total}</p>
             </div>
             <div className="rounded-2xl border border-blue-100 bg-white p-5 shadow-sm">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold text-blue-600">{isEn ? "Pending Review" : "Menunggu Review"}</p>
+                <p className="text-xs font-semibold text-blue-600">{t("pages.paperPendingReview")}</p>
                 <Clock className="h-4 w-4 text-blue-600" />
               </div>
               <p className="mt-2 text-2xl font-black text-blue-700">{summary.menunggu_review}</p>
             </div>
             <div className="rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold text-emerald-600">{isEn ? "Accepted" : "Diterima"}</p>
+                <p className="text-xs font-semibold text-emerald-600">{t("pages.paperAcceptedStatus")}</p>
                 <CheckCircle className="h-4 w-4 text-emerald-600" />
               </div>
               <p className="mt-2 text-2xl font-black text-emerald-700">{summary.diterima}</p>
             </div>
             <div className="rounded-2xl border border-amber-100 bg-white p-5 shadow-sm">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold text-amber-600">{isEn ? "Revision Required" : "Perlu Revisi"}</p>
+                <p className="text-xs font-semibold text-amber-600">{t("pages.paperRevisionRequired")}</p>
                 <AlertTriangle className="h-4 w-4 text-amber-600" />
               </div>
               <p className="mt-2 text-2xl font-black text-amber-700">{summary.perlu_revisi}</p>
@@ -231,7 +235,7 @@ export default function PanitiaMakalahPage() {
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder={isEn ? "Search title, presenter, NIM, or filename..." : "Cari judul, pemakalah, NIM, atau nama file..."}
+                placeholder={t("pages.paperSearch")}
                 className="w-full rounded-xl border border-gray-200 py-2.5 pl-10 pr-3 text-xs focus:border-[#2563EB] focus:outline-none"
               />
             </div>
@@ -241,7 +245,7 @@ export default function PanitiaMakalahPage() {
               onChange={(e) => setFilterKegiatan(e.target.value)}
               className="rounded-xl border border-gray-200 px-3 py-2.5 text-xs focus:border-[#2563EB] focus:outline-none"
             >
-              <option value="">{isEn ? "All Events" : "Semua Kegiatan"}</option>
+              <option value="">{t("pages.paperAllEvents")}</option>
               {kegiatanList.map((k) => (
                 <option key={k.id} value={k.id}>
                   {k.judul}
@@ -254,10 +258,10 @@ export default function PanitiaMakalahPage() {
               onChange={(e) => setFilterStatus(e.target.value)}
               className="rounded-xl border border-gray-200 px-3 py-2.5 text-xs focus:border-[#2563EB] focus:outline-none"
             >
-              <option value="">{isEn ? "All Statuses" : "Semua Status"}</option>
-              <option value="menunggu_review">{isEn ? "Pending Review" : "Menunggu Pemeriksaan"}</option>
-              <option value="diterima">{isEn ? "Accepted" : "Diterima"}</option>
-              <option value="perlu_revisi">{isEn ? "Revision Required" : "Perlu Revisi"}</option>
+              <option value="">{t("pages.paperAllStatuses")}</option>
+              <option value="menunggu_review">{t("pages.paperPendingReview")}</option>
+              <option value="diterima">{t("pages.paperAcceptedStatus")}</option>
+              <option value="perlu_revisi">{t("pages.paperRevisionRequired")}</option>
             </select>
 
             <button
@@ -265,7 +269,7 @@ export default function PanitiaMakalahPage() {
               className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-gray-200 px-4 py-2.5 text-xs font-bold text-[#062863] hover:bg-gray-50 cursor-pointer"
             >
               <RefreshCw className="h-3.5 w-3.5" />
-              {isEn ? "Refresh" : "Muat Ulang"}
+              {t("pages.paperRefresh")}
             </button>
           </div>
 
@@ -279,29 +283,29 @@ export default function PanitiaMakalahPage() {
             <table className="w-full min-w-[780px] text-left text-xs">
               <thead className="bg-[#062863] text-white">
                 <tr>
-                  <th className="px-4 py-3.5 font-bold">{isEn ? "Presenter" : "Pemakalah"}</th>
-                  <th className="px-4 py-3.5 font-bold">{isEn ? "Event" : "Kegiatan"}</th>
-                  <th className="px-4 py-3.5 font-bold">{isEn ? "Paper & PDF" : "Makalah & PDF"}</th>
-                  <th className="px-4 py-3.5 font-bold">{isEn ? "Status" : "Status"}</th>
-                  <th className="px-4 py-3.5 font-bold text-right">{isEn ? "Actions" : "Aksi"}</th>
+                  <th className="px-4 py-3.5 font-bold">{t("pages.paperPresenter")}</th>
+                  <th className="px-4 py-3.5 font-bold">{t("pages.paperEvent")}</th>
+                  <th className="px-4 py-3.5 font-bold">{t("pages.paperAndPdf")}</th>
+                  <th className="px-4 py-3.5 font-bold">{t("common.status")}</th>
+                  <th className="px-4 py-3.5 font-bold text-right">{t("common.actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {loading ? (
                   <tr>
                     <td colSpan={5} className="px-4 py-10 text-center text-gray-400">
-                      {isEn ? "Loading submissions..." : "Memuat daftar makalah..."}
+                      {t("pages.paperLoading")}
                     </td>
                   </tr>
                 ) : filteredList.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="px-4 py-10 text-center text-gray-400">
-                      {isEn ? "No paper submissions found." : "Belum ada makalah yang dikirim."}
+                      {t("pages.paperNoSubmissions")}
                     </td>
                   </tr>
                 ) : (
                   filteredList.map((item) => {
-                    const badge = getStatusBadge(item.status_review, isEn);
+                    const badge = getStatusBadge(item.status_review, t);
                     return (
                       <tr key={item.id} className="hover:bg-slate-50/70">
                         <td className="px-4 py-3.5">
@@ -312,7 +316,7 @@ export default function PanitiaMakalahPage() {
                         </td>
                         <td className="px-4 py-3.5">
                           <p className="font-semibold text-gray-800">{item.judul_kegiatan}</p>
-                          <p className="text-[11px] text-gray-400">{item.kategori_kegiatan}</p>
+                          <p className="text-[11px] text-gray-400">{categoryLabel(item.kategori_kegiatan || "")}</p>
                         </td>
                         <td className="px-4 py-3.5">
                           <p className="font-bold text-gray-900">{item.judul}</p>
@@ -339,14 +343,14 @@ export default function PanitiaMakalahPage() {
                               href={`/api/makalah/${item.id}/file`}
                               target="_blank"
                               rel="noopener noreferrer"
-                              title={isEn ? "View PDF" : "Buka PDF"}
+                              title={t("pages.paperViewPdf")}
                               className="rounded-lg border border-blue-200 bg-blue-50 p-2 text-[#2563EB] hover:bg-blue-100"
                             >
                               <ExternalLink className="h-3.5 w-3.5" />
                             </a>
                             <a
                               href={`/api/makalah/${item.id}/file?download=1`}
-                              title={isEn ? "Download PDF" : "Unduh PDF"}
+                              title={t("pages.paperDownloadPdf")}
                               className="rounded-lg border border-gray-200 bg-white p-2 text-[#062863] hover:bg-gray-50"
                             >
                               <Download className="h-3.5 w-3.5" />
@@ -355,7 +359,7 @@ export default function PanitiaMakalahPage() {
                               onClick={() => openReview(item)}
                               className="rounded-lg bg-[#2563EB] px-3 py-2 text-[11px] font-bold text-white hover:bg-blue-700 cursor-pointer"
                             >
-                              {isEn ? "Review" : "Periksa"}
+                              {t("pages.paperReview")}
                             </button>
                           </div>
                         </td>
@@ -375,7 +379,7 @@ export default function PanitiaMakalahPage() {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 className="text-lg font-black text-[#172554]">
-                  {isEn ? "Review Paper" : "Periksa Makalah"}
+                  {t("pages.paperReviewTitle")}
                 </h2>
                 <p className="mt-0.5 text-xs font-semibold text-gray-500">{selected.judul}</p>
                 <p className="text-[11px] text-gray-400">
@@ -399,44 +403,44 @@ export default function PanitiaMakalahPage() {
                 className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-[#2563EB]"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
-                {isEn ? "Open PDF" : "Buka PDF"}
+                {t("pages.paperOpenPdf")}
               </a>
               <a
                 href={`/api/makalah/${selected.id}/file?download=1`}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 px-3 py-2 text-xs font-bold text-[#062863]"
               >
                 <Download className="h-3.5 w-3.5" />
-                {isEn ? "Download PDF" : "Unduh PDF"}
+                {t("pages.paperDownloadPdf")}
               </a>
             </div>
 
             <div>
               <label className="mb-1.5 block text-xs font-bold text-[#172554]">
-                {isEn ? "Review Status" : "Status Pemeriksaan"}
+                {t("pages.paperReviewStatus")}
               </label>
               <select
                 value={reviewStatus}
                 onChange={(e) => setReviewStatus(e.target.value as MakalahStatus)}
                 className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-xs focus:border-[#2563EB] focus:outline-none"
               >
-                <option value="menunggu_review">{isEn ? "Pending Review" : "Menunggu Pemeriksaan"}</option>
-                <option value="diterima">{isEn ? "Accepted" : "Diterima"}</option>
-                <option value="perlu_revisi">{isEn ? "Revision Required" : "Perlu Revisi"}</option>
+                <option value="menunggu_review">{t("pages.paperPendingReview")}</option>
+                <option value="diterima">{t("pages.paperAcceptedStatus")}</option>
+                <option value="perlu_revisi">{t("pages.paperRevisionRequired")}</option>
               </select>
             </div>
 
             <div>
               <label className="mb-1.5 block text-xs font-bold text-[#172554]">
                 {reviewStatus === "perlu_revisi"
-                  ? isEn ? "Revision Note (Required) *" : "Catatan Revisi (Wajib) *"
-                  : isEn ? "Review Note (Optional)" : "Catatan Pemeriksaan (Opsional)"}
+                  ? t("pages.paperRevisionNoteLabel")
+                  : t("pages.paperOptionalNoteLabel")}
               </label>
               <textarea
                 rows={4}
                 maxLength={5000}
                 value={reviewNote}
                 onChange={(e) => setReviewNote(e.target.value)}
-                placeholder={isEn ? "Write revision notes or feedback for presenter..." : "Tulis catatan revisi atau masukan untuk pemakalah..."}
+                placeholder={t("pages.paperRevisionNotePlaceholder")}
                 className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-xs focus:border-[#2563EB] focus:outline-none"
               />
             </div>
@@ -453,7 +457,7 @@ export default function PanitiaMakalahPage() {
                 onClick={() => setSelected(null)}
                 className="rounded-xl border border-gray-200 px-4 py-2.5 text-xs font-bold text-gray-600 cursor-pointer"
               >
-                {isEn ? "Cancel" : "Batal"}
+                {t("common.cancel")}
               </button>
               <button
                 type="submit"
@@ -461,8 +465,8 @@ export default function PanitiaMakalahPage() {
                 className="rounded-xl bg-[#2563EB] px-5 py-2.5 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50 cursor-pointer"
               >
                 {saving
-                  ? isEn ? "Saving..." : "Menyimpan..."
-                  : isEn ? "Save Review" : "Simpan Hasil"}
+                  ? t("pages.paperSaving")
+                  : t("pages.paperSaveReview")}
               </button>
             </div>
           </form>

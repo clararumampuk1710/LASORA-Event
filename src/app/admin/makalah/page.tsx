@@ -18,28 +18,28 @@ import { useLanguage } from "@/context/LanguageContext";
 import { getAllKegiatan, type Kegiatan } from "@/lib/dataStore";
 import type { Makalah, MakalahStatus, MakalahSummary } from "@/types/makalah";
 
-function getStatusBadge(status: MakalahStatus, isEn: boolean) {
+function getStatusBadge(status: MakalahStatus, t: (key: string) => string) {
   if (status === "diterima") {
     return {
-      label: isEn ? "Accepted" : "Diterima",
+      label: t("pages.paperAcceptedStatus"),
       className: "bg-emerald-50 text-emerald-700 border-emerald-200",
     };
   }
   if (status === "perlu_revisi") {
     return {
-      label: isEn ? "Revision Required" : "Perlu Revisi",
+      label: t("pages.paperRevisionRequired"),
       className: "bg-amber-50 text-amber-700 border-amber-200",
     };
   }
   return {
-    label: isEn ? "Pending Review" : "Menunggu Pemeriksaan",
+    label: t("pages.paperPendingReview"),
     className: "bg-blue-50 text-blue-700 border-blue-200",
   };
 }
 
 export default function AdminMonitoringMakalahPage() {
   const { user } = useAuth("admin");
-  const { language } = useLanguage();
+  const { t, language } = useLanguage();
   const isEn = language === "en";
 
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
@@ -78,17 +78,17 @@ export default function AdminMonitoringMakalahPage() {
       ]);
       const json = await res.json().catch(() => null);
       if (!res.ok) {
-        throw new Error(json?.error || (isEn ? "Failed to load paper monitoring data." : "Data monitoring makalah gagal dimuat."));
+        throw new Error(json?.error || t("pages.paperMonitoringLoadFailed"));
       }
       setList(Array.isArray(json?.data) ? json.data : []);
       if (json?.summary) setSummary(json.summary);
       setKegiatanList(events);
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : isEn ? "Failed to load data." : "Gagal memuat data.");
+      setErrorMsg(error instanceof Error ? error.message : t("pages.paperLoadFailed"));
     } finally {
       setLoading(false);
     }
-  }, [isEn]);
+  }, [isEn, t]);
 
   useEffect(() => {
     void loadData();
@@ -135,17 +135,17 @@ export default function AdminMonitoringMakalahPage() {
         <header className="sticky top-0 z-20 flex h-20 items-center justify-between border-b border-gray-100 bg-white px-4 md:px-10 shadow-sm">
           <div className="ml-12 lg:ml-0">
             <h1 className="text-lg font-black text-[#172554] font-display">
-              {isEn ? "Paper Monitoring" : "Monitoring Makalah Konferensi"}
+              {t("pages.paperMonitoringTitle")}
             </h1>
             <p className="text-[11px] font-medium text-gray-500">
-              {isEn ? "Overview of submitted papers across all conferences." : "Pantauan jumlah dan status makalah pada seluruh kegiatan konferensi."}
+              {t("pages.paperMonitoringDescription")}
             </p>
           </div>
           <div className="flex items-center gap-3">
             <LanguageSwitcher />
             <div className="hidden sm:block text-right border-l border-gray-100 pl-4">
-              <p className="text-xs font-bold text-[#062863]">{user?.nama || "Admin"}</p>
-              <p className="text-[10px] font-semibold text-gray-400 uppercase">Admin</p>
+              <p className="text-xs font-bold text-[#062863]">{user?.nama || t("auth.roleAdmin")}</p>
+              <p className="text-[10px] font-semibold text-gray-400 uppercase">{t("auth.roleAdmin")}</p>
             </div>
           </div>
         </header>
@@ -154,28 +154,28 @@ export default function AdminMonitoringMakalahPage() {
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold text-gray-500">{isEn ? "Total Submissions" : "Total Makalah Masuk"}</p>
+                <p className="text-xs font-semibold text-gray-500">{t("pages.paperTotalSubmissions")}</p>
                 <FileText className="h-4 w-4 text-[#172554]" />
               </div>
               <p className="mt-2 text-2xl font-black text-[#172554]">{summary.total}</p>
             </div>
             <div className="rounded-2xl border border-blue-100 bg-white p-5 shadow-sm">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold text-blue-600">{isEn ? "Pending Review" : "Menunggu Review"}</p>
+                <p className="text-xs font-semibold text-blue-600">{t("pages.paperPendingReview")}</p>
                 <Clock className="h-4 w-4 text-blue-600" />
               </div>
               <p className="mt-2 text-2xl font-black text-blue-700">{summary.menunggu_review}</p>
             </div>
             <div className="rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold text-emerald-600">{isEn ? "Accepted" : "Diterima"}</p>
+                <p className="text-xs font-semibold text-emerald-600">{t("pages.paperAcceptedStatus")}</p>
                 <CheckCircle className="h-4 w-4 text-emerald-600" />
               </div>
               <p className="mt-2 text-2xl font-black text-emerald-700">{summary.diterima}</p>
             </div>
             <div className="rounded-2xl border border-amber-100 bg-white p-5 shadow-sm">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold text-amber-600">{isEn ? "Revision Required" : "Perlu Revisi"}</p>
+                <p className="text-xs font-semibold text-amber-600">{t("pages.paperRevisionRequired")}</p>
                 <AlertTriangle className="h-4 w-4 text-amber-600" />
               </div>
               <p className="mt-2 text-2xl font-black text-amber-700">{summary.perlu_revisi}</p>
@@ -191,32 +191,32 @@ export default function AdminMonitoringMakalahPage() {
           <div className="overflow-x-auto rounded-2xl border border-gray-100 bg-white shadow-sm">
             <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
               <h2 className="text-sm font-black text-[#172554]">
-                {isEn ? "Summary per Conference Event" : "Rekapitulasi per Kegiatan Konferensi"}
+                {t("pages.paperSummaryByEvent")}
               </h2>
               <button
                 onClick={() => void loadData()}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-[11px] font-bold text-[#062863] hover:bg-gray-50 cursor-pointer"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
-                {isEn ? "Refresh" : "Muat Ulang"}
+                {t("pages.paperRefresh")}
               </button>
             </div>
             <table className="w-full min-w-[640px] text-left text-xs">
               <thead className="bg-slate-50 text-gray-500">
                 <tr>
-                  <th className="px-5 py-3 font-bold">{isEn ? "Event" : "Kegiatan"}</th>
-                  <th className="px-4 py-3 font-bold">{isEn ? "Paper Intake" : "Status Penerimaan"}</th>
-                  <th className="px-4 py-3 font-bold text-center">{isEn ? "Total" : "Total"}</th>
-                  <th className="px-4 py-3 font-bold text-center">{isEn ? "Pending" : "Menunggu"}</th>
-                  <th className="px-4 py-3 font-bold text-center">{isEn ? "Accepted" : "Diterima"}</th>
-                  <th className="px-4 py-3 font-bold text-center">{isEn ? "Revision" : "Revisi"}</th>
+                  <th className="px-5 py-3 font-bold">{t("pages.paperEvent")}</th>
+                  <th className="px-4 py-3 font-bold">{t("pages.paperIntakeStatus")}</th>
+                  <th className="px-4 py-3 font-bold text-center">{t("pages.paperTotal")}</th>
+                  <th className="px-4 py-3 font-bold text-center">{t("pages.paperPending")}</th>
+                  <th className="px-4 py-3 font-bold text-center">{t("pages.paperAccepted")}</th>
+                  <th className="px-4 py-3 font-bold text-center">{t("pages.paperRevision")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {recapByEvent.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="px-5 py-8 text-center text-gray-400">
-                      {isEn ? "No conference events found." : "Belum ada kegiatan konferensi yang menerima makalah."}
+                      {t("pages.paperNoConferenceEvents")}
                     </td>
                   </tr>
                 ) : (
@@ -232,7 +232,7 @@ export default function AdminMonitoringMakalahPage() {
                             ev.bukaMakalah ? "bg-emerald-50 text-emerald-700" : "bg-gray-100 text-gray-500"
                           }`}
                         >
-                          {ev.bukaMakalah ? (isEn ? "Open" : "Dibuka") : (isEn ? "Closed" : "Tidak Aktif")}
+                          {ev.bukaMakalah ? t("pages.paperOpen") : t("pages.paperClosed")}
                         </span>
                       </td>
                       <td className="px-4 py-3.5 text-center font-black text-[#172554]">{ev.total}</td>
@@ -254,7 +254,7 @@ export default function AdminMonitoringMakalahPage() {
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder={isEn ? "Search title, presenter, or event..." : "Cari judul, pemakalah, atau kegiatan..."}
+                  placeholder={t("pages.paperSearchMonitoring")}
                   className="w-full rounded-xl border border-gray-200 py-2.5 pl-10 pr-3 text-xs focus:border-[#2563EB] focus:outline-none"
                 />
               </div>
@@ -263,7 +263,7 @@ export default function AdminMonitoringMakalahPage() {
                 onChange={(e) => setFilterKegiatan(e.target.value)}
                 className="rounded-xl border border-gray-200 px-3 py-2.5 text-xs focus:border-[#2563EB] focus:outline-none"
               >
-                <option value="">{isEn ? "All Events" : "Semua Kegiatan"}</option>
+                <option value="">{t("pages.paperAllEvents")}</option>
                 {kegiatanList.map((k) => (
                   <option key={k.id} value={k.id}>
                     {k.judul}
@@ -275,10 +275,10 @@ export default function AdminMonitoringMakalahPage() {
                 onChange={(e) => setFilterStatus(e.target.value)}
                 className="rounded-xl border border-gray-200 px-3 py-2.5 text-xs focus:border-[#2563EB] focus:outline-none"
               >
-                <option value="">{isEn ? "All Statuses" : "Semua Status"}</option>
-                <option value="menunggu_review">{isEn ? "Pending Review" : "Menunggu Pemeriksaan"}</option>
-                <option value="diterima">{isEn ? "Accepted" : "Diterima"}</option>
-                <option value="perlu_revisi">{isEn ? "Revision Required" : "Perlu Revisi"}</option>
+                <option value="">{t("pages.paperAllStatuses")}</option>
+                <option value="menunggu_review">{t("pages.paperPendingReview")}</option>
+                <option value="diterima">{t("pages.paperAcceptedStatus")}</option>
+                <option value="perlu_revisi">{t("pages.paperRevisionRequired")}</option>
               </select>
             </div>
 
@@ -286,29 +286,29 @@ export default function AdminMonitoringMakalahPage() {
               <table className="w-full min-w-[740px] text-left text-xs">
                 <thead className="bg-[#062863] text-white">
                   <tr>
-                    <th className="px-4 py-3.5 font-bold">{isEn ? "Event" : "Kegiatan"}</th>
-                    <th className="px-4 py-3.5 font-bold">{isEn ? "Presenter" : "Pemakalah"}</th>
-                    <th className="px-4 py-3.5 font-bold">{isEn ? "Paper Title" : "Judul Makalah"}</th>
-                    <th className="px-4 py-3.5 font-bold">{isEn ? "Status & Reviewer" : "Status & Reviewer"}</th>
-                    <th className="px-4 py-3.5 font-bold text-right">{isEn ? "Document" : "Dokumen"}</th>
+                    <th className="px-4 py-3.5 font-bold">{t("pages.paperEvent")}</th>
+                    <th className="px-4 py-3.5 font-bold">{t("pages.paperPresenter")}</th>
+                    <th className="px-4 py-3.5 font-bold">{t("pages.paperTitle")}</th>
+                    <th className="px-4 py-3.5 font-bold">{t("pages.paperStatusReviewer")}</th>
+                    <th className="px-4 py-3.5 font-bold text-right">{t("pages.paperDocument")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
                   {loading ? (
                     <tr>
                       <td colSpan={5} className="px-4 py-10 text-center text-gray-400">
-                        {isEn ? "Loading papers..." : "Memuat daftar makalah..."}
+                        {t("pages.paperLoading")}
                       </td>
                     </tr>
                   ) : filteredList.length === 0 ? (
                     <tr>
                       <td colSpan={5} className="px-4 py-10 text-center text-gray-400">
-                        {isEn ? "No papers match the filter." : "Tidak ada data makalah."}
+                        {t("pages.paperNoMatches")}
                       </td>
                     </tr>
                   ) : (
                     filteredList.map((item) => {
-                      const badge = getStatusBadge(item.status_review, isEn);
+                      const badge = getStatusBadge(item.status_review, t);
                       return (
                         <tr key={item.id} className="hover:bg-slate-50/70">
                           <td className="px-4 py-3.5 font-semibold text-gray-800">{item.judul_kegiatan}</td>
@@ -326,7 +326,7 @@ export default function AdminMonitoringMakalahPage() {
                             </span>
                             {item.nama_reviewer && (
                               <p className="mt-1 text-[10px] text-gray-500">
-                                {isEn ? "By" : "Oleh"}: {item.nama_reviewer}
+                                {t("pages.paperBy")}: {item.nama_reviewer}
                               </p>
                             )}
                           </td>
@@ -339,10 +339,11 @@ export default function AdminMonitoringMakalahPage() {
                                 className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-[11px] font-bold text-[#2563EB] hover:bg-blue-100"
                               >
                                 <ExternalLink className="h-3.5 w-3.5" />
-                                {isEn ? "View" : "Lihat"}
+                                {t("pages.paperView")}
                               </a>
                               <a
                                 href={`/api/makalah/${item.id}/file?download=1`}
+                                title={t("pages.paperDownloadPdf")}
                                 className="inline-flex items-center gap-1 rounded-lg border border-gray-200 px-2.5 py-1.5 text-[11px] font-bold text-[#062863] hover:bg-gray-50"
                               >
                                 <Download className="h-3.5 w-3.5" />

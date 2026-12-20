@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import { db } from "@/lib/db";
 import { requireApiUser } from "@/lib/apiAuth";
+import { recordAdminActivity } from "@/lib/adminActivity";
 import { getKegiatanById } from "@/lib/kegiatanRepository";
 import type { KegiatanPelaksanaanStatus, KegiatanStatus } from "@/types/management";
 
@@ -99,13 +100,15 @@ function validateUpdate(body: Record<string, unknown>): {
     setString("lokasi", "lokasi", 255);
 
     if ("kategori" in body) {
-      if (
-        typeof body.kategori !== "string" ||
-        !KATEGORI.includes(body.kategori as (typeof KATEGORI)[number])
-      ) {
+      const requestedCategory =
+        typeof body.kategori === "string" ? body.kategori.trim() : "";
+      const category = KATEGORI.find(
+        (value) => value.toLocaleLowerCase() === requestedCategory.toLocaleLowerCase(),
+      );
+      if (!category) {
         return { updates: [], error: "Kategori kegiatan tidak valid." };
       }
-      updates.push(["kategori", body.kategori]);
+      updates.push(["kategori", category]);
     }
     if ("tanggal" in body) {
       if (typeof body.tanggal !== "string" || !isValidDate(body.tanggal)) {
@@ -274,6 +277,8 @@ export async function PATCH(
       return NextResponse.json({ error: "Kegiatan tidak ditemukan." }, { status: 404 });
     }
 
+    const previousKegiatan =
+      auth.user.role === "admin" ? await getKegiatanById(id) : null;
     const result = validateUpdate(body);
     if (result.error) {
       return NextResponse.json({ error: result.error }, { status: 400 });
@@ -282,10 +287,49 @@ export async function PATCH(
     const setClause = result.updates.map(([column]) => `\`${column}\` = ?`).join(", ");
     const values = result.updates.map(([, value]) => value);
     values.push(id);
-    await db.execute<ResultSetHeader>(
-      `UPDATE kegiatan SET ${setClause} WHERE id = ?`,
-      values,
-    );
+    const connection = auth.user.role === "admin" ? await db.getConnection() : null;
+    try {
+      if (connection) await connection.beginTransaction();
+      const executor = connection ?? db;
+      await executor.execute<ResultSetHeader>(
+        `UPDATE kegiatan SET ${setClause} WHERE id = ?`,
+        values,
+      );
+
+      if (connection && previousKegiatan) {
+        const newStatus = result.updates.find(([column]) => column === "status")?.[1];
+        if (newStatus && newStatus !== previousKegiatan.status) {
+          const approved = newStatus === "approved";
+          const rejected = newStatus === "rejected";
+          await recordAdminActivity({
+            actorId: auth.user.id,
+            actorName: auth.user.nama,
+            type: approved ? "activity_approved" : rejected ? "activity_rejected" : "activity_updated",
+            title: approved
+              ? `Menyetujui kegiatan "${previousKegiatan.judul}"`
+              : rejected
+                ? `Menolak kegiatan "${previousKegiatan.judul}"`
+                : `Mengubah status kegiatan "${previousKegiatan.judul}"`,
+            details: `Status verifikasi diubah dari ${previousKegiatan.status} menjadi ${String(newStatus)}.`,
+          }, connection);
+        } else {
+          await recordAdminActivity({
+            actorId: auth.user.id,
+            actorName: auth.user.nama,
+            type: "activity_updated",
+            title: `Memperbarui kegiatan "${previousKegiatan.judul}"`,
+            details: `Kolom yang diperbarui: ${result.updates.map(([column]) => column).join(", ")}.`,
+          }, connection);
+        }
+      }
+
+      if (connection) await connection.commit();
+    } catch (error) {
+      if (connection) await connection.rollback();
+      throw error;
+    } finally {
+      connection?.release();
+    }
 
     const kegiatan = await getKegiatanById(id);
     if (!kegiatan) {
@@ -321,7 +365,33 @@ export async function DELETE(
       return NextResponse.json({ error: "Kegiatan tidak ditemukan." }, { status: 404 });
     }
 
-    await db.execute<ResultSetHeader>("DELETE FROM kegiatan WHERE id = ?", [id]);
+    const activityToDelete =
+      auth.user.role === "admin" ? await getKegiatanById(id) : null;
+    const connection = auth.user.role === "admin" ? await db.getConnection() : null;
+    try {
+      if (connection) await connection.beginTransaction();
+      await (connection ?? db).execute<ResultSetHeader>(
+        "DELETE FROM kegiatan WHERE id = ?",
+        [id],
+      );
+      if (connection && activityToDelete) {
+        await recordAdminActivity({
+          actorId: auth.user.id,
+          actorName: auth.user.nama,
+          type: "activity_deleted",
+          title: `Menghapus kegiatan "${activityToDelete.judul}"`,
+          details: activityToDelete.is_draft
+            ? "Draf kegiatan dihapus."
+            : "Kegiatan dihapus.",
+        }, connection);
+      }
+      if (connection) await connection.commit();
+    } catch (error) {
+      if (connection) await connection.rollback();
+      throw error;
+    } finally {
+      connection?.release();
+    }
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("MySQL kegiatan delete error:", error);

@@ -29,7 +29,7 @@ import {
 
 export default function AdminVerifikasi() {
   const { user } = useAuth('admin');
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const router = useRouter();
 
   // Sidebar collapse state
@@ -42,9 +42,9 @@ export default function AdminVerifikasi() {
   const [toast, setToast] = useState('');
 
   // Filters
-  const [selectedProdi, setSelectedProdi] = useState('Semua Program Studi');
-  const [selectedKategori, setSelectedKategori] = useState('Semua Kategori');
-  const [selectedStatus, setSelectedStatus] = useState('Menunggu Verifikasi');
+  const [selectedProdi, setSelectedProdi] = useState('all');
+  const [selectedKategori, setSelectedKategori] = useState('all');
+  const [selectedStatus, setSelectedStatus] = useState('pending');
   const [searchQuery, setSearchQuery] = useState('');
 
   const showToast = (msg: string) => {
@@ -79,7 +79,7 @@ export default function AdminVerifikasi() {
         setSelectedId(all[0].id);
       }
     } catch (error) {
-      showToast(error instanceof Error ? error.message : 'Data kegiatan gagal dimuat.');
+      showToast(error instanceof Error ? error.message : t('pages.adminActivityLoadFailed'));
     }
   };
 
@@ -105,9 +105,9 @@ export default function AdminVerifikasi() {
     try {
       await updateKegiatanStatus(id, 'approved', rec?.dibuat_oleh);
       await loadData();
-      showToast('✅ Kegiatan berhasil disetujui.');
+      showToast(t('pages.adminEventApproved'));
     } catch (error) {
-      showToast(error instanceof Error ? error.message : 'Kegiatan gagal disetujui.');
+      showToast(error instanceof Error ? error.message : t('pages.adminEventApproveFailed'));
     }
   };
 
@@ -116,9 +116,9 @@ export default function AdminVerifikasi() {
     try {
       await updateKegiatanStatus(id, 'rejected', rec?.dibuat_oleh);
       await loadData();
-      showToast('❌ Kegiatan telah ditolak.');
+      showToast(t('pages.adminEventRejected'));
     } catch (error) {
-      showToast(error instanceof Error ? error.message : 'Kegiatan gagal ditolak.');
+      showToast(error instanceof Error ? error.message : t('pages.adminEventRejectFailed'));
     }
   };
 
@@ -147,15 +147,15 @@ export default function AdminVerifikasi() {
   // Filtering
   const filteredRecords = records.filter(row => {
     // Status
-    if (selectedStatus === 'Menunggu Verifikasi' && (row.status !== 'pending' || row.is_draft)) return false;
-    if (selectedStatus === 'Disetujui' && row.status !== 'approved') return false;
-    if (selectedStatus === 'Ditolak' && row.status !== 'rejected') return false;
+    if (selectedStatus === 'pending' && (row.status !== 'pending' || row.is_draft)) return false;
+    if (selectedStatus === 'approved' && row.status !== 'approved') return false;
+    if (selectedStatus === 'rejected' && row.status !== 'rejected') return false;
 
     // Prodi
-    if (selectedProdi !== 'Semua Program Studi' && row.program_studi !== selectedProdi) return false;
+    if (selectedProdi !== 'all' && row.program_studi !== selectedProdi) return false;
 
     // Kategori
-    if (selectedKategori !== 'Semua Kategori') {
+    if (selectedKategori !== 'all') {
       const kategori = ['Seminar Nasional', 'Seminar Internasional'].includes(row.kategori)
         ? 'Seminar'
         : row.kategori;
@@ -175,8 +175,23 @@ export default function AdminVerifikasi() {
   const pendingPayments = payments.filter((payment) => payment.status_pendaftaran === 'menunggu_verifikasi');
 
   const adminName = user?.nama || "Keifer Watson";
-  const adminInfo = "Admin";
+  const adminInfo = t('auth.roleAdmin');
   const adminAvatar = user?.avatar_url || "https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=150&auto=format&fit=crop&q=80";
+  const localizeCategory = (category: string) => {
+    if (category === 'Seminar' || category.startsWith('Seminar ')) return t('pages.categorySeminar');
+    if (category === 'Webinar') return t('pages.categoryWebinar');
+    if (category === 'Workshop') return t('pages.categoryWorkshop');
+    if (category === 'Kuliah Umum') return t('pages.categoryLecture');
+    if (category === 'Konferensi') return t('pages.categoryConference');
+    return category;
+  };
+  const formatEventDate = (date: string) => {
+    if (!date) return t('pages.panitiaTbd');
+    const parsedDate = new Date(/^\d{4}-\d{2}-\d{2}$/.test(date) ? `${date}T00:00:00` : date);
+    return Number.isNaN(parsedDate.getTime())
+      ? date
+      : parsedDate.toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+  };
 
   return (
     <div className="flex min-h-screen bg-[#FAF8F5] font-sans text-[#0A2540]">
@@ -194,7 +209,7 @@ export default function AdminVerifikasi() {
               type="text" 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari kegiatan..." 
+              placeholder={t('pages.adminSearchEvents')}
               className="w-full rounded-full border border-gray-250 bg-gray-50/50 py-2.5 pl-10 pr-4 text-[11px] focus:border-[#062863] focus:bg-white focus:outline-none transition-all text-gray-800"
             />
             <Search className="absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
@@ -220,7 +235,7 @@ export default function AdminVerifikasi() {
               <div className="relative h-9 w-9 overflow-hidden rounded-full border border-gray-200 shadow-sm bg-slate-100">
                 <img 
                   src={adminAvatar} 
-                  alt="Profile Avatar" 
+                  alt={t('pages.profileAvatar')}
                   className="w-full h-full object-cover"
                 />
               </div>
@@ -234,9 +249,9 @@ export default function AdminVerifikasi() {
           {/* HERO BANNER CARD */}
           <div className="bg-[#002D72] text-white p-8 md:p-10 rounded-[32px] shadow-xl relative overflow-hidden">
             <div className="space-y-1 z-10 relative">
-              <h1 className="text-2xl font-black font-display tracking-tight leading-none">Verifikasi Kegiatan</h1>
+              <h1 className="text-2xl font-black font-display tracking-tight leading-none">{t('pages.adminVerificationsTitle')}</h1>
               <p className="text-xs text-white/80 leading-relaxed font-medium mt-1">
-                Tinjau dan verifikasi kegiatan akademik yang diajukan panitia.
+                {t('pages.adminVerificationDescription')}
               </p>
             </div>
           </div>
@@ -244,10 +259,10 @@ export default function AdminVerifikasi() {
           {/* STATS ROW */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
             {[
-              { num: records.filter(r => r.status === 'pending').length.toString(), label: 'MENUNGGU VERIFIKASI', color: 'text-amber-600', bg: 'bg-amber-50' },
-              { num: records.filter(r => r.status === 'approved').length.toString(), label: 'DISETUJUI', color: 'text-emerald-600', bg: 'bg-emerald-50' },
-              { num: records.filter(r => r.status === 'rejected').length.toString(), label: 'DITOLAK', color: 'text-red-600', bg: 'bg-red-50' },
-              { num: records.length.toString(), label: 'TOTAL PENGAJUAN', color: 'text-[#062863]', bg: 'bg-indigo-50' }
+              { num: records.filter(r => r.status === 'pending').length.toString(), label: t('pages.adminVerificationPending'), color: 'text-amber-600', bg: 'bg-amber-50' },
+              { num: records.filter(r => r.status === 'approved').length.toString(), label: t('common.approved'), color: 'text-emerald-600', bg: 'bg-emerald-50' },
+              { num: records.filter(r => r.status === 'rejected').length.toString(), label: t('common.rejected'), color: 'text-red-600', bg: 'bg-red-50' },
+              { num: records.length.toString(), label: t('pages.adminTotalSubmissions'), color: 'text-[#062863]', bg: 'bg-indigo-50' }
             ].map((stat, idx) => (
               <div 
                 key={idx} 
@@ -262,9 +277,9 @@ export default function AdminVerifikasi() {
           {/* PAYMENT VERIFICATION */}
           {pendingPayments.length > 0 && (
             <div className="rounded-[32px] border border-amber-100 bg-white p-6 shadow-sm">
-              <h2 className="text-sm font-black text-[#062863]">Verifikasi Pembayaran</h2>
+              <h2 className="text-sm font-black text-[#062863]">{t('pages.adminPaymentVerification')}</h2>
               <p className="mt-1 text-[10px] text-gray-400">
-                Pendaftaran berbayar menunggu persetujuan admin.
+                {t('pages.adminPaymentVerificationDescription')}
               </p>
               <div className="mt-5 space-y-3">
                 {pendingPayments.map((payment) => {
@@ -281,13 +296,13 @@ export default function AdminVerifikasi() {
                           onClick={() => void handlePaymentStatus(payment.id, 'diterima')}
                           className="rounded-xl bg-emerald-50 px-4 py-2 text-[10px] font-bold text-emerald-700"
                         >
-                          Terima
+                          {t('notifications.approve')}
                         </button>
                         <button
                           onClick={() => void handlePaymentStatus(payment.id, 'ditolak')}
                           className="rounded-xl bg-red-50 px-4 py-2 text-[10px] font-bold text-red-700"
                         >
-                          Tolak
+                          {t('notifications.reject')}
                         </button>
                       </div>
                     </div>
@@ -301,27 +316,27 @@ export default function AdminVerifikasi() {
           <div className="bg-white rounded-[32px] border border-gray-150 p-6 md:p-8 shadow-sm">
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
               <div className="relative">
-                <label className="block text-[8px] font-extrabold text-gray-400 uppercase mb-1.5 font-bold">Status</label>
+                <label className="block text-[8px] font-extrabold text-gray-400 uppercase mb-1.5 font-bold">{t('common.status')}</label>
                 <select 
                   value={selectedStatus}
                   onChange={(e) => setSelectedStatus(e.target.value)}
                   className="appearance-none w-full text-xs px-4 py-2.5 border border-gray-250 bg-gray-50/50 rounded-xl focus:outline-none cursor-pointer text-[#062863] font-bold"
                 >
-                  <option value="Menunggu Verifikasi">Menunggu Verifikasi</option>
-                  <option value="Disetujui">Disetujui</option>
-                  <option value="Ditolak">Ditolak</option>
+                  <option value="pending">{t('pages.adminVerificationPending')}</option>
+                  <option value="approved">{t('common.approved')}</option>
+                  <option value="rejected">{t('common.rejected')}</option>
                 </select>
                 <ChevronDown className="w-4 h-4 text-gray-400 absolute right-3 top-9 pointer-events-none" />
               </div>
 
               <div className="relative">
-                <label className="block text-[8px] font-extrabold text-gray-400 uppercase mb-1.5 font-bold">Pilihan Prodi</label>
+                <label className="block text-[8px] font-extrabold text-gray-400 uppercase mb-1.5 font-bold">{t('common.studyProgram')}</label>
                 <select 
                   value={selectedProdi}
                   onChange={(e) => setSelectedProdi(e.target.value)}
                   className="appearance-none w-full text-xs px-4 py-2.5 border border-gray-250 bg-gray-50/50 rounded-xl focus:outline-none cursor-pointer text-[#062863] font-bold"
                 >
-                  <option value="Semua Program Studi">Semua Program Studi</option>
+                  <option value="all">{t('pages.adminAllStudyPrograms')}</option>
                   {prodisList.map(name => (
                     <option key={name} value={name}>{name}</option>
                   ))}
@@ -330,15 +345,15 @@ export default function AdminVerifikasi() {
               </div>
 
               <div className="relative">
-                <label className="block text-[8px] font-extrabold text-gray-400 uppercase mb-1.5 font-bold">Kategori</label>
+                <label className="block text-[8px] font-extrabold text-gray-400 uppercase mb-1.5 font-bold">{t('common.category')}</label>
                 <select 
                   value={selectedKategori}
                   onChange={(e) => setSelectedKategori(e.target.value)}
                   className="appearance-none w-full text-xs px-4 py-2.5 border border-gray-250 bg-gray-50/50 rounded-xl focus:outline-none cursor-pointer text-[#062863] font-bold"
                 >
-                  <option value="Semua Kategori">Semua Kategori</option>
+                  <option value="all">{t('landing.allCategories')}</option>
                   {categoriesList.map(name => (
-                    <option key={name} value={name}>{name}</option>
+                    <option key={name} value={name}>{localizeCategory(name)}</option>
                   ))}
                 </select>
                 <ChevronDown className="w-4 h-4 text-gray-400 absolute right-3 top-9 pointer-events-none" />
@@ -348,7 +363,7 @@ export default function AdminVerifikasi() {
                 onClick={loadData}
                 className="w-full py-2.5 bg-[#062863] hover:bg-[#1B2D5B] text-white font-extrabold text-[10px] uppercase rounded-xl transition-all shadow-md cursor-pointer tracking-wider font-bold"
               >
-                Segarkan Data
+                {t('pages.adminRefreshData')}
               </button>
             </div>
           </div>
@@ -362,17 +377,17 @@ export default function AdminVerifikasi() {
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="border-b border-gray-100 text-gray-400 font-bold uppercase tracking-wider text-[9px] pb-3">
-                      <th className="py-3">Nama Kegiatan</th>
-                      <th className="py-3">Prodi</th>
-                      <th className="py-3">Kategori</th>
-                      <th className="py-3">Tanggal</th>
-                      <th className="py-3">Status</th>
-                      <th className="py-3 text-right">Aksi</th>
+                      <th className="py-3">{t('pages.adminEventName')}</th>
+                      <th className="py-3">{t('pages.adminStudyProgramShort')}</th>
+                      <th className="py-3">{t('common.category')}</th>
+                      <th className="py-3">{t('common.date')}</th>
+                      <th className="py-3">{t('common.status')}</th>
+                      <th className="py-3 text-right">{t('common.actions')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-50 text-gray-600 font-medium">
                     {filteredRecords.length === 0 ? (
-                      <tr><td colSpan={6} className="py-8 text-center text-xs text-gray-400 italic">Belum ada kegiatan yang sesuai filter.</td></tr>
+                      <tr><td colSpan={6} className="py-8 text-center text-xs text-gray-400 italic">{t('pages.adminNoEventsMatchFilters')}</td></tr>
                     ) : filteredRecords.map((row) => (
                       <tr 
                         key={row.id} 
@@ -381,8 +396,8 @@ export default function AdminVerifikasi() {
                       >
                         <td className="py-4 font-bold text-[#062863] max-w-[200px] truncate">{row.judul}</td>
                         <td className="py-4 font-semibold text-[10px] text-gray-500">{row.program_studi}</td>
-                        <td className="py-4 font-semibold text-[10px] text-gray-500">{row.kategori}</td>
-                        <td className="py-4 font-semibold text-[10px] text-gray-500">{row.tanggal}</td>
+                        <td className="py-4 font-semibold text-[10px] text-gray-500">{localizeCategory(row.kategori)}</td>
+                        <td className="py-4 font-semibold text-[10px] text-gray-500">{formatEventDate(row.tanggal)}</td>
                         <td className="py-4">
                           <span className={`px-2.5 py-0.5 rounded-full text-[8px] font-black uppercase border ${
                             row.status === 'pending' 
@@ -391,7 +406,7 @@ export default function AdminVerifikasi() {
                               ? 'bg-emerald-50 text-emerald-700 border-emerald-100'
                               : 'bg-red-50 text-red-700 border-red-100'
                           }`}>
-                            {row.status === 'pending' ? 'Menunggu' : row.status === 'approved' ? 'Disetujui' : 'Ditolak'}
+                            {row.status === 'pending' ? t('common.pending') : row.status === 'approved' ? t('common.approved') : t('common.rejected')}
                           </span>
                         </td>
                         <td className="py-4 text-right">
@@ -399,7 +414,7 @@ export default function AdminVerifikasi() {
                             onClick={(e) => { e.stopPropagation(); setSelectedId(row.id); }}
                             className="text-[10px] font-extrabold text-[#2B6CB0] hover:underline cursor-pointer"
                           >
-                            Detail
+                            {t('common.detail')}
                           </button>
                         </td>
                       </tr>
@@ -424,7 +439,7 @@ export default function AdminVerifikasi() {
                       activeRecord.status === 'approved' ? 'bg-emerald-50 text-emerald-700 border-emerald-100' :
                       'bg-red-50 text-red-700 border-red-100'
                     }`}>
-                      {activeRecord.status === 'pending' ? 'Menunggu' : activeRecord.status === 'approved' ? 'Disetujui' : 'Ditolak'}
+                      {activeRecord.status === 'pending' ? t('common.pending') : activeRecord.status === 'approved' ? t('common.approved') : t('common.rejected')}
                     </span>
                   </div>
 
@@ -432,32 +447,32 @@ export default function AdminVerifikasi() {
                     <h4 className="font-extrabold text-sm text-[#062863] leading-snug">{activeRecord.judul}</h4>
                     
                     <div className="space-y-2">
-                      <span className="text-[8px] text-gray-400 font-extrabold uppercase">Deskripsi Kegiatan</span>
-                      <p className="text-[10px] text-gray-500 font-medium leading-relaxed">{activeRecord.deskripsi || 'Tidak ada deskripsi.'}</p>
+                      <span className="text-[8px] text-gray-400 font-extrabold uppercase">{t('pages.adminEventDescription')}</span>
+                      <p className="text-[10px] text-gray-500 font-medium leading-relaxed">{activeRecord.deskripsi || t('pages.adminNoDescription')}</p>
                     </div>
 
                     <div className="grid grid-cols-2 gap-4 text-xs font-semibold text-gray-600 border-t border-gray-100 pt-4">
                       <div className="space-y-0.5">
-                        <span className="text-[8px] text-gray-400 font-extrabold uppercase flex items-center gap-1"><Calendar className="w-3 h-3" /> Tanggal</span>
-                        <p className="text-[#062863] font-bold mt-0.5">{activeRecord.tanggal || 'TBD'}</p>
+                        <span className="text-[8px] text-gray-400 font-extrabold uppercase flex items-center gap-1"><Calendar className="w-3 h-3" /> {t('common.date')}</span>
+                        <p className="text-[#062863] font-bold mt-0.5">{formatEventDate(activeRecord.tanggal)}</p>
                       </div>
                       <div className="space-y-0.5">
-                        <span className="text-[8px] text-gray-400 font-extrabold uppercase flex items-center gap-1"><Clock className="w-3 h-3" /> Waktu</span>
-                        <p className="text-[#062863] font-bold mt-0.5">{activeRecord.jam || 'TBD'}</p>
+                        <span className="text-[8px] text-gray-400 font-extrabold uppercase flex items-center gap-1"><Clock className="w-3 h-3" /> {t('common.time')}</span>
+                        <p className="text-[#062863] font-bold mt-0.5">{activeRecord.jam || t('pages.panitiaTbd')}</p>
                       </div>
                       <div className="space-y-0.5">
-                        <span className="text-[8px] text-gray-400 font-extrabold uppercase flex items-center gap-1"><MapPin className="w-3 h-3" /> Lokasi</span>
-                        <p className="text-[#062863] font-bold mt-0.5">{activeRecord.lokasi || 'TBD'}</p>
+                        <span className="text-[8px] text-gray-400 font-extrabold uppercase flex items-center gap-1"><MapPin className="w-3 h-3" /> {t('common.location')}</span>
+                        <p className="text-[#062863] font-bold mt-0.5">{activeRecord.lokasi || t('pages.panitiaTbd')}</p>
                       </div>
                       <div className="space-y-0.5">
-                        <span className="text-[8px] text-gray-400 font-extrabold uppercase flex items-center gap-1"><Users className="w-3 h-3" /> Kuota</span>
-                        <p className="text-[#062863] font-bold mt-0.5">{activeRecord.kuota} Orang</p>
+                        <span className="text-[8px] text-gray-400 font-extrabold uppercase flex items-center gap-1"><Users className="w-3 h-3" /> {t('common.quota')}</span>
+                        <p className="text-[#062863] font-bold mt-0.5">{activeRecord.kuota} {t('pages.adminPeople')}</p>
                       </div>
                     </div>
                   </div>
                 </div>
               ) : (
-                <div className="flex items-center justify-center h-full p-8 text-gray-400 text-xs">Pilih kegiatan untuk lihat detail.</div>
+                <div className="flex items-center justify-center h-full p-8 text-gray-400 text-xs">{t('pages.adminChooseEventForDetails')}</div>
               )}
 
               {activeRecord && activeRecord.status === 'pending' && (
@@ -466,13 +481,13 @@ export default function AdminVerifikasi() {
                     onClick={() => handleApprove(activeRecord.id)}
                     className="py-2.5 bg-[#062863] hover:bg-[#1B2D5B] text-white font-extrabold text-[10px] uppercase rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1 font-bold"
                   >
-                    Setujui
+                    {t('notifications.approve')}
                   </button>
                   <button 
                     onClick={() => handleReject(activeRecord.id)}
                     className="py-2.5 border border-red-200 text-red-500 hover:bg-red-50 font-extrabold text-[10px] uppercase rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1 font-bold"
                   >
-                    Tolak
+                    {t('notifications.reject')}
                   </button>
                 </div>
               )}

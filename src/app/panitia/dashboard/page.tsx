@@ -14,7 +14,6 @@ import {
   QrCode
 } from 'lucide-react';
 import PanitiaSidebar from '@/components/PanitiaSidebar';
-import LanguageSwitcher from '@/components/LanguageSwitcher';
 import { useLanguage } from '@/context/LanguageContext';
 import { 
   getAllKegiatan, 
@@ -38,7 +37,7 @@ import {
 
 export default function PanitiaDashboard() {
   const { user } = useAuth('panitia');
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const router = useRouter();
   
   // Sidebar state
@@ -109,8 +108,8 @@ export default function PanitiaDashboard() {
       return {
         id: k.id,
         judul: k.judul,
-        kategori: k.kategori.toUpperCase(),
-        tanggal: k.tanggal ? new Date(k.tanggal).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : 'TBD',
+        kategori: k.kategori === 'Seminar' ? t('pages.categorySeminar') : k.kategori === 'Webinar' ? t('pages.categoryWebinar') : k.kategori === 'Workshop' ? t('pages.categoryWorkshop') : k.kategori === 'Kuliah Umum' ? t('pages.categoryLecture') : k.kategori === 'Konferensi' ? t('pages.categoryConference') : k.kategori,
+        tanggal: k.tanggal ? new Date(k.tanggal).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : t('pages.panitiaTbd'),
         lokasi: k.lokasi,
         regText: `${regsCount}/${k.kuota}`
       };
@@ -127,7 +126,7 @@ export default function PanitiaDashboard() {
       return {
         id: k.id,
         title: k.judul,
-        desc: `${pendingCount} Draft Menunggu`
+        desc: t('pages.panitiaDraftsWaiting').replace('{count}', String(pendingCount))
       };
     })
     .filter(item => !item.desc.startsWith('0'));
@@ -159,7 +158,6 @@ export default function PanitiaDashboard() {
           </div>
 
           <div className="flex items-center gap-4">
-            <LanguageSwitcher />
             <button 
               onClick={() => router.push('/panitia/notifikasi')}
               className="relative rounded-full p-2 text-gray-400 hover:bg-gray-50 transition-all cursor-pointer"
@@ -178,7 +176,7 @@ export default function PanitiaDashboard() {
               <div className="relative h-9 w-9 overflow-hidden rounded-full border border-gray-200 shadow-sm bg-slate-100">
                 <img 
                   src={committeeAvatar} 
-                  alt="Profile Avatar" 
+                  alt={t('pages.profileAvatar')}
                   className="w-full h-full object-cover"
                 />
               </div>
@@ -269,12 +267,12 @@ export default function PanitiaDashboard() {
                 {/* Bar Chart starting July */}
                 <div className="h-48 flex items-end justify-between gap-1 pt-6 border-b border-gray-100 pb-2">
                   {[
-                    { m: 'JUL', h: '65%', val: 4 },
-                    { m: 'AGU', h: '70%', val: 6 },
-                    { m: 'SEP', h: '40%', val: 2 },
-                    { m: 'OKT', h: '50%', val: 3 },
-                    { m: 'NOV', h: '85%', val: 8, active: true },
-                    { m: 'DES', h: '30%', val: 1 }
+                    { m: new Date(2026, 6, 1).toLocaleString(language === 'en' ? 'en-US' : 'id-ID', { month: 'short' }).toUpperCase(), h: '65%', val: 4 },
+                    { m: new Date(2026, 7, 1).toLocaleString(language === 'en' ? 'en-US' : 'id-ID', { month: 'short' }).toUpperCase(), h: '70%', val: 6 },
+                    { m: new Date(2026, 8, 1).toLocaleString(language === 'en' ? 'en-US' : 'id-ID', { month: 'short' }).toUpperCase(), h: '40%', val: 2 },
+                    { m: new Date(2026, 9, 1).toLocaleString(language === 'en' ? 'en-US' : 'id-ID', { month: 'short' }).toUpperCase(), h: '50%', val: 3 },
+                    { m: new Date(2026, 10, 1).toLocaleString(language === 'en' ? 'en-US' : 'id-ID', { month: 'short' }).toUpperCase(), h: '85%', val: 8, active: true },
+                    { m: new Date(2026, 11, 1).toLocaleString(language === 'en' ? 'en-US' : 'id-ID', { month: 'short' }).toUpperCase(), h: '30%', val: 1 }
                   ].map((bar, bIdx) => (
                     <div key={bIdx} className="flex-1 flex flex-col items-center gap-2">
                       <span className="text-[9px] font-black text-[#062863]">{bar.val}</span>
@@ -380,7 +378,7 @@ export default function PanitiaDashboard() {
                 <div className="p-5 space-y-1">
                   <h4 className="font-extrabold text-xs text-[#062863] leading-snug">Workshop Pengembangan Aplikasi Web Modern</h4>
                   <div className="flex items-center justify-between text-[9px] text-gray-400 font-bold pt-2">
-                    <span className="flex items-center gap-1">👤 42 Peserta</span>
+                    <span className="flex items-center gap-1">👤 42 {t('common.participants')}</span>
                     <span className="text-amber-500 flex items-center gap-0.5">⭐ 4.9/5.0</span>
                   </div>
                 </div>
@@ -398,7 +396,7 @@ export default function PanitiaDashboard() {
                       <div key={idx} className="relative">
                         <span className="absolute -left-[20.5px] top-1 w-2 h-2 rounded-full bg-blue-500 ring-4 ring-white"></span>
                         <p className="text-[10px] font-bold text-gray-700 leading-none">
-                            {student?.nama || t('auth.roleMahasiswa')} mendaftar {kegiatan?.judul || t('common.category')}
+                            {student?.nama || t('auth.roleMahasiswa')} {t('pages.panitiaRegisteredFor')} {kegiatan?.judul || t('common.category')}
                         </p>
                         <p className="text-[8px] text-gray-400 mt-1 font-semibold">{t('common.today')}</p>
                       </div>

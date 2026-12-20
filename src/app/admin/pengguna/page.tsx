@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
+import { useLanguage } from '@/context/LanguageContext';
 import { 
   Search, 
   Bell, 
@@ -43,6 +44,7 @@ import { useNotifications } from '@/hooks/useNotifications';
 
 export default function AdminPengguna() {
   const { user: currentAdmin, loading } = useAuth('admin');
+  const { t } = useLanguage();
   const router = useRouter();
   const { unreadCount } = useNotifications();
 
@@ -146,7 +148,7 @@ export default function AdminPengguna() {
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formName || !formEmail) {
-      showToast('Nama dan Email wajib diisi', 'error');
+      showToast(t('pages.adminUsersNameEmailRequired'), 'error');
       return;
     }
     setBtnLoading(true);
@@ -165,7 +167,7 @@ export default function AdminPengguna() {
       });
 
       if (success) {
-        showToast('Pengguna baru berhasil ditambahkan!', 'success');
+        showToast(t('pages.adminUsersAdded'), 'success');
         setShowAddModal(false);
         // Clear form
         setFormName('');
@@ -173,10 +175,10 @@ export default function AdminPengguna() {
         setFormNim('');
         loadUserData();
       } else {
-        showToast('Gagal menambahkan pengguna', 'error');
+        showToast(t('pages.adminUsersAddFailed'), 'error');
       }
     } catch (err) {
-      showToast('Terjadi kesalahan', 'error');
+      showToast(t('pages.genericError'), 'error');
     } finally {
       setBtnLoading(false);
     }
@@ -197,7 +199,7 @@ export default function AdminPengguna() {
       });
 
       if (success) {
-        showToast('Data pengguna berhasil diperbarui!', 'success');
+        showToast(t('pages.adminUsersUpdated'), 'success');
         if (roleChanged) {
           // Notify the user whose role changed
           await createNotifikasi(
@@ -211,10 +213,10 @@ export default function AdminPengguna() {
         setShowEditModal(false);
         loadUserData();
       } else {
-        showToast('Gagal memperbarui data pengguna', 'error');
+        showToast(t('pages.adminUsersUpdateFailed'), 'error');
       }
     } catch (err) {
-      showToast('Terjadi kesalahan', 'error');
+      showToast(t('pages.genericError'), 'error');
     } finally {
       setBtnLoading(false);
     }
@@ -225,13 +227,13 @@ export default function AdminPengguna() {
     try {
       const success = await updateUser(user.id, { status: nextStatus });
       if (success) {
-        showToast(`Akun ${user.nama} berhasil ${nextStatus === 'Aktif' ? 'diaktifkan' : 'dinonaktifkan'}!`, 'success');
+        showToast((nextStatus === 'Aktif' ? t('pages.adminUsersActivated') : t('pages.adminUsersDeactivated')).replace('{name}', user.nama), 'success');
         loadUserData();
       } else {
-        showToast('Gagal mengubah status akun', 'error');
+        showToast(t('pages.adminUsersStatusFailed'), 'error');
       }
     } catch (err) {
-      showToast('Terjadi kesalahan', 'error');
+      showToast(t('pages.genericError'), 'error');
     }
   };
 
@@ -270,7 +272,7 @@ export default function AdminPengguna() {
               type="text" 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari mahasiswa, NIM, atau prodi..." 
+              placeholder={t('pages.adminUsersSearch')}
               className="w-full rounded-full border border-gray-250 bg-gray-50/50 py-2.5 pl-10 pr-4 text-[11px] focus:border-[#062863] focus:bg-white focus:outline-none transition-all text-gray-800"
             />
             <Search className="absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
@@ -296,10 +298,10 @@ export default function AdminPengguna() {
             >
               <div className="text-right hidden sm:block">
                 <p className="text-xs font-black text-[#062863] font-display leading-tight">{adminName}</p>
-                <p className="text-[8px] text-gray-400 font-extrabold uppercase tracking-wider">Admin</p>
+                <p className="text-[8px] text-gray-400 font-extrabold uppercase tracking-wider">{t("auth.roleAdmin")}</p>
               </div>
               <div className="relative h-9 w-9 overflow-hidden rounded-full border border-gray-200 shadow-sm bg-slate-100">
-                <img src={adminAvatar} alt="Profile Avatar" className="w-full h-full object-cover" />
+                <img src={adminAvatar} alt={t('pages.profileAvatar')} className="w-full h-full object-cover" />
               </div>
             </div>
           </div>
@@ -321,9 +323,9 @@ export default function AdminPengguna() {
           {/* HERO BANNER CARD */}
           <div className="bg-[#002D72] text-white p-8 md:p-10 rounded-[32px] shadow-xl relative overflow-hidden flex flex-col sm:flex-row sm:items-center justify-between gap-6">
             <div className="space-y-1 z-10 relative">
-              <h1 className="text-2xl font-black font-display tracking-tight leading-none">Kelola Pengguna</h1>
+              <h1 className="text-2xl font-black font-display tracking-tight leading-none">{t('pages.adminUsersHeader')}</h1>
               <p className="text-xs text-white/80 leading-relaxed font-medium mt-2">
-                Tambah pengguna baru, sesuaikan hak akses, ubah program studi, dan atur status aktif/nonaktif akun.
+                {t('pages.adminUsersDescription')}
               </p>
             </div>
             
@@ -339,17 +341,17 @@ export default function AdminPengguna() {
               }}
               className="bg-[#2B6CB0] hover:bg-[#1B5C9D] text-white font-extrabold px-6 py-3.5 rounded-2xl text-[11px] uppercase tracking-wider transition-all shadow-md flex items-center gap-2 cursor-pointer shrink-0 z-10"
             >
-              <Plus className="w-4.5 h-4.5" /> Tambah Pengguna
+              <Plus className="w-4.5 h-4.5" /> {t('pages.adminUsersAdd')}
             </button>
           </div>
 
           {/* TABS SELECTOR */}
           <div className="flex items-center gap-6 border-b border-gray-100">
             {[
-              { id: 'semua', label: 'Semua', count: usersList.length },
-              { id: 'mahasiswa', label: 'Mahasiswa', count: totalMahasiswa },
-              { id: 'panitia', label: 'Panitia', count: totalPanitia },
-              { id: 'admin', label: 'Admin', count: totalAdmin }
+              { id: 'semua', label: t('pages.adminUsersAll'), count: usersList.length },
+              { id: 'mahasiswa', label: t('pages.adminUsersStudents'), count: totalMahasiswa },
+              { id: 'panitia', label: t('pages.adminUsersCommittee'), count: totalPanitia },
+              { id: 'admin', label: t('pages.adminUsersAdmins'), count: totalAdmin }
             ].map(tab => (
               <button 
                 key={tab.id}
@@ -365,10 +367,10 @@ export default function AdminPengguna() {
           {/* DYNAMIC STATS ROW */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
             {[
-              { num: totalMahasiswa, label: 'TOTAL MAHASISWA', icon: <GraduationCap className="w-4 h-4 text-blue-600" />, bg: 'bg-blue-50' },
-              { num: totalPanitia, label: 'TOTAL PANITIA', icon: <Building2 className="w-4 h-4 text-indigo-600" />, bg: 'bg-indigo-50' },
-              { num: totalAdmin, label: 'TOTAL ADMINISTRATOR', icon: <UserIcon className="w-4 h-4 text-amber-600" />, bg: 'bg-amber-50' },
-              { num: totalAktif, label: 'AKUN AKTIF', icon: <Activity className="w-4 h-4 text-emerald-600" />, bg: 'bg-emerald-50' }
+              { num: totalMahasiswa, label: t('pages.adminUsersStudentsTotal'), icon: <GraduationCap className="w-4 h-4 text-blue-600" />, bg: 'bg-blue-50' },
+              { num: totalPanitia, label: t('pages.adminUsersCommitteeTotal'), icon: <Building2 className="w-4 h-4 text-indigo-600" />, bg: 'bg-indigo-50' },
+              { num: totalAdmin, label: t('pages.adminUsersAdmins'), icon: <UserIcon className="w-4 h-4 text-amber-600" />, bg: 'bg-amber-50' },
+              { num: totalAktif, label: t('pages.adminUsersActive'), icon: <Activity className="w-4 h-4 text-emerald-600" />, bg: 'bg-emerald-50' }
             ].map((stat, idx) => (
               <div 
                 key={idx} 
@@ -392,13 +394,13 @@ export default function AdminPengguna() {
           <div className="bg-white rounded-[32px] border border-gray-150 p-6 md:p-8 shadow-sm">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
               <div className="relative">
-                <label className="block text-[8px] font-extrabold text-gray-400 uppercase mb-1.5 font-bold">Pilihan Prodi</label>
+                <label className="block text-[8px] font-extrabold text-gray-400 uppercase mb-1.5 font-bold">{t('pages.adminUsersProgramFilterLabel')}</label>
                 <select 
                   value={selectedProdi}
                   onChange={(e) => setSelectedProdi(e.target.value)}
                   className="appearance-none w-full text-xs px-4 py-2.5 border border-gray-250 bg-gray-50/50 rounded-xl focus:outline-none cursor-pointer text-[#062863] font-bold"
                 >
-                  <option value="Semua Program Studi">Semua Program Studi</option>
+                  <option value="Semua Program Studi">{t('pages.adminUsersFilterProgram')}</option>
                   {prodisList.map(name => (
                     <option key={name} value={name}>{name}</option>
                   ))}
@@ -407,15 +409,15 @@ export default function AdminPengguna() {
               </div>
 
               <div className="relative">
-                <label className="block text-[8px] font-extrabold text-gray-400 uppercase mb-1.5 font-bold">Status Akun</label>
+                <label className="block text-[8px] font-extrabold text-gray-400 uppercase mb-1.5 font-bold">{t('pages.adminUsersStatusFilterLabel')}</label>
                 <select 
                   value={selectedStatus}
                   onChange={(e) => setSelectedStatus(e.target.value)}
                   className="appearance-none w-full text-xs px-4 py-2.5 border border-gray-250 bg-gray-50/50 rounded-xl focus:outline-none cursor-pointer text-[#062863] font-bold"
                 >
-                  <option value="Semua Status">Semua Status</option>
-                  <option value="Aktif">Aktif</option>
-                  <option value="Inaktif">Inaktif</option>
+                  <option value="Semua Status">{t('pages.adminUsersFilterStatus')}</option>
+                  <option value="Aktif">{t('pages.adminUsersActiveStatus')}</option>
+                  <option value="Inaktif">{t('pages.adminUsersInactiveStatus')}</option>
                 </select>
                 <ChevronDown className="w-4 h-4 text-gray-400 absolute right-3 top-9 pointer-events-none" />
               </div>
@@ -424,7 +426,7 @@ export default function AdminPengguna() {
                 onClick={handleResetFilters}
                 className="w-full py-2.5 border border-gray-250 hover:bg-gray-50 text-[#062863] font-extrabold text-[10px] uppercase rounded-xl transition-all flex items-center justify-center gap-1 cursor-pointer font-bold"
               >
-                <RotateCcw className="w-3.5 h-3.5" /> Reset Filter
+                <RotateCcw className="w-3.5 h-3.5" /> {t('pages.adminUsersResetFilters')}
               </button>
             </div>
           </div>
@@ -432,7 +434,7 @@ export default function AdminPengguna() {
           {/* USER TABLE LIST */}
           <div className="bg-white rounded-[32px] border border-gray-150 p-6 md:p-8 shadow-sm space-y-6">
             <div className="flex items-center justify-between border-b border-gray-50 pb-2">
-              <h3 className="font-extrabold text-sm text-[#062863] tracking-wide uppercase">Daftar {activeTab.toUpperCase()} Terdaftar</h3>
+              <h3 className="font-extrabold text-sm text-[#062863] tracking-wide uppercase">{t('pages.adminUsersRegisteredList').replace('{role}', activeTab === 'semua' ? t('pages.adminUsersAll') : activeTab === 'mahasiswa' ? t('pages.adminUsersStudents') : activeTab === 'panitia' ? t('pages.adminUsersCommittee') : t('pages.adminUsersAdmins'))}</h3>
               <button 
                 onClick={() => downloadCSV(
                   filteredUsers,
@@ -441,7 +443,7 @@ export default function AdminPengguna() {
                 )}
                 className="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-3 py-1.5 rounded-xl text-[9px] uppercase tracking-wider flex items-center gap-1 cursor-pointer shadow-sm font-bold"
               >
-                Ekspor CSV
+                {t('pages.adminUsersExportCsv')}
               </button>
             </div>
 
@@ -449,12 +451,12 @@ export default function AdminPengguna() {
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-gray-100 text-gray-400 font-bold uppercase tracking-wider text-[9px] pb-3">
-                    <th className="py-3">Nama Lengkap & Email</th>
-                    <th className="py-3">NIM / ID</th>
-                    <th className="py-3">Program Studi</th>
-                    <th className="py-3">Role</th>
-                    <th className="py-3">Status</th>
-                    <th className="py-3 text-right">Aksi</th>
+                    <th className="py-3">{t('pages.adminUsersTableName')}</th>
+                    <th className="py-3">{t('pages.adminUsersTableId')}</th>
+                    <th className="py-3">{t('pages.adminUsersTableProgram')}</th>
+                    <th className="py-3">{t('pages.adminUsersTableRole')}</th>
+                    <th className="py-3">{t('pages.adminUsersTableStatus')}</th>
+                    <th className="py-3 text-right">{t('pages.adminUsersTableActions')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50 text-gray-600 font-medium">
@@ -463,7 +465,7 @@ export default function AdminPengguna() {
                       <td className="py-4">
                         <div className="flex items-center gap-3">
                           <div className="w-8 h-8 rounded-full overflow-hidden border border-gray-200 bg-slate-100 shrink-0">
-                            <img src={row.avatar_url || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop&q=80'} alt="avatar" className="w-full h-full object-cover" />
+                            <img src={row.avatar_url || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop&q=80'} alt={t('pages.profileAvatar')} className="w-full h-full object-cover" />
                           </div>
                           <div>
                             <p className="font-bold text-[#062863] text-xs leading-none">{row.nama}</p>
@@ -479,13 +481,13 @@ export default function AdminPengguna() {
                         <span className={`px-2 py-0.5 rounded text-[8px] font-black uppercase tracking-wider ${
                           row.role === 'admin' ? 'bg-amber-100 text-amber-800' : row.role === 'panitia' ? 'bg-indigo-100 text-indigo-800' : 'bg-blue-100 text-blue-800'
                         }`}>
-                          {row.role}
+                          {row.role === 'mahasiswa' ? t('pages.adminUsersStudents') : row.role === 'panitia' ? t('pages.adminUsersCommittee') : t('pages.adminUsersAdmins')}
                         </span>
                       </td>
                       <td className="py-4">
                         <span className="flex items-center gap-1.5 text-xs text-gray-600 font-semibold">
                           <span className={`w-2 h-2 rounded-full inline-block ${row.status === 'Aktif' ? 'bg-emerald-500' : 'bg-red-500'}`}></span>
-                          {row.status || 'Aktif'}
+                          {row.status === 'Inaktif' ? t('pages.adminUsersInactiveStatus') : t('pages.adminUsersActiveStatus')}
                         </span>
                       </td>
                       <td className="py-4 text-right space-x-2">
@@ -493,7 +495,7 @@ export default function AdminPengguna() {
                           onClick={() => openEditModal(row)}
                           className="text-[10px] font-extrabold text-[#2B6CB0] hover:underline cursor-pointer inline-flex items-center gap-0.5"
                         >
-                          <Edit className="w-3 h-3" /> Edit
+                          <Edit className="w-3 h-3" /> {t('pages.adminUsersEdit')}
                         </button>
                         <button 
                           onClick={() => handleToggleStatus(row)}
@@ -503,11 +505,11 @@ export default function AdminPengguna() {
                         >
                           {row.status === 'Aktif' ? (
                             <>
-                              <UserX className="w-3 h-3" /> Nonaktifkan
+                              <UserX className="w-3 h-3" /> {t('pages.adminUsersDeactivate')}
                             </>
                           ) : (
                             <>
-                              <UserCheck className="w-3 h-3" /> Aktifkan
+                              <UserCheck className="w-3 h-3" /> {t('pages.adminUsersActivate')}
                             </>
                           )}
                         </button>
@@ -517,7 +519,7 @@ export default function AdminPengguna() {
                   {filteredUsers.length === 0 && (
                     <tr>
                       <td colSpan={6} className="py-12 text-center text-xs text-gray-400 font-semibold italic">
-                        🔍 Data tidak ditemukan
+                        🔍 {t('pages.adminUsersNotFound')}
                       </td>
                     </tr>
                   )}
@@ -540,19 +542,19 @@ export default function AdminPengguna() {
               <X className="w-5 h-5" />
             </button>
             <h2 className="text-lg font-black text-[#062863] font-display flex items-center gap-2">
-              <Plus className="w-5 h-5" /> Tambah Pengguna Baru
+              <Plus className="w-5 h-5" /> {t('pages.adminUsersAddTitle')}
             </h2>
 
             <form onSubmit={handleCreateUser} className="space-y-4">
               <div className="space-y-1">
-                <label className="text-[9px] font-extrabold text-gray-400 uppercase tracking-wider block">Nama Lengkap</label>
+                <label className="text-[9px] font-extrabold text-gray-400 uppercase tracking-wider block">{t('pages.adminUsersName')}</label>
                 <div className="relative">
                   <input 
                     type="text" 
                     required
                     value={formName}
                     onChange={e => setFormName(e.target.value)}
-                    placeholder="Contoh: Fattah Syach"
+                    placeholder={t('pages.adminUsersNameExample')}
                     className="w-full text-xs px-4 py-2.5 pl-10 border border-gray-250 rounded-xl focus:border-[#062863] focus:outline-none transition-all text-gray-800 font-bold"
                   />
                   <UserIcon className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -560,7 +562,7 @@ export default function AdminPengguna() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[9px] font-extrabold text-gray-400 uppercase tracking-wider block">Email Resmi</label>
+                <label className="text-[9px] font-extrabold text-gray-400 uppercase tracking-wider block">{t('pages.adminUsersOfficialEmail')}</label>
                 <div className="relative">
                   <input 
                     type="email" 
@@ -576,32 +578,32 @@ export default function AdminPengguna() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[9px] font-extrabold text-gray-400 uppercase tracking-wider block">NIM / ID Pegawai</label>
+                  <label className="text-[9px] font-extrabold text-gray-400 uppercase tracking-wider block">{t('pages.adminUsersEmployeeId')}</label>
                   <input 
                     type="text" 
                     value={formNim}
                     onChange={e => setFormNim(e.target.value)}
-                    placeholder="Contoh: 11230009"
+                    placeholder={t('pages.adminUsersIdExample')}
                     className="w-full text-xs px-4 py-2.5 border border-gray-250 rounded-xl focus:border-[#062863] focus:outline-none transition-all text-gray-800 font-bold"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[9px] font-extrabold text-gray-400 uppercase tracking-wider block">Hak Akses (Role)</label>
+                  <label className="text-[9px] font-extrabold text-gray-400 uppercase tracking-wider block">{t('pages.adminUsersAccessRole')}</label>
                   <select 
                     value={formRole}
                     onChange={e => setFormRole(e.target.value as any)}
                     className="w-full text-xs px-4 py-2.5 border border-gray-250 bg-white rounded-xl focus:border-[#062863] focus:outline-none transition-all text-gray-800 font-bold cursor-pointer"
                   >
-                    <option value="mahasiswa">Mahasiswa</option>
-                    <option value="panitia">Panitia</option>
-                    <option value="admin">Administrator</option>
+                    <option value="mahasiswa">{t('pages.adminUsersStudents')}</option>
+                    <option value="panitia">{t('pages.adminUsersCommittee')}</option>
+                    <option value="admin">{t('pages.adminUsersAdmins')}</option>
                   </select>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[9px] font-extrabold text-gray-400 uppercase tracking-wider block">Program Studi</label>
+                  <label className="text-[9px] font-extrabold text-gray-400 uppercase tracking-wider block">{t('pages.adminUsersProgram')}</label>
                   <select 
                     value={formProdi}
                     onChange={e => setFormProdi(e.target.value)}
@@ -613,14 +615,14 @@ export default function AdminPengguna() {
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[9px] font-extrabold text-gray-400 uppercase tracking-wider block">Status Akun</label>
+                  <label className="text-[9px] font-extrabold text-gray-400 uppercase tracking-wider block">{t('pages.adminUsersStatus')}</label>
                   <select 
                     value={formStatus}
                     onChange={e => setFormStatus(e.target.value)}
                     className="w-full text-xs px-4 py-2.5 border border-gray-250 bg-white rounded-xl focus:border-[#062863] focus:outline-none transition-all text-gray-800 font-bold cursor-pointer"
                   >
-                    <option value="Aktif">Aktif</option>
-                    <option value="Inaktif">Nonaktif</option>
+                    <option value="Aktif">{t('pages.adminUsersActiveStatus')}</option>
+                    <option value="Inaktif">{t('pages.adminUsersInactiveStatus')}</option>
                   </select>
                 </div>
               </div>
@@ -630,7 +632,7 @@ export default function AdminPengguna() {
                 disabled={btnLoading}
                 className="w-full py-3 bg-[#062863] hover:bg-[#1B2D5B] text-white font-extrabold text-[10px] uppercase rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1.5 font-bold disabled:opacity-50 mt-4"
               >
-                {btnLoading ? 'Menyimpan...' : 'Simpan Pengguna'}
+                {btnLoading ? t('pages.adminUsersSaving') : t('pages.adminUsersSave')}
               </button>
             </form>
           </div>
@@ -648,12 +650,12 @@ export default function AdminPengguna() {
               <X className="w-5 h-5" />
             </button>
             <h2 className="text-lg font-black text-[#062863] font-display flex items-center gap-2">
-              <Edit className="w-5 h-5" /> Edit Data Pengguna
+              <Edit className="w-5 h-5" /> {t('pages.adminUsersEditTitle')}
             </h2>
 
             <form onSubmit={handleUpdateUser} className="space-y-4">
               <div className="space-y-1">
-                <label className="text-[9px] font-extrabold text-gray-400 uppercase tracking-wider block">Nama Lengkap</label>
+                <label className="text-[9px] font-extrabold text-gray-400 uppercase tracking-wider block">{t('pages.adminUsersName')}</label>
                 <div className="relative">
                   <input 
                     type="text" 
@@ -667,7 +669,7 @@ export default function AdminPengguna() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[9px] font-extrabold text-gray-400 uppercase tracking-wider block">Email Resmi (Tidak dapat diubah)</label>
+                <label className="text-[9px] font-extrabold text-gray-400 uppercase tracking-wider block">{t('pages.adminUsersImmutableEmail')}</label>
                 <div className="relative">
                   <input 
                     type="email" 
@@ -681,32 +683,32 @@ export default function AdminPengguna() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[9px] font-extrabold text-gray-400 uppercase tracking-wider block">NIM / ID Pegawai</label>
+                  <label className="text-[9px] font-extrabold text-gray-400 uppercase tracking-wider block">{t('pages.adminUsersEmployeeId')}</label>
                   <input 
                     type="text" 
                     value={formNim}
                     onChange={e => setFormNim(e.target.value)}
-                    placeholder="Contoh: 11230009"
+                    placeholder={t('pages.adminUsersIdExample')}
                     className="w-full text-xs px-4 py-2.5 border border-gray-250 rounded-xl focus:border-[#062863] focus:outline-none transition-all text-gray-800 font-bold"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[9px] font-extrabold text-gray-400 uppercase tracking-wider block">Hak Akses (Role)</label>
+                  <label className="text-[9px] font-extrabold text-gray-400 uppercase tracking-wider block">{t('pages.adminUsersAccessRole')}</label>
                   <select 
                     value={formRole}
                     onChange={e => setFormRole(e.target.value as any)}
                     className="w-full text-xs px-4 py-2.5 border border-gray-250 bg-white rounded-xl focus:border-[#062863] focus:outline-none transition-all text-gray-800 font-bold cursor-pointer"
                   >
-                    <option value="mahasiswa">Mahasiswa</option>
-                    <option value="panitia">Panitia</option>
-                    <option value="admin">Administrator</option>
+                    <option value="mahasiswa">{t('pages.adminUsersStudents')}</option>
+                    <option value="panitia">{t('pages.adminUsersCommittee')}</option>
+                    <option value="admin">{t('pages.adminUsersAdmins')}</option>
                   </select>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[9px] font-extrabold text-gray-400 uppercase tracking-wider block">Program Studi</label>
+                  <label className="text-[9px] font-extrabold text-gray-400 uppercase tracking-wider block">{t('pages.adminUsersProgram')}</label>
                   <select 
                     value={formProdi}
                     onChange={e => setFormProdi(e.target.value)}
@@ -718,14 +720,14 @@ export default function AdminPengguna() {
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[9px] font-extrabold text-gray-400 uppercase tracking-wider block">Status Akun</label>
+                  <label className="text-[9px] font-extrabold text-gray-400 uppercase tracking-wider block">{t('pages.adminUsersStatus')}</label>
                   <select 
                     value={formStatus}
                     onChange={e => setFormStatus(e.target.value)}
                     className="w-full text-xs px-4 py-2.5 border border-gray-250 bg-white rounded-xl focus:border-[#062863] focus:outline-none transition-all text-gray-800 font-bold cursor-pointer"
                   >
-                    <option value="Aktif">Aktif</option>
-                    <option value="Inaktif">Nonaktif</option>
+                    <option value="Aktif">{t('pages.adminUsersActiveStatus')}</option>
+                    <option value="Inaktif">{t('pages.adminUsersInactiveStatus')}</option>
                   </select>
                 </div>
               </div>
@@ -735,7 +737,7 @@ export default function AdminPengguna() {
                 disabled={btnLoading}
                 className="w-full py-3 bg-[#062863] hover:bg-[#1B2D5B] text-white font-extrabold text-[10px] uppercase rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1.5 font-bold disabled:opacity-50 mt-4"
               >
-                {btnLoading ? 'Memperbarui...' : 'Simpan Perubahan'}
+                {btnLoading ? t('pages.adminUsersUpdating') : t('pages.adminUsersSaveChanges')}
               </button>
             </form>
           </div>

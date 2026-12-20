@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
+import { useLanguage } from '@/context/LanguageContext';
 import { createKegiatan } from '@/lib/dataStore';
 import { 
   ArrowLeft, 
@@ -17,6 +18,7 @@ import PanitiaSidebar from '@/components/PanitiaSidebar';
 
 export default function TambahSeminar() {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const router = useRouter();
 
   useEffect(() => {
@@ -63,7 +65,7 @@ export default function TambahSeminar() {
     const file = e.target.files?.[0];
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      setErrorMsg('File poster harus berupa gambar.');
+      setErrorMsg(t('pages.panitiaPosterMustBeImage'));
       return;
     }
 
@@ -84,19 +86,19 @@ export default function TambahSeminar() {
 
       if (response.ok && payload?.data?.url) {
         setImageUrl(payload.data.url);
-        setSuccessMsg('Poster berhasil diunggah ke server!');
+        setSuccessMsg(t('pages.panitiaPosterUploaded'));
         setTimeout(() => setSuccessMsg(''), 3000);
         setUploading(false);
         return;
       }
-      setErrorMsg(payload?.error || 'Gagal mengunggah poster ke server.');
+      setErrorMsg(payload?.error || t('pages.panitiaPosterUploadFailed'));
     } catch (err) {
       console.warn("Local poster upload failed, falling back to base64 loader", err);
     }
 
     // The MySQL image_url column is TEXT, so only small files fit as a data URL.
     if (file.size > 48_000) {
-      setErrorMsg('Unggah poster gagal dan ukuran poster terlalu besar untuk disimpan di MySQL. Masukkan URL poster atau pilih gambar di bawah 48 KB.');
+      setErrorMsg(t('pages.panitiaPosterTooLarge'));
       setUploading(false);
       return;
     }
@@ -105,22 +107,22 @@ export default function TambahSeminar() {
       const reader = new FileReader();
       reader.onload = () => {
         if (typeof reader.result !== 'string') {
-          setErrorMsg('Gagal membaca file poster.');
+          setErrorMsg(t('pages.panitiaPosterReadFailed'));
           setUploading(false);
           return;
         }
         setImageUrl(reader.result);
-        setSuccessMsg('Poster siap disimpan bersama data kegiatan.');
+        setSuccessMsg(t('pages.panitiaPosterReady'));
         setTimeout(() => setSuccessMsg(''), 3000);
       };
       reader.onerror = () => {
-        setErrorMsg('Gagal membaca file poster.');
+        setErrorMsg(t('pages.panitiaPosterReadFailed'));
         setUploading(false);
       };
       reader.onloadend = () => setUploading(false);
       reader.readAsDataURL(file);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? `Gagal memuat poster: ${err.message}` : 'Gagal memuat poster.');
+      setErrorMsg(err instanceof Error ? `${t('pages.panitiaPosterLoadFailed')}: ${err.message}` : t('pages.panitiaPosterLoadFailed'));
       setUploading(false);
     }
   };
@@ -133,7 +135,7 @@ export default function TambahSeminar() {
   const handleSubmit = async (e: React.FormEvent, isDraft = false) => {
     e.preventDefault();
     if (!title.trim() || !date || !time) {
-      setErrorMsg('Nama, tanggal, dan waktu kegiatan wajib diisi.');
+      setErrorMsg(t('pages.panitiaRequiredEventFields'));
       return;
     }
     setSaving(true);
@@ -159,12 +161,12 @@ export default function TambahSeminar() {
       });
 
       setSuccessMsg(isDraft
-        ? '✅ Draft kegiatan berhasil disimpan!'
-        : `✅ Kegiatan berhasil diajukan ke Admin untuk verifikasi!`
+        ? t('pages.panitiaDraftSaved')
+        : t('pages.panitiaEventSubmitted')
       );
       setTimeout(() => { router.push('/panitia/kelola-seminar'); }, 2000);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Terjadi kesalahan. Silakan coba lagi.');
+      setErrorMsg(err instanceof Error ? err.message : t('pages.genericError'));
     } finally {
       setSaving(false);
     }
@@ -173,7 +175,7 @@ export default function TambahSeminar() {
 
 
   const committeeName = user?.nama || "Dr. Aris Setiawan";
-  const committeeInfo = "Dekan Akademik";
+  const committeeInfo = t('pages.panitiaAcademicDean');
   const committeeAvatar = user?.avatar_url || "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&auto=format&fit=crop&q=80";
 
   return (
@@ -192,7 +194,7 @@ export default function TambahSeminar() {
               onClick={() => router.push('/panitia/dashboard')}
               className="flex items-center gap-2 text-xs font-bold text-gray-500 hover:text-[#062863] transition-all cursor-pointer ml-12 lg:ml-0"
             >
-              <ArrowLeft className="w-4 h-4" /> Kembali
+              <ArrowLeft className="w-4 h-4" /> {t('common.back')}
             </button>
           </div>
 
@@ -215,7 +217,7 @@ export default function TambahSeminar() {
               <div className="relative h-9 w-9 overflow-hidden rounded-full border border-gray-200 shadow-sm bg-slate-100">
                 <img 
                   src={committeeAvatar} 
-                  alt="Profile Avatar" 
+                  alt={t('pages.profileAvatar')}
                   className="w-full h-full object-cover"
                 />
               </div>
@@ -229,10 +231,10 @@ export default function TambahSeminar() {
           {/* HERO BANNER */}
           <div className="bg-[#001F54] text-white p-8 md:p-10 rounded-[32px] shadow-xl relative overflow-hidden">
             <div className="space-y-1 z-10 relative">
-              <p className="text-[8px] font-extrabold tracking-wider text-amber-500 uppercase">🛡️ Portal Administrasi</p>
-              <h1 className="text-xl md:text-2xl font-black font-display tracking-tight mt-1">Buat Kegiatan Akademik Baru</h1>
+              <p className="text-[8px] font-extrabold tracking-wider text-amber-500 uppercase">🛡️ {t('pages.panitiaAdministrationPortal')}</p>
+              <h1 className="text-xl md:text-2xl font-black font-display tracking-tight mt-1">{t('pages.panitiaNewEventTitle')}</h1>
               <p className="text-xs text-white/80 leading-relaxed font-medium mt-1">
-                Lengkapi detail informasi kegiatan di bawah ini untuk mempublikasikan seminar, workshop, atau simposium akademik Anda ke seluruh ekosistem UINova.
+                {t('pages.panitiaNewEventDescription')}
               </p>
             </div>
           </div>
@@ -259,17 +261,17 @@ export default function TambahSeminar() {
               {/* SECTION 1: INFORMASI DASAR */}
               <div className="bg-white rounded-[32px] border border-gray-150 p-6 md:p-8 shadow-sm space-y-5">
                 <h3 className="font-extrabold text-xs text-[#062863] tracking-wide uppercase flex items-center gap-2">
-                  ℹ️ Informasi Dasar
+                  ℹ️ {t('pages.panitiaBasicInformation')}
                 </h3>
                 
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-[9px] font-extrabold text-[#062863] uppercase tracking-wider mb-2">Nama Kegiatan</label>
+                    <label className="block text-[9px] font-extrabold text-[#062863] uppercase tracking-wider mb-2">{t('pages.panitiaEventName')}</label>
                     <input 
                       type="text" 
                       required 
                       maxLength={255}
-                      placeholder="Contoh: Simposium Internasional Teknologi Blockchain"
+                      placeholder={t('pages.panitiaEventNamePlaceholder')}
                       value={title}
                       onChange={(e) => setTitle(e.target.value)}
                       className="w-full text-xs px-4 py-3.5 border border-gray-200 bg-gray-50/50 rounded-xl focus:border-[#062863] focus:bg-white focus:outline-none transition-all text-gray-800"
@@ -277,11 +279,11 @@ export default function TambahSeminar() {
                   </div>
 
                   <div>
-                    <label className="block text-[9px] font-extrabold text-[#062863] uppercase tracking-wider mb-2">Tema</label>
+                    <label className="block text-[9px] font-extrabold text-[#062863] uppercase tracking-wider mb-2">{t('pages.panitiaEventTheme')}</label>
                     <input
                       type="text"
                       maxLength={255}
-                      placeholder="Tema kegiatan (opsional)"
+                      placeholder={t('pages.panitiaOptionalTheme')}
                       value={theme}
                       onChange={(e) => setTheme(e.target.value)}
                       className="w-full text-xs px-4 py-3.5 border border-gray-200 bg-gray-50/50 rounded-xl focus:border-[#062863] focus:bg-white focus:outline-none transition-all text-gray-800"
@@ -290,21 +292,21 @@ export default function TambahSeminar() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
-                      <label className="block text-[9px] font-extrabold text-[#062863] uppercase tracking-wider mb-2">Kategori</label>
+                      <label className="block text-[9px] font-extrabold text-[#062863] uppercase tracking-wider mb-2">{t('pages.panitiaCategory')}</label>
                       <select 
                         value={type}
                         onChange={(e) => setType(e.target.value)}
                         className="w-full text-xs px-4 py-3.5 border border-gray-200 bg-gray-50/50 rounded-xl focus:border-[#062863] focus:bg-white focus:outline-none transition-all text-gray-800 cursor-pointer"
                       >
-                        <option value="Seminar">Seminar</option>
-                        <option value="Webinar">Webinar</option>
-                        <option value="Workshop">Workshop</option>
-                        <option value="Konferensi">Konferensi</option>
+                        <option value="Seminar">{t('pages.panitiaCategorySeminar')}</option>
+                        <option value="Webinar">{t('pages.panitiaCategoryWebinar')}</option>
+                        <option value="Workshop">{t('pages.panitiaCategoryWorkshop')}</option>
+                        <option value="Konferensi">{t('pages.panitiaCategoryConference')}</option>
                       </select>
                     </div>
 
                     <div>
-                      <label className="block text-[9px] font-extrabold text-[#062863] uppercase tracking-wider mb-2">Fakultas</label>
+                      <label className="block text-[9px] font-extrabold text-[#062863] uppercase tracking-wider mb-2">{t('pages.panitiaFaculty')}</label>
                       <select 
                         value={faculty}
                         onChange={(e) => setFaculty(e.target.value)}
@@ -315,7 +317,7 @@ export default function TambahSeminar() {
                     </div>
 
                     <div>
-                      <label className="block text-[9px] font-extrabold text-[#062863] uppercase tracking-wider mb-2">Program Studi</label>
+                      <label className="block text-[9px] font-extrabold text-[#062863] uppercase tracking-wider mb-2">{t('pages.panitiaStudyProgram')}</label>
                       <select 
                         value={prodiOpt}
                         onChange={(e) => setProdiOpt(e.target.value)}
@@ -338,13 +340,13 @@ export default function TambahSeminar() {
               {/* SECTION 2: WAKTU & LOKASI */}
               <div className="bg-white rounded-[32px] border border-gray-150 p-6 md:p-8 shadow-sm space-y-5">
                 <h3 className="font-extrabold text-xs text-[#062863] tracking-wide uppercase flex items-center gap-2">
-                  📅 Waktu & Lokasi
+                  📅 {t('pages.panitiaTimeAndLocation')}
                 </h3>
 
                 <div className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                     <div>
-                      <label className="block text-[9px] font-extrabold text-[#062863] uppercase tracking-wider mb-2">Tanggal</label>
+                      <label className="block text-[9px] font-extrabold text-[#062863] uppercase tracking-wider mb-2">{t('pages.panitiaDate')}</label>
                       <input 
                         type="date" 
                         required
@@ -355,7 +357,7 @@ export default function TambahSeminar() {
                     </div>
 
                     <div>
-                      <label className="block text-[9px] font-extrabold text-[#062863] uppercase tracking-wider mb-2">Waktu Mulai</label>
+                      <label className="block text-[9px] font-extrabold text-[#062863] uppercase tracking-wider mb-2">{t('pages.panitiaStartTime')}</label>
                       <input 
                         type="time" 
                         required
@@ -366,7 +368,7 @@ export default function TambahSeminar() {
                     </div>
 
                     <div>
-                      <label className="block text-[9px] font-extrabold text-[#062863] uppercase tracking-wider mb-2">Kuota Peserta</label>
+                      <label className="block text-[9px] font-extrabold text-[#062863] uppercase tracking-wider mb-2">{t('pages.panitiaParticipantQuota')}</label>
                       <input 
                         type="number" 
                         min={1}
@@ -379,7 +381,7 @@ export default function TambahSeminar() {
                     </div>
 
                     <div>
-                      <label className="block text-[9px] font-extrabold text-[#062863] uppercase tracking-wider mb-2">Biaya Pendaftaran</label>
+                      <label className="block text-[9px] font-extrabold text-[#062863] uppercase tracking-wider mb-2">{t('pages.panitiaRegistrationFee')}</label>
                       <input
                         type="number"
                         min="0"
@@ -393,11 +395,11 @@ export default function TambahSeminar() {
                   </div>
 
                   <div>
-                    <label className="block text-[9px] font-extrabold text-[#062863] uppercase tracking-wider mb-2">Lokasi / Ruangan</label>
+                    <label className="block text-[9px] font-extrabold text-[#062863] uppercase tracking-wider mb-2">{t('pages.panitiaRoomLocation')}</label>
                     <input 
                       type="text" 
                       maxLength={255}
-                      placeholder="Contoh: Gedung Rektorat Lt. 3, Aula Utama"
+                      placeholder={t('pages.panitiaLocationPlaceholder')}
                       value={location}
                       onChange={(e) => setLocation(e.target.value)}
                       className="w-full text-xs px-4 py-3.5 border border-gray-200 bg-gray-50/50 rounded-xl focus:border-[#062863] focus:bg-white focus:outline-none transition-all text-gray-800"
@@ -409,12 +411,12 @@ export default function TambahSeminar() {
               {/* SECTION 3: DETAIL KEGIATAN */}
               <div className="bg-white rounded-[32px] border border-gray-150 p-6 md:p-8 shadow-sm space-y-5">
                 <h3 className="font-extrabold text-xs text-[#062863] tracking-wide uppercase flex items-center gap-2">
-                  📄 Detail Kegiatan
+                  📄 {t('pages.panitiaEventDetailsSection')}
                 </h3>
 
                 <div className="space-y-4">
                   <div className="rounded-xl border border-blue-100 bg-blue-50/60 p-4 text-xs text-[#062863]">
-                    Narasumber dikelola per sesi melalui menu <strong>Rundown Acara</strong> setelah kegiatan dibuat.
+                    {t('pages.panitiaSpeakerManagedInRundown')}
                   </div>
 
                   <label className="flex items-center gap-2 text-xs text-gray-700">
@@ -423,15 +425,15 @@ export default function TambahSeminar() {
                       checked={paperSubmission}
                       onChange={(e) => setPaperSubmission(e.target.checked)}
                     />
-                    Membuka pengumpulan makalah
+                    {t('pages.panitiaOpenPaperSubmission')}
                   </label>
 
                   <div>
-                    <label className="block text-[9px] font-extrabold text-[#062863] uppercase tracking-wider mb-2">Deskripsi Lengkap</label>
+                    <label className="block text-[9px] font-extrabold text-[#062863] uppercase tracking-wider mb-2">{t('pages.panitiaFullDescription')}</label>
                     <textarea 
                       maxLength={65000}
                       rows={5}
-                      placeholder="Jelaskan tujuan, materi, dan manfaat kegiatan ini..."
+                      placeholder={t('pages.panitiaDescriptionPlaceholder')}
                       value={description}
                       onChange={(e) => setDescription(e.target.value)}
                       className="w-full text-xs px-4 py-3.5 border border-gray-200 bg-gray-50/50 rounded-xl focus:border-[#062863] focus:bg-white focus:outline-none transition-all text-gray-800"
@@ -439,7 +441,7 @@ export default function TambahSeminar() {
                   </div>
 
                   <div>
-                    <label className="block text-[9px] font-extrabold text-[#062863] uppercase tracking-wider mb-2">Link Gambar Poster</label>
+                    <label className="block text-[9px] font-extrabold text-[#062863] uppercase tracking-wider mb-2">{t('pages.panitiaPosterImageLink')}</label>
                     <input 
                       type="url" 
                       placeholder="https://images.unsplash.com/..."
@@ -450,7 +452,7 @@ export default function TambahSeminar() {
                   </div>
 
                   <div>
-                    <label className="block text-[9px] font-extrabold text-[#062863] uppercase tracking-wider mb-2">Upload Poster Kegiatan</label>
+                    <label className="block text-[9px] font-extrabold text-[#062863] uppercase tracking-wider mb-2">{t('pages.panitiaUploadPoster')}</label>
                     <input 
                       type="file" 
                       ref={fileInputRef}
@@ -466,8 +468,8 @@ export default function TambahSeminar() {
                         <UploadCloud className="w-6 h-6" />
                       </div>
                       <div>
-                        <p className="text-xs font-bold text-[#062863]">Klik untuk memilih file poster</p>
-                        <p className="text-[9px] text-gray-400 mt-1">Format: JPG, PNG, atau GIF (Maks. 5MB)</p>
+                        <p className="text-xs font-bold text-[#062863]">{t('pages.panitiaChoosePosterFile')}</p>
+                        <p className="text-[9px] text-gray-400 mt-1">{t('pages.panitiaPosterFormats')}</p>
                       </div>
                     </div>
                   </div>
@@ -482,7 +484,7 @@ export default function TambahSeminar() {
               {/* LIVE PREVIEW BOX */}
               <div className="bg-white rounded-[32px] border border-gray-150 p-6 shadow-sm space-y-6">
                 <h3 className="font-extrabold text-xs text-[#062863] tracking-wide uppercase flex items-center gap-1.5">
-                  👁️ Pratinjau Kegiatan
+                  👁️ {t('pages.panitiaEventPreview')}
                 </h3>
 
                 {/* Mock card matching UINova details card layout */}
@@ -490,12 +492,12 @@ export default function TambahSeminar() {
                   {/* Poster view area */}
                   <div className="h-44 bg-slate-100 flex flex-col items-center justify-center border-b border-gray-100 p-4 text-center relative">
                     {imageUrl ? (
-                      <img src={imageUrl} alt="Poster preview" className="w-full h-full object-cover absolute inset-0" />
+                      <img src={imageUrl} alt={t('pages.panitiaEventPoster')} className="w-full h-full object-cover absolute inset-0" />
                     ) : (
                       <>
-                        <span className="bg-[#9A7828] text-white text-[8px] font-extrabold px-2.5 py-0.5 rounded-full absolute top-3 left-3 uppercase tracking-wider">{type}</span>
+                        <span className="bg-[#9A7828] text-white text-[8px] font-extrabold px-2.5 py-0.5 rounded-full absolute top-3 left-3 uppercase tracking-wider">{type === 'Seminar' ? t('pages.panitiaCategorySeminar') : type === 'Webinar' ? t('pages.panitiaCategoryWebinar') : type === 'Workshop' ? t('pages.panitiaCategoryWorkshop') : t('pages.panitiaCategoryConference')}</span>
                         <div className="w-8 h-8 rounded-lg bg-gray-200/80 flex items-center justify-center text-gray-400 mb-2">🖼️</div>
-                        <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest">Poster Belum Diunggah</p>
+                        <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest">{t('pages.panitiaPosterNotUploaded')}</p>
                       </>
                     )}
                   </div>
@@ -507,18 +509,18 @@ export default function TambahSeminar() {
                         🏢 {faculty}
                       </p>
                       <h4 className="text-sm font-black text-[#062863] leading-snug font-display">
-                        {title || 'Judul Kegiatan Muncul di Sini'}
+                        {title || t('pages.panitiaEventTitlePlaceholder')}
                       </h4>
                     </div>
 
                     <div className="grid grid-cols-2 gap-3.5 border-t border-b border-gray-100/60 py-3.5">
                       <div className="space-y-1">
-                        <span className="text-[8px] text-gray-400 font-extrabold uppercase flex items-center gap-1"><Calendar className="w-3 h-3" /> Tanggal</span>
+                        <span className="text-[8px] text-gray-400 font-extrabold uppercase flex items-center gap-1"><Calendar className="w-3 h-3" /> {t('pages.panitiaDate')}</span>
                         <p className="text-[10px] text-gray-700 font-bold leading-none">{date || '-- / -- / ----'}</p>
                       </div>
                       <div className="space-y-1">
-                        <span className="text-[8px] text-gray-400 font-extrabold uppercase flex items-center gap-1"><MapPin className="w-3 h-3" /> Lokasi</span>
-                        <p className="text-[10px] text-gray-700 font-bold leading-none truncate">{location || 'Pilih Lokasi'}</p>
+                        <span className="text-[8px] text-gray-400 font-extrabold uppercase flex items-center gap-1"><MapPin className="w-3 h-3" /> {t('pages.panitiaLocation')}</span>
+                        <p className="text-[10px] text-gray-700 font-bold leading-none truncate">{location || t('pages.panitiaChooseLocation')}</p>
                       </div>
                     </div>
 
@@ -527,8 +529,8 @@ export default function TambahSeminar() {
                         👤
                       </div>
                       <div>
-                        <span className="text-[8px] text-[#9A7828] font-extrabold uppercase tracking-wide">Narasumber Utama</span>
-                        <p className="text-[10px] font-bold text-[#062863] leading-none">Atur di Rundown Acara</p>
+                        <span className="text-[8px] text-[#9A7828] font-extrabold uppercase tracking-wide">{t('pages.panitiaMainSpeaker')}</span>
+                        <p className="text-[10px] font-bold text-[#062863] leading-none">{t('pages.panitiaSetInRundown')}</p>
                       </div>
                     </div>
 
@@ -536,7 +538,7 @@ export default function TambahSeminar() {
                       type="button"
                       className="w-full text-center py-3 bg-[#EEF2FF] hover:bg-[#E0E7FF] text-[#062863] font-black text-[10px] uppercase rounded-xl transition-all cursor-not-allowed tracking-wider"
                     >
-                      Daftar Sekarang
+                      {t('pages.panitiaListNow')}
                     </button>
                   </div>
                 </div>
@@ -546,7 +548,7 @@ export default function TambahSeminar() {
               <div className="bg-amber-50/50 border border-amber-100 rounded-[24px] p-5 flex items-start gap-3">
                 <AlertTriangle className="w-5 h-5 text-[#9A7828] shrink-0 mt-0.5" />
                 <p className="text-[10px] text-gray-500 font-semibold leading-relaxed">
-                  Pastikan semua data sudah sesuai sebelum melakukan publikasi akhir. Pengajuan yang dipublikasikan akan melalui proses verifikasi oleh Dekan Akademik terlebih dahulu.
+                  {t('pages.panitiaPublishWarning')}
                 </p>
               </div>
 
@@ -561,7 +563,7 @@ export default function TambahSeminar() {
               disabled={saving || uploading}
               className="px-6 py-3 border border-gray-200 bg-white hover:bg-gray-50 text-[#062863] font-extrabold rounded-2xl text-xs transition-all shadow-sm cursor-pointer"
             >
-              Simpan Draft
+              {t('pages.panitiaSaveDraft')}
             </button>
             
             <button
@@ -569,7 +571,7 @@ export default function TambahSeminar() {
               disabled={saving || uploading}
               className="px-6 py-3 bg-[#062863] hover:bg-[#1B2D5B] text-white font-extrabold rounded-2xl text-xs transition-all shadow-md cursor-pointer uppercase tracking-wider"
             >
-              {saving ? 'Memproses...' : 'Publikasikan Kegiatan'}
+              {saving ? t('pages.panitiaProcessing') : t('pages.panitiaPublishEvent')}
             </button>
           </div>
 

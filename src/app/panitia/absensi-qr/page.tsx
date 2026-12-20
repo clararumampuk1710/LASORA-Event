@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
+import { useLanguage } from '@/context/LanguageContext';
 import { 
   Search, 
   Bell, 
@@ -73,6 +74,7 @@ interface HistoryRecord {
 
 export default function PanitiaAbsensiQr() {
   const { user } = useAuth('panitia');
+  const { t, language } = useLanguage();
   const router = useRouter();
 
   // Sidebar collapse state
@@ -177,9 +179,14 @@ export default function PanitiaAbsensiQr() {
   const activeHistory = historyRecords.find(h => h.id === selectedHistoryId) || historyRecords[0];
 
 
-  const committeeName = user?.nama || "Admin Academic";
-  const committeeInfo = "Admin FST";
+  const committeeName = user?.nama || t('pages.panitiaAdminAcademic');
   const committeeAvatar = user?.avatar_url || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80";
+  const formatDate = (date: string) => {
+    const parsedDate = new Date(/^\d{4}-\d{2}-\d{2}$/.test(date) ? `${date}T00:00:00` : date);
+    return date && !Number.isNaN(parsedDate.getTime())
+      ? parsedDate.toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+      : date;
+  };
 
   return (
     <div className="flex min-h-screen bg-[#FAF8F5] font-sans text-[#0A2540]">
@@ -195,7 +202,7 @@ export default function PanitiaAbsensiQr() {
           <div className="relative w-full max-w-[220px] sm:max-w-md ml-12 lg:ml-0">
             <input 
               type="text" 
-              placeholder="Cari kegiatan..." 
+              placeholder={t('pages.panitiaSearchEvent')}
               value={showHistory ? historySearchQuery : searchQuery}
               onChange={(e) => {
                 if (showHistory) {
@@ -225,12 +232,12 @@ export default function PanitiaAbsensiQr() {
             >
               <div className="text-right hidden sm:block">
                 <p className="text-xs font-black text-[#062863] font-display leading-tight">{committeeName}</p>
-                <p className="text-[8px] text-gray-400 font-extrabold uppercase tracking-wider">{committeeInfo}</p>
+                <p className="text-[8px] text-gray-400 font-extrabold uppercase tracking-wider">{t('pages.panitiaAdminFst')}</p>
               </div>
               <div className="relative h-9 w-9 overflow-hidden rounded-full border border-gray-200 shadow-sm bg-slate-100">
                 <img 
                   src={committeeAvatar} 
-                  alt="Profile Avatar" 
+                  alt={t('pages.profileAvatar')}
                   className="w-full h-full object-cover"
                 />
               </div>
@@ -248,9 +255,9 @@ export default function PanitiaAbsensiQr() {
               {/* HERO BANNER CARD */}
               <div className="bg-[#002D72] text-white p-8 rounded-[32px] shadow-xl relative overflow-hidden flex flex-col sm:flex-row sm:items-center justify-between gap-6">
                 <div className="space-y-1.5 z-10">
-                  <h1 className="text-2xl font-black font-display tracking-tight leading-none">Kelola Absensi QR</h1>
+                  <h1 className="text-2xl font-black font-display tracking-tight leading-none">{t('pages.panitiaAbsensiQrTitle')}</h1>
                   <p className="text-xs text-white/85 leading-relaxed font-medium mt-1">
-                    Pilih kegiatan akademik, generate QR Code absensi, dan pantau kehadiran peserta secara real-time.
+                    {t('pages.panitiaAbsensiQrIntro')}
                   </p>
                 </div>
               </div>
@@ -258,7 +265,7 @@ export default function PanitiaAbsensiQr() {
               {/* PILIH KEGIATAN CARD */}
               <div className="bg-white rounded-[32px] border border-gray-150 p-6 md:p-8 shadow-sm space-y-6">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <h3 className="font-extrabold text-base text-[#062863] font-display">Pilih Kegiatan</h3>
+                  <h3 className="font-extrabold text-base text-[#062863] font-display">{t('pages.panitiaChooseEvent')}</h3>
                   
                   <div className="flex items-center gap-3 w-full max-w-sm justify-end">
                     <div className="relative w-full max-w-[180px]">
@@ -269,7 +276,7 @@ export default function PanitiaAbsensiQr() {
                           setSearchQuery(e.target.value);
                           setCurrentPage(1);
                         }}
-                        placeholder="Cari kegiatan..." 
+                        placeholder={t('pages.panitiaSearchEvent')}
                         className="w-full rounded-xl border border-gray-250 bg-gray-50/50 py-2 pl-8 pr-4 text-[10px] focus:outline-none focus:border-[#062863] text-gray-800"
                       />
                       <Search className="absolute left-2.5 top-1/2 h-3 w-3 -translate-y-1/2 text-gray-400" />
@@ -283,11 +290,11 @@ export default function PanitiaAbsensiQr() {
                       }}
                       className="px-3 py-2 border border-gray-250 bg-white rounded-xl text-[10px] font-bold text-[#062863] focus:outline-none focus:border-[#062863] cursor-pointer h-[34px] w-[140px]"
                     >
-                      <option value="Semua">Semua Kategori</option>
-                      <option value="Seminar">Seminar</option>
-                      <option value="Webinar">Webinar</option>
-                      <option value="Workshop">Workshop</option>
-                      <option value="Kuliah Umum">Kuliah Umum</option>
+                      <option value="Semua">{t('pages.panitiaCategoryAll')}</option>
+                      <option value="Seminar">{t('pages.panitiaCategorySeminar')}</option>
+                      <option value="Webinar">{t('pages.panitiaCategoryWebinar')}</option>
+                      <option value="Workshop">{t('pages.panitiaCategoryWorkshop')}</option>
+                      <option value="Kuliah Umum">{t('pages.panitiaCategoryLecture')}</option>
                     </select>
                   </div>
                 </div>
@@ -296,13 +303,13 @@ export default function PanitiaAbsensiQr() {
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
                       <tr className="border-b border-gray-100 text-gray-400 font-bold uppercase tracking-wider text-[9px] pb-3">
-                        <th className="py-3">Poster</th>
-                        <th className="py-3">Nama Kegiatan</th>
-                        <th className="py-3">Kategori</th>
-                        <th className="py-3">Tanggal</th>
-                        <th className="py-3">Kuota</th>
-                        <th className="py-3">Status</th>
-                        <th className="py-3 text-right">Aksi</th>
+                        <th className="py-3">{t('pages.panitiaEventPoster')}</th>
+                        <th className="py-3">{t('pages.panitiaEventName')}</th>
+                        <th className="py-3">{t('pages.panitiaCategory')}</th>
+                        <th className="py-3">{t('pages.panitiaDate')}</th>
+                        <th className="py-3">{t('pages.panitiaQuota')}</th>
+                        <th className="py-3">{t('pages.panitiaStatus')}</th>
+                        <th className="py-3 text-right">{t('pages.panitiaActions')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-50 text-gray-600 font-medium">
@@ -310,29 +317,29 @@ export default function PanitiaAbsensiQr() {
                         <tr key={act.id} className="hover:bg-gray-50/50 transition-all">
                           <td className="py-4">
                             <div className="w-12 h-12 rounded-xl overflow-hidden shadow-sm border border-gray-150 relative bg-slate-50">
-                              <img src={act.image_url} alt="poster" className="w-full h-full object-cover" />
+                              <img src={act.image_url} alt={t('pages.panitiaEventPoster')} className="w-full h-full object-cover" />
                             </div>
                           </td>
                           <td className="py-4 font-bold text-[#062863] line-clamp-2 max-w-[200px]">{act.judul}</td>
-                          <td className="py-4 font-semibold text-[10px] text-gray-500">{act.kategori}</td>
-                          <td className="py-4 font-semibold text-[10px] text-gray-500">{act.tanggal}</td>
+                          <td className="py-4 font-semibold text-[10px] text-gray-500">{act.kategori === 'Seminar' ? t('pages.categorySeminar') : act.kategori === 'Webinar' ? t('pages.categoryWebinar') : act.kategori === 'Workshop' ? t('pages.categoryWorkshop') : act.kategori === 'Kuliah Umum' ? t('pages.categoryLecture') : act.kategori === 'Konferensi' ? t('pages.categoryConference') : act.kategori}</td>
+                          <td className="py-4 font-semibold text-[10px] text-gray-500">{formatDate(act.tanggal)}</td>
                           <td className="py-4 font-semibold text-[10px] text-gray-500">{act.kuota}</td>
                           <td className="py-4">
                             <span className="px-2.5 py-0.5 rounded-full text-[8px] font-black uppercase border bg-emerald-50 text-emerald-700 border-emerald-100">
-                              Berlangsung
+                              {t('pages.panitiaOngoing')}
                             </span>
                           </td>
                           <td className="py-4 text-right">
                             {selectedId === act.id ? (
                               <button className="bg-[#062863] text-white font-extrabold px-4 py-2 rounded-xl text-[9px] uppercase tracking-wider shadow-sm">
-                                Terpilih
+                                {t('pages.panitiaQrSelected')}
                               </button>
                             ) : (
                               <button 
                                 onClick={() => { setSelectedId(act.id); setActiveToken(''); }}
                                 className="border border-gray-200 hover:bg-gray-50 text-[#062863] font-extrabold px-4 py-2 rounded-xl text-[9px] uppercase tracking-wider cursor-pointer"
                               >
-                                Pilih Kegiatan
+                                {t('pages.panitiaChooseEvent')}
                               </button>
                             )}
                           </td>
@@ -345,7 +352,7 @@ export default function PanitiaAbsensiQr() {
                   {mainTotalPages > 1 && (
                     <div className="flex items-center justify-between pt-4 border-t border-gray-100 text-xs">
                       <span className="text-[10px] font-bold text-gray-400">
-                        Menampilkan {mainIndexOfFirst + 1} - {Math.min(mainIndexOfLast, filteredActivities.length)} dari {filteredActivities.length} kegiatan
+                        {t('pages.panitiaShowingRange').replace('{from}', String(mainIndexOfFirst + 1)).replace('{to}', String(Math.min(mainIndexOfLast, filteredActivities.length))).replace('{total}', String(filteredActivities.length))}
                       </span>
                       <div className="flex items-center gap-2">
                         <button
@@ -353,7 +360,7 @@ export default function PanitiaAbsensiQr() {
                           disabled={currentPage === 1}
                           className="px-2.5 py-1.5 rounded-lg border border-gray-250 hover:bg-gray-50 text-[10px] font-bold text-gray-600 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                         >
-                          Sebelumnya
+                          {t('pages.previous')}
                         </button>
                         {Array.from({ length: mainTotalPages }, (_, i) => i + 1).map((p) => (
                           <button
@@ -373,7 +380,7 @@ export default function PanitiaAbsensiQr() {
                           disabled={currentPage === mainTotalPages}
                           className="px-2.5 py-1.5 rounded-lg border border-gray-250 hover:bg-gray-50 text-[10px] font-bold text-gray-600 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                         >
-                          Selanjutnya
+                          {t('pages.next')}
                         </button>
                       </div>
                     </div>
@@ -388,30 +395,30 @@ export default function PanitiaAbsensiQr() {
                 <div className="bg-white rounded-[32px] border border-gray-150 p-6 md:p-8 shadow-sm flex flex-col justify-between">
                   <div className="space-y-6">
                     <div className="bg-[#002D72] text-white p-6 rounded-3xl">
-                      <h3 className="font-extrabold text-sm uppercase tracking-wider text-white/50">Detail Kegiatan</h3>
+                      <h3 className="font-extrabold text-sm uppercase tracking-wider text-white/50">{t('pages.panitiaEventDetails')}</h3>
                       <h4 className="text-lg font-black font-display mt-2 leading-tight">{activeEvent.judul}</h4>
                       <p className="text-[10px] text-white/60 font-semibold mt-1">ID: {activeEvent.id}</p>
                     </div>
 
                     <div className="grid grid-cols-2 gap-4 text-xs font-semibold text-gray-500">
                       <div>
-                        <span className="text-[9px] text-gray-400 font-extrabold uppercase">Kategori</span>
-                        <p className="text-[#062863] font-bold mt-0.5">{activeEvent.kategori}</p>
+                        <span className="text-[9px] text-gray-400 font-extrabold uppercase">{t('pages.panitiaCategory')}</span>
+                        <p className="text-[#062863] font-bold mt-0.5">{activeEvent.kategori === 'Seminar' ? t('pages.categorySeminar') : activeEvent.kategori === 'Webinar' ? t('pages.categoryWebinar') : activeEvent.kategori === 'Workshop' ? t('pages.categoryWorkshop') : activeEvent.kategori === 'Kuliah Umum' ? t('pages.categoryLecture') : activeEvent.kategori === 'Konferensi' ? t('pages.categoryConference') : activeEvent.kategori}</p>
                       </div>
                       <div>
-                        <span className="text-[9px] text-gray-400 font-extrabold uppercase">Tanggal</span>
-                        <p className="text-[#062863] font-bold mt-0.5">{activeEvent.tanggal}</p>
+                        <span className="text-[9px] text-gray-400 font-extrabold uppercase">{t('pages.panitiaDate')}</span>
+                        <p className="text-[#062863] font-bold mt-0.5">{formatDate(activeEvent.tanggal)}</p>
                       </div>
                       <div>
-                        <span className="text-[9px] text-gray-400 font-extrabold uppercase">Waktu</span>
+                        <span className="text-[9px] text-gray-400 font-extrabold uppercase">{t('pages.panitiaTime')}</span>
                         <p className="text-[#062863] font-bold mt-0.5">{activeEvent.jam}</p>
                       </div>
                       <div>
-                        <span className="text-[9px] text-gray-400 font-extrabold uppercase">Kapasitas</span>
-                        <p className="text-[#062863] font-bold mt-0.5">{activeEvent.kuota} Orang</p>
+                        <span className="text-[9px] text-gray-400 font-extrabold uppercase">{t('pages.panitiaCapacity')}</span>
+                        <p className="text-[#062863] font-bold mt-0.5">{activeEvent.kuota} {t('pages.panitiaQrPeople')}</p>
                       </div>
                       <div className="col-span-2">
-                        <span className="text-[9px] text-gray-400 font-extrabold uppercase">Lokasi</span>
+                        <span className="text-[9px] text-gray-400 font-extrabold uppercase">{t('pages.panitiaLocation')}</span>
                         <p className="text-[#062863] font-bold mt-0.5">{activeEvent.lokasi}</p>
                       </div>
                     </div>
@@ -419,20 +426,20 @@ export default function PanitiaAbsensiQr() {
 
                   <div className="bg-blue-50 border border-blue-100 p-4.5 rounded-2xl flex items-start gap-2.5 mt-6 text-blue-700 text-[10px] font-semibold leading-relaxed">
                     <Info className="w-4.5 h-4.5 shrink-0 text-blue-600 mt-0.5" />
-                    <p>Informasi: Kegiatan ini mewajibkan scan QR masuk dan keluar untuk penerbitan sertifikat otomatis.</p>
+                    <p>{t('pages.panitiaQrCheckinInfo')}</p>
                   </div>
                 </div>
 
                 {/* QR CODE PRESENSI */}
                 <div className="bg-white rounded-[32px] border border-gray-150 p-6 md:p-8 shadow-sm flex flex-col justify-between items-center text-center">
                   <div className="space-y-2">
-                    <h3 className="font-extrabold text-base text-[#062863] font-display">QR Code Presensi</h3>
-                    <p className="text-gray-400 text-xs font-semibold">Generate dan Arahkan kamera ke QR Code di bawah untuk absensi</p>
+                    <h3 className="font-extrabold text-base text-[#062863] font-display">{t('pages.panitiaQrAttendanceCode')}</h3>
+                    <p className="text-gray-400 text-xs font-semibold">{t('pages.panitiaQrDescription')}</p>
                   </div>
 
                   <div className="w-48 h-48 border border-gray-100 rounded-3xl p-4 flex flex-col items-center justify-center bg-[#FAF8F5] relative shadow-inner my-6 overflow-hidden">
                     {activeToken ? (
-                      <img src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(`${typeof window !== 'undefined' ? window.location.origin : 'https://uinova.id'}/absen/${activeEvent.id}?token=${activeToken}`)}`} alt="QR Code" className="w-full h-full object-contain" />
+                      <img src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(`${typeof window !== 'undefined' ? window.location.origin : 'https://uinova.id'}/absen/${activeEvent.id}?token=${activeToken}`)}`} alt={t('pages.panitiaQrAttendanceCode')} className="w-full h-full object-contain" />
                     ) : (
                       <QrCode className="w-36 h-36 text-[#062863]/20" />
                     )}
@@ -443,14 +450,14 @@ export default function PanitiaAbsensiQr() {
                       <input 
                         type="text" 
                         readOnly 
-                        value={activeToken ? `${(typeof window !== 'undefined' ? window.location.host : 'uinova.id')}/absen/${activeEvent.id}?token=${activeToken.substring(0,8)}...` : 'Token belum di-generate'} 
+                        value={activeToken ? `${(typeof window !== 'undefined' ? window.location.host : 'uinova.id')}/absen/${activeEvent.id}?token=${activeToken.substring(0,8)}...` : t('pages.panitiaQrTokenNotGenerated')}
                         className="w-full bg-gray-50 border border-gray-200 rounded-xl py-2.5 pl-4 pr-12 text-[10px] font-bold text-[#062863] focus:outline-none text-center"
                       />
                       <button 
                         onClick={() => {
                           const fullUrl = `${window.location.origin}/absen/${activeEvent.id}?token=${activeToken}`;
                           navigator.clipboard.writeText(fullUrl);
-                          alert('Link absensi berhasil disalin dengan token!');
+                          alert(t('pages.panitiaCopyLinkSuccess'));
                         }}
                         disabled={!activeToken}
                         className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#062863] cursor-pointer disabled:opacity-55"
@@ -465,23 +472,23 @@ export default function PanitiaAbsensiQr() {
                         disabled={!activeToken}
                         className="py-2.5 border border-gray-250 rounded-xl text-[8px] font-extrabold text-gray-500 uppercase hover:bg-gray-50 flex items-center justify-center gap-1 cursor-pointer disabled:opacity-55"
                       >
-                        <Download className="w-3 h-3" /> Download QR
+                        <Download className="w-3 h-3" /> {t('pages.panitiaDownloadQr')}
                       </button>
                       <button 
                         onClick={() => {
                           const fullUrl = `${window.location.origin}/absen/${activeEvent.id}?token=${activeToken}`;
                           navigator.clipboard.writeText(fullUrl);
-                          alert('Link absensi berhasil disalin dengan token!');
+                          alert(t('pages.panitiaCopyLinkSuccess'));
                         }}
                         disabled={!activeToken}
                         className="py-2.5 border border-gray-250 rounded-xl text-[8px] font-extrabold text-gray-500 uppercase hover:bg-gray-50 flex items-center justify-center gap-1 cursor-pointer disabled:opacity-55"
                       >
-                        <LinkIcon className="w-3 h-3" /> Salin Link
+                        <LinkIcon className="w-3 h-3" /> {t('pages.panitiaCopyLink')}
                       </button>
                       <button 
                         onClick={handleGenerateQR}
                         className="py-2.5 bg-[#062863] text-white rounded-xl text-[8px] font-extrabold uppercase hover:bg-[#111C44] flex items-center justify-center gap-1 cursor-pointer">
-                        <RefreshCw className="w-3 h-3" /> Generate Baru
+                        <RefreshCw className="w-3 h-3" /> {t('pages.panitiaQrGenerateNew')}
                       </button>
                     </div>
                   </div>
@@ -495,9 +502,9 @@ export default function PanitiaAbsensiQr() {
               {/* HERO BANNER FOR HISTORY */}
               <div className="bg-[#002D72] text-white p-8 rounded-[32px] shadow-xl relative overflow-hidden flex flex-col sm:flex-row sm:items-center justify-between gap-6">
                 <div className="space-y-1.5 z-10">
-                  <h1 className="text-2xl font-black font-display tracking-tight leading-none">Riwayat QR Kegiatan</h1>
+                  <h1 className="text-2xl font-black font-display tracking-tight leading-none">{t('pages.panitiaHistoryTitle')}</h1>
                   <p className="text-xs text-white/85 leading-relaxed font-medium mt-1">
-                    Pantau status QR Code, jumlah peserta hadir, dan akses kembali QR kegiatan sebelumnya.
+                    {t('pages.panitiaHistoryDescription')}
                   </p>
                 </div>
 
@@ -506,18 +513,18 @@ export default function PanitiaAbsensiQr() {
                     onClick={() => setShowHistory(false)}
                     className="bg-[#2B6CB0] hover:bg-[#1B5C9D] text-white font-extrabold px-5 py-3 rounded-2xl text-[10px] uppercase tracking-wider transition-all shadow-md flex items-center gap-2 cursor-pointer"
                   >
-                    <Plus className="w-4 h-4" /> Kelola QR Baru
+                    <Plus className="w-4 h-4" /> {t('pages.panitiaManageNewQr')}
                   </button>
                   <button 
                     onClick={() => downloadPDFReport(
-                      'Riwayat QR Kegiatan UINova FST', 
-                      ['ID Kegiatan', 'Nama Kegiatan', 'Tanggal', 'Status QR', 'Hadir'],
+                      t('pages.panitiaHistoryTitle'),
+                      [t('pages.panitiaEventId'), t('pages.panitiaEventName'), t('pages.panitiaDate'), t('pages.panitiaQrStatus'), t('pages.panitiaPresent')],
                       historyRecords.map(r => [r.code, r.title, r.tanggal, r.status, `${r.hadir}/${r.peserta}`]),
-                      'Laporan_Riwayat_QR.pdf'
+                      language === 'en' ? 'QR_History_Report.pdf' : 'Laporan_Riwayat_QR.pdf'
                     )}
                     className="border border-white/20 hover:bg-white/10 text-white font-extrabold px-5 py-3 rounded-2xl text-[10px] uppercase tracking-wider transition-all cursor-pointer flex items-center gap-2"
                   >
-                    <FileDown className="w-4 h-4" /> Ekspor Laporan
+                    <FileDown className="w-4 h-4" /> {t('pages.panitiaExportReport')}
                   </button>
                 </div>
               </div>
@@ -525,10 +532,10 @@ export default function PanitiaAbsensiQr() {
               {/* STATS ROW FOR HISTORY (RE-BALANCED TO ACTUAL 8 EVENTS MAPPING) */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
                 {[
-                  { num: '8', label: 'Total QR Dibuat', icon: '📁', bg: 'bg-indigo-50' },
-                  { num: '1', label: 'QR Aktif', icon: '⚡', bg: 'bg-blue-50' },
-                  { num: '7', label: 'QR Nonaktif', icon: '❌', bg: 'bg-red-50' },
-                  { num: '5', label: 'Total Kehadiran', icon: '👥', bg: 'bg-emerald-50' }
+                  { num: '8', label: t('pages.panitiaQrTotalCreated'), icon: '📁', bg: 'bg-indigo-50' },
+                  { num: '1', label: t('pages.panitiaQrActiveCount'), icon: '⚡', bg: 'bg-blue-50' },
+                  { num: '7', label: t('pages.panitiaQrInactiveCount'), icon: '❌', bg: 'bg-red-50' },
+                  { num: '5', label: t('pages.panitiaQrTotalAttendance'), icon: '👥', bg: 'bg-emerald-50' }
                 ].map((stat, idx) => (
                   <div 
                     key={idx} 
@@ -551,7 +558,7 @@ export default function PanitiaAbsensiQr() {
                   <div className="relative">
                     <input 
                       type="text" 
-                      placeholder="Cari nama kegiatan..." 
+                      placeholder={t('pages.panitiaSearchEventName')}
                       value={historySearchQuery}
                       onChange={(e) => {
                         setHistorySearchQuery(e.target.value);
@@ -571,11 +578,11 @@ export default function PanitiaAbsensiQr() {
                       }}
                       className="appearance-none w-full text-xs px-4 py-2.5 border border-gray-250 bg-gray-50/50 rounded-xl focus:outline-none cursor-pointer text-[#062863] font-bold"
                     >
-                      <option value="Semua">Semua Kategori</option>
-                      <option value="Seminar">Seminar</option>
-                      <option value="Webinar">Webinar</option>
-                      <option value="Workshop">Workshop</option>
-                      <option value="Kuliah Umum">Kuliah Umum</option>
+                      <option value="Semua">{t('pages.panitiaCategoryAll')}</option>
+                      <option value="Seminar">{t('pages.panitiaCategorySeminar')}</option>
+                      <option value="Webinar">{t('pages.panitiaCategoryWebinar')}</option>
+                      <option value="Workshop">{t('pages.panitiaCategoryWorkshop')}</option>
+                      <option value="Kuliah Umum">{t('pages.panitiaCategoryLecture')}</option>
                     </select>
                     <ChevronDown className="w-4 h-4 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   </div>
@@ -589,9 +596,9 @@ export default function PanitiaAbsensiQr() {
                       }}
                       className="appearance-none w-full text-xs px-4 py-2.5 border border-gray-250 bg-gray-50/50 rounded-xl focus:outline-none cursor-pointer text-[#062863] font-bold"
                     >
-                      <option value="Semua">Semua Status QR</option>
-                      <option value="AKTIF">Aktif</option>
-                      <option value="NONAKTIF">Nonaktif</option>
+                      <option value="Semua">{t('pages.panitiaQrStatusAll')}</option>
+                      <option value="AKTIF">{t('pages.panitiaActive')}</option>
+                      <option value="NONAKTIF">{t('pages.panitiaInactive')}</option>
                     </select>
                     <ChevronDown className="w-4 h-4 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   </div>
@@ -601,21 +608,21 @@ export default function PanitiaAbsensiQr() {
               {/* TABLE LIST RIWAYAT QR */}
               <div className="bg-white rounded-[32px] border border-gray-150 p-6 md:p-8 shadow-sm space-y-4">
                 <div className="flex items-center justify-between pb-2 border-b border-gray-50">
-                  <h3 className="font-extrabold text-sm text-[#062863] tracking-wide uppercase">Daftar Riwayat QR</h3>
-                  <span className="text-[9px] text-gray-400 font-bold">Menampilkan {historyIndexOfFirst + 1} - {Math.min(historyIndexOfLast, filteredHistory.length)} dari {filteredHistory.length} data</span>
+                  <h3 className="font-extrabold text-sm text-[#062863] tracking-wide uppercase">{t('pages.panitiaQrHistoryList')}</h3>
+                  <span className="text-[9px] text-gray-400 font-bold">{t('pages.panitiaShowingHistory').replace('{from}', String(filteredHistory.length ? historyIndexOfFirst + 1 : 0)).replace('{to}', String(Math.min(historyIndexOfLast, filteredHistory.length))).replace('{total}', String(filteredHistory.length))}</span>
                 </div>
 
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
                       <tr className="border-b border-gray-100 text-gray-400 font-bold uppercase tracking-wider text-[9px] pb-3">
-                        <th className="py-3">Poster</th>
-                        <th className="py-3">Nama Kegiatan</th>
-                        <th className="py-3">Tanggal</th>
-                        <th className="py-3">Kuota</th>
-                        <th className="py-3">Status QR</th>
-                        <th className="py-3">Kehadiran</th>
-                        <th className="py-3 text-right">Aksi</th>
+                        <th className="py-3">{t('pages.panitiaEventPoster')}</th>
+                        <th className="py-3">{t('pages.panitiaEventName')}</th>
+                        <th className="py-3">{t('pages.panitiaDate')}</th>
+                        <th className="py-3">{t('pages.panitiaQuota')}</th>
+                        <th className="py-3">{t('pages.panitiaQrStatus')}</th>
+                        <th className="py-3">{t('pages.panitiaAttendance')}</th>
+                        <th className="py-3 text-right">{t('pages.panitiaActions')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-50 text-gray-600 font-medium">
@@ -623,14 +630,14 @@ export default function PanitiaAbsensiQr() {
                         <tr key={rec.id} className="hover:bg-gray-50/50 transition-all">
                           <td className="py-4">
                             <div className="w-12 h-16 bg-slate-100 rounded-lg overflow-hidden border border-gray-200">
-                              <img src={rec.img} alt="poster" className="w-full h-full object-cover" />
+                              <img src={rec.img} alt={t('pages.panitiaEventPoster')} className="w-full h-full object-cover" />
                             </div>
                           </td>
                           <td className="py-4">
                             <p className="font-bold text-[#062863] text-xs leading-snug line-clamp-2">{rec.title}</p>
                             <span className="text-[8px] text-gray-400 font-semibold mt-0.5 inline-block">ID: {rec.code}</span>
                           </td>
-                          <td className="py-4 font-semibold text-[10px] text-gray-500">{rec.tanggal}</td>
+                          <td className="py-4 font-semibold text-[10px] text-gray-500">{formatDate(rec.tanggal)}</td>
                           <td className="py-4 font-semibold text-[10px] text-gray-500">{rec.peserta}</td>
                           <td className="py-4">
                             <span className={`px-2.5 py-0.5 rounded-full text-[8px] font-black uppercase border ${
@@ -638,7 +645,7 @@ export default function PanitiaAbsensiQr() {
                                 ? 'bg-blue-50 text-blue-700 border-blue-100 animate-pulse' 
                                 : 'bg-red-50 text-red-700 border-red-100'
                             }`}>
-                              {rec.status === 'AKTIF' ? 'Aktif' : 'Nonaktif'}
+                              {rec.status === 'AKTIF' ? t('pages.panitiaActive') : t('pages.panitiaInactive')}
                             </span>
                           </td>
                           <td className="py-4">
@@ -656,11 +663,18 @@ export default function PanitiaAbsensiQr() {
                               onClick={() => setSelectedHistoryId(rec.id)}
                               className="text-[10px] font-extrabold text-[#2B6CB0] hover:underline cursor-pointer"
                             >
-                              Lihat Detail
+                              {t('pages.panitiaViewDetails')}
                             </button>
                           </td>
                         </tr>
                       ))}
+                      {paginatedHistory.length === 0 && (
+                        <tr>
+                          <td colSpan={7} className="py-8 text-center text-xs text-gray-400 italic">
+                            {t('pages.panitiaNoQrHistory')}
+                          </td>
+                        </tr>
+                      )}
                     </tbody>
                   </table>
                 </div>
@@ -669,7 +683,7 @@ export default function PanitiaAbsensiQr() {
                 {historyTotalPages > 1 && (
                   <div className="flex items-center justify-between pt-4 border-t border-gray-100 text-xs">
                     <span className="text-[10px] font-bold text-gray-400">
-                      Halaman {historyPage} dari {historyTotalPages}
+                      {t('pages.panitiaPageOf').replace('{current}', String(historyPage)).replace('{total}', String(historyTotalPages))}
                     </span>
                     <div className="flex items-center gap-1.5">
                       <button
@@ -705,6 +719,7 @@ export default function PanitiaAbsensiQr() {
               </div>
 
               {/* DETAILED ACTIVE QR CONFIGURATION PANEL */}
+              {activeHistory && (
               <div className="bg-white rounded-[32px] border border-gray-150 p-6 md:p-8 shadow-sm space-y-8">
                 <div className="flex items-center gap-3 border-b border-gray-100 pb-4">
                   <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center text-[#062863] shrink-0 text-base">
@@ -712,34 +727,34 @@ export default function PanitiaAbsensiQr() {
                   </div>
                   <div>
                     <h3 className="font-extrabold text-base text-[#062863] font-display">{activeHistory.title}</h3>
-                    <p className="text-[10px] text-gray-400 font-semibold mt-0.5">Metadata dan Konfigurasi Absensi</p>
+                    <p className="text-[10px] text-gray-400 font-semibold mt-0.5">{t('pages.panitiaAttendanceMetadata')}</p>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-6 text-xs text-gray-600 font-semibold">
                   <div>
-                    <span className="text-[8px] text-gray-400 font-extrabold uppercase">Event ID</span>
+                    <span className="text-[8px] text-gray-400 font-extrabold uppercase">{t('pages.panitiaEventId')}</span>
                     <p className="text-[#062863] font-bold mt-0.5">{activeHistory.code}</p>
                   </div>
                   <div>
-                    <span className="text-[8px] text-gray-400 font-extrabold uppercase">Tanggal & Waktu</span>
-                    <p className="text-[#062863] font-bold mt-0.5">{activeHistory.tanggal}, {activeHistory.waktu}</p>
+                    <span className="text-[8px] text-gray-400 font-extrabold uppercase">{t('pages.panitiaDate')} & {t('pages.panitiaTime')}</span>
+                    <p className="text-[#062863] font-bold mt-0.5">{formatDate(activeHistory.tanggal)}, {activeHistory.waktu}</p>
                   </div>
                   <div>
-                    <span className="text-[8px] text-gray-400 font-extrabold uppercase">Registrasi</span>
-                    <p className="text-[#062863] font-bold mt-0.5">{activeHistory.peserta} Terdaftar</p>
+                    <span className="text-[8px] text-gray-400 font-extrabold uppercase">{t('pages.panitiaRegistration')}</span>
+                    <p className="text-[#062863] font-bold mt-0.5">{activeHistory.peserta} {t('pages.panitiaQrRegistered')}</p>
                   </div>
                   <div>
-                    <span className="text-[8px] text-gray-400 font-extrabold uppercase">Kategori</span>
-                    <p className="text-[#062863] font-bold mt-0.5">{activeHistory.kategori}</p>
+                    <span className="text-[8px] text-gray-400 font-extrabold uppercase">{t('pages.panitiaCategory')}</span>
+                    <p className="text-[#062863] font-bold mt-0.5">{activeHistory.kategori === 'Seminar' ? t('pages.categorySeminar') : activeHistory.kategori === 'Webinar' ? t('pages.categoryWebinar') : activeHistory.kategori === 'Workshop' ? t('pages.categoryWorkshop') : activeHistory.kategori === 'Kuliah Umum' ? t('pages.categoryLecture') : activeHistory.kategori === 'Konferensi' ? t('pages.categoryConference') : activeHistory.kategori}</p>
                   </div>
                   <div>
-                    <span className="text-[8px] text-gray-400 font-extrabold uppercase">Lokasi</span>
+                    <span className="text-[8px] text-gray-400 font-extrabold uppercase">{t('pages.panitiaLocation')}</span>
                     <p className="text-[#062863] font-bold mt-0.5">{activeHistory.lokasi}</p>
                   </div>
                   <div>
-                    <span className="text-[8px] text-gray-400 font-extrabold uppercase">Kehadiran</span>
-                    <p className="text-[#062863] font-bold mt-0.5">{activeHistory.hadir} Hadir</p>
+                    <span className="text-[8px] text-gray-400 font-extrabold uppercase">{t('pages.panitiaAttendance')}</span>
+                    <p className="text-[#062863] font-bold mt-0.5">{activeHistory.hadir} {t('pages.panitiaQrAttended')}</p>
                   </div>
                 </div>
 
@@ -750,7 +765,7 @@ export default function PanitiaAbsensiQr() {
                   </div>
 
                   <div className="w-full max-w-sm text-center space-y-4">
-                    <div className="text-[9px] font-extrabold text-gray-400 uppercase tracking-widest leading-none">Link Absensi</div>
+                    <div className="text-[9px] font-extrabold text-gray-400 uppercase tracking-widest leading-none">{t('pages.panitiaAttendanceLink')}</div>
                     <div className="relative">
                       <input 
                         type="text" 
@@ -771,25 +786,26 @@ export default function PanitiaAbsensiQr() {
                         onClick={() => downloadQRCodeImage(activeHistory.title, `https://uinova.id/absensi/${activeHistory.code}`, `QR_${activeHistory.title.replace(/\s+/g, '_')}.png`)}
                         className="py-2.5 border border-gray-200 rounded-xl text-[8px] font-extrabold text-gray-500 uppercase hover:bg-gray-50 flex items-center justify-center gap-1 cursor-pointer"
                       >
-                        <Download className="w-3.5 h-3.5" /> Download QR
+                        <Download className="w-3.5 h-3.5" /> {t('pages.panitiaDownloadQr')}
                       </button>
                       <button className="py-2.5 border border-gray-200 rounded-xl text-[8px] font-extrabold text-gray-500 uppercase hover:bg-gray-50 flex items-center justify-center gap-1 cursor-pointer">
-                        <LinkIcon className="w-3.5 h-3.5" /> Salin Link
+                        <LinkIcon className="w-3.5 h-3.5" /> {t('pages.panitiaCopyLink')}
                       </button>
                       <button className="py-2.5 border border-gray-200 rounded-xl text-[8px] font-extrabold text-gray-500 uppercase hover:bg-gray-50 flex items-center justify-center gap-1 cursor-pointer">
-                        <Maximize className="w-3.5 h-3.5" /> Perbesar QR
+                        <Maximize className="w-3.5 h-3.5" /> {t('pages.panitiaZoomQr')}
                       </button>
                       <button className="py-2.5 border border-gray-200 rounded-xl text-[8px] font-extrabold text-gray-500 uppercase hover:bg-gray-50 flex items-center justify-center gap-1 cursor-pointer">
-                        <RefreshCw className="w-3.5 h-3.5" /> Aktifkan QR
+                        <RefreshCw className="w-3.5 h-3.5" /> {t('pages.panitiaEnableQr')}
                       </button>
                       <button className="py-2.5 border border-red-100 rounded-xl text-[8px] font-extrabold text-red-500 uppercase bg-red-50 hover:bg-red-100 flex items-center justify-center gap-1 cursor-pointer">
-                        <Slash className="w-3.5 h-3.5" /> Nonaktifkan QR
+                        <Slash className="w-3.5 h-3.5" /> {t('pages.panitiaDisableQr')}
                       </button>
                     </div>
                   </div>
                 </div>
 
               </div>
+              )}
             </>
           )}
 

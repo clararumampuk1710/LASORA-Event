@@ -257,7 +257,7 @@ export default function EventSaya() {
               <div className="relative h-11 w-11 overflow-hidden rounded-2xl border-2 border-[#062863]/10 shadow-sm">
                 <img 
                   src={studentAvatar} 
-                  alt="Profile Avatar" 
+                  alt={t('pages.profileAvatar')}
                   className="w-full h-full object-cover"
                 />
               </div>
@@ -390,7 +390,7 @@ export default function EventSaya() {
                                 className="px-5 py-2.5 rounded-xl bg-[#062863] hover:bg-[#1B2D5B] text-white text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
                               >
                                 <QrCode className="w-3.5 h-3.5" />
-                                Absen QR
+                                {t("pages.qrAttendance")}
                               </button>
                             )}
                           </div>

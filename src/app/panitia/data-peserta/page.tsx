@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
+import { useLanguage } from '@/context/LanguageContext';
 import { 
   Search, 
   Bell, 
@@ -45,6 +46,7 @@ interface ParticipantRecord {
 
 export default function DataPeserta() {
   const { user } = useAuth('panitia');
+  const { t } = useLanguage();
   const router = useRouter();
 
   // Sidebar collapse state
@@ -192,7 +194,7 @@ export default function DataPeserta() {
           <div className="relative w-full max-w-[220px] sm:max-w-md ml-12 lg:ml-0">
             <input 
               type="text" 
-              placeholder="Cari di UINova..." 
+              placeholder={t('pages.panitiaParticipantSearch')}
               className="w-full rounded-full border border-gray-250 bg-gray-50/50 py-2.5 pl-10 pr-4 text-[11px] focus:border-[#062863] focus:bg-white focus:outline-none transition-all text-gray-800"
             />
             <Search className="absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
@@ -217,7 +219,7 @@ export default function DataPeserta() {
               <div className="relative h-9 w-9 overflow-hidden rounded-full border border-gray-200 shadow-sm bg-slate-100">
                 <img 
                   src={committeeAvatar} 
-                  alt="Profile Avatar" 
+                  alt={t('pages.profileAvatar')}
                   className="w-full h-full object-cover"
                 />
               </div>
@@ -247,7 +249,7 @@ export default function DataPeserta() {
               )}
               className="bg-[#2B6CB0] hover:bg-[#2B6CB0]/90 text-white font-extrabold px-6 py-3.5 rounded-2xl text-[11px] uppercase tracking-wider transition-all shadow-md flex items-center gap-2 cursor-pointer shrink-0 z-10 font-bold"
             >
-              <Download className="w-4 h-4" /> Export Peserta
+              <Download className="w-4 h-4" /> {t('pages.panitiaExportParticipants')}
             </button>
           </div>
 
@@ -255,14 +257,14 @@ export default function DataPeserta() {
           <div className="bg-white rounded-[32px] border border-gray-150 p-6 md:p-8 shadow-sm">
             <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-end">
               <div>
-                <label className="block text-[10px] font-extrabold text-[#062863] uppercase tracking-wider mb-2 font-bold">Pilih Kegiatan</label>
+                <label className="block text-[10px] font-extrabold text-[#062863] uppercase tracking-wider mb-2 font-bold">{t('pages.panitiaSelectEvent')}</label>
                 <div className="relative">
                   <select
                     value={selectedKegiatan}
                     onChange={(e) => setSelectedKegiatan(e.target.value)}
                     className="appearance-none w-full text-xs px-4 py-3.5 border border-gray-255 bg-gray-50/50 rounded-xl focus:border-[#062863] focus:bg-white focus:outline-none transition-all text-gray-800 cursor-pointer font-bold"
                   >
-                    <option value="all">Semua Kegiatan</option>
+                    <option value="all">{t('pages.panitiaAllEvents')}</option>
                     {kegiatanList.map(k => (
                       <option key={k.id} value={k.id}>{k.judul}</option>
                     ))}
@@ -272,14 +274,14 @@ export default function DataPeserta() {
               </div>
 
               <div>
-                <label className="block text-[10px] font-extrabold text-[#062863] uppercase tracking-wider mb-2 font-bold">Program Studi</label>
+                <label className="block text-[10px] font-extrabold text-[#062863] uppercase tracking-wider mb-2 font-bold">{t('pages.panitiaStudyProgram')}</label>
                 <div className="relative">
                   <select
                     value={selectedProdi}
                     onChange={(e) => setSelectedProdi(e.target.value)}
                     className="appearance-none w-full text-xs px-4 py-3.5 border border-gray-255 bg-gray-50/50 rounded-xl focus:border-[#062863] focus:bg-white focus:outline-none transition-all text-gray-800 cursor-pointer"
                   >
-                    <option value="Semua Prodi">Semua Prodi</option>
+                    <option value="Semua Prodi">{t('pages.panitiaAllProgramsShort')}</option>
                     <option value="Teknik Informatika">Teknik Informatika</option>
                     <option value="Biologi">Biologi</option>
                     <option value="Kimia">Kimia</option>
@@ -294,11 +296,11 @@ export default function DataPeserta() {
               </div>
 
               <div>
-                <label className="block text-[10px] font-extrabold text-[#062863] uppercase tracking-wider mb-2 font-bold">Cari Peserta</label>
+                <label className="block text-[10px] font-extrabold text-[#062863] uppercase tracking-wider mb-2 font-bold">{t('pages.panitiaSearchParticipant')}</label>
                 <div className="relative">
                   <input 
                     type="text" 
-                    placeholder="Nama atau NIM..." 
+                    placeholder={t('pages.panitiaNameOrId')}
                     value={searchQuery}
                     onChange={(e) => {
                       setSearchQuery(e.target.value);
@@ -315,7 +317,7 @@ export default function DataPeserta() {
                 onClick={handleApplyFilters}
                 className="w-full py-3.5 bg-[#2B6CB0] hover:bg-[#1B5C9D] text-white font-extrabold text-xs uppercase rounded-xl transition-all shadow-md cursor-pointer tracking-wider font-bold"
               >
-                Terapkan Filter
+                {t('pages.panitiaApplyFilters')}
               </button>
             </div>
           </div>
@@ -323,10 +325,10 @@ export default function DataPeserta() {
           {/* DYNAMIC STATS ROW */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
             {[
-              { num: totalKuota, label: 'KAPASITAS KUOTA TOTAL', icon: <BookOpen className="w-4 h-4 text-blue-600" />, bg: 'bg-blue-50' },
-              { num: terdaftarCount, label: 'TOTAL TERDAFTAR', icon: <Users className="w-4 h-4 text-amber-600" />, bg: 'bg-amber-50' },
-              { num: sisaKuota, label: 'SISA KUOTA REAL-TIME', icon: <GraduationCap className="w-4 h-4 text-emerald-600" />, bg: 'bg-emerald-50' },
-              { num: activeKegiatan ? `${Math.round((terdaftarCount / totalKuota) * 100) || 0}%` : '100%', label: 'PERSENTASE PENDAFTARAN', icon: <Activity className="w-4 h-4 text-purple-600" />, bg: 'bg-purple-50' }
+              { num: totalKuota, label: t('pages.panitiaQuotaCapacity'), icon: <BookOpen className="w-4 h-4 text-blue-600" />, bg: 'bg-blue-50' },
+              { num: terdaftarCount, label: t('pages.panitiaRegisteredTotal'), icon: <Users className="w-4 h-4 text-amber-600" />, bg: 'bg-amber-50' },
+              { num: sisaKuota, label: t('pages.panitiaQuotaRemaining'), icon: <GraduationCap className="w-4 h-4 text-emerald-600" />, bg: 'bg-emerald-50' },
+              { num: activeKegiatan ? `${Math.round((terdaftarCount / totalKuota) * 100) || 0}%` : '100%', label: t('pages.panitiaRegistrationPercentage'), icon: <Activity className="w-4 h-4 text-purple-600" />, bg: 'bg-purple-50' }
             ].map((stat, idx) => (
               <div 
                 key={idx} 
@@ -351,9 +353,9 @@ export default function DataPeserta() {
             
             {/* Dark Blue Header Banner */}
             <div className="bg-[#002D72] text-white p-6 md:p-8 flex flex-col justify-center">
-              <h3 className="font-extrabold text-lg font-display text-white font-bold">Daftar Pendaftar Terverifikasi</h3>
+              <h3 className="font-extrabold text-lg font-display text-white font-bold">{t('pages.panitiaVerifiedParticipants')}</h3>
               <p className="text-[10px] text-blue-100/90 font-medium mt-1">
-                {`Menampilkan ${filteredParticipants.length} dari ${terdaftarCount} total peserta terdaftar`}
+                {t('pages.panitiaVerifiedParticipantsDescription').replace('{shown}', String(filteredParticipants.length)).replace('{total}', String(terdaftarCount))}
               </p>
             </div>
 
@@ -363,13 +365,13 @@ export default function DataPeserta() {
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="border-b border-gray-100 text-[#062863] font-black uppercase tracking-wider text-[9.5px] pb-3">
-                      <th className="py-3.5 pl-4 w-16">No</th>
-                      <th className="py-3.5">Nama Peserta</th>
-                      <th className="py-3.5">NIM</th>
-                      <th className="py-3.5">Program Studi</th>
-                      <th className="py-3.5">Nama Kegiatan</th>
-                      <th className="py-3.5">Status Pembayaran</th>
-                      <th className="py-3.5 text-right pr-4">Waktu Pendaftaran</th>
+                      <th className="py-3.5 pl-4 w-16">{t('pages.panitiaNumber')}</th>
+                      <th className="py-3.5">{t('pages.panitiaParticipantName')}</th>
+                      <th className="py-3.5">{t('pages.panitiaStudentId')}</th>
+                      <th className="py-3.5">{t('pages.panitiaStudyProgram')}</th>
+                      <th className="py-3.5">{t('pages.panitiaEventName')}</th>
+                      <th className="py-3.5">{t('pages.panitiaPaymentStatus')}</th>
+                      <th className="py-3 text-right pr-4">{t('pages.panitiaRegistrationTime')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-50 text-[#062863] font-semibold">
@@ -387,18 +389,18 @@ export default function DataPeserta() {
                                 onClick={() => void handlePaymentStatus(row.id, 'diterima')}
                                 className="rounded-lg bg-emerald-50 px-2 py-1 text-[9px] font-bold text-emerald-700"
                               >
-                                Terima
+                                {t('pages.panitiaAccept')}
                               </button>
                               <button
                                 onClick={() => void handlePaymentStatus(row.id, 'ditolak')}
                                 className="rounded-lg bg-red-50 px-2 py-1 text-[9px] font-bold text-red-700"
                               >
-                                Tolak
+                                {t('pages.panitiaReject')}
                               </button>
                             </div>
                           ) : (
                             <span className={row.statusPendaftaran === 'diterima' ? 'text-emerald-700' : 'text-red-700'}>
-                              {row.statusPendaftaran === 'diterima' ? 'Diterima' : 'Ditolak'}
+                              {row.statusPendaftaran === 'diterima' ? t('pages.panitiaAccepted') : t('pages.panitiaRejected')}
                             </span>
                           )}
                         </td>
@@ -408,7 +410,7 @@ export default function DataPeserta() {
                     {paginatedParticipants.length === 0 && (
                       <tr>
                         <td colSpan={7} className="py-16 text-center font-bold text-gray-400 italic">
-                          Belum ada peserta yang mendaftar untuk kegiatan terpilih.
+                          {t('pages.panitiaNoParticipantsForEvent')}
                         </td>
                       </tr>
                     )}
@@ -418,7 +420,7 @@ export default function DataPeserta() {
 
               {/* PAGINATION */}
               <div className="flex items-center justify-between border-t border-gray-100 pt-6">
-                <span className="text-[9px] text-gray-400 font-bold">Halaman {currentPage} dari {totalPages}</span>
+                <span className="text-[9px] text-gray-400 font-bold">{t('pages.panitiaPageOf').replace('{current}', String(currentPage)).replace('{total}', String(totalPages))}</span>
                 {totalPages > 1 && (
                   <div className="flex items-center gap-1.5">
                     <button 

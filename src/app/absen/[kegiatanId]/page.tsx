@@ -271,7 +271,7 @@ export default function AbsenPage({ params: paramsPromise }: { params: Promise<{
                 type="text"
                 value={tokenInput}
                 onChange={(event) => setTokenInput(event.target.value)}
-                placeholder="Masukkan token QR"
+                placeholder={t('pages.attendanceTokenPlaceholder')}
                 className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm"
               />
               <button
@@ -282,7 +282,7 @@ export default function AbsenPage({ params: paramsPromise }: { params: Promise<{
                 }}
                 className="w-full rounded-xl bg-[#062863] py-3 text-xs font-bold text-white"
               >
-                Validasi Token
+                {t('pages.validateAttendanceToken')}
               </button>
             </div>
           )}
@@ -372,7 +372,7 @@ export default function AbsenPage({ params: paramsPromise }: { params: Promise<{
         <div className="flex items-center gap-2">
           <img 
             src="https://layanan-fst.uinjakarta.id/vendor/adminlte/dist/img/ic_logo_web_pelayanan_prodi_ti.png" 
-            alt="UIN Logo" 
+            alt={t('pages.universityLogo')}
             className="w-8 h-8 object-contain bg-white rounded-full p-0.5 border border-slate-100 shadow-sm"
           />
           <div className="text-left">

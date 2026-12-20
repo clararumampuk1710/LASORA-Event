@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { RowDataPacket } from "mysql2/promise";
 import { db } from "@/lib/db";
 import { requireApiUser } from "@/lib/apiAuth";
+import { recordAdminActivity } from "@/lib/adminActivity";
 
 export const runtime = "nodejs";
 
@@ -21,6 +22,22 @@ interface UserDetailRow extends RowDataPacket {
   avatar_url: string | null;
   jenis_kelamin: string | null;
   created_at: Date | string;
+}
+
+interface UserAuditRow extends RowDataPacket {
+  nama: string;
+  email: string;
+  nim: string | null;
+  nip: string | null;
+  no_telepon: string | null;
+  fakultas: string | null;
+  program_studi: string | null;
+  institusi: string | null;
+  unit_organisasi: string | null;
+  role: string;
+  status_akun: "Aktif" | "Nonaktif";
+  avatar_url: string | null;
+  jenis_kelamin: string | null;
 }
 
 function mapUser(row: UserDetailRow) {
@@ -151,29 +168,102 @@ export async function PATCH(
       return NextResponse.json({ error: "Tidak ada data yang diperbarui." }, { status: 400 });
     }
 
-    values.push(id);
-    await db.execute(`UPDATE users SET ${updates.join(", ")} WHERE id = ?`, values);
-
-    if (roleChangedTo) {
-      await db.execute(
-        `INSERT INTO notifikasi (user_id, judul, pesan, tipe, dibaca, link)
-         VALUES (?, ?, ?, 'sistem', 0, '/login')`,
-        [
-          id,
-          "👤 Perubahan Role Akun",
-          `Role akun Anda telah diubah menjadi "${roleChangedTo}".`,
-        ],
+    let previousUser: UserAuditRow | undefined;
+    if (auth.user.role === "admin") {
+      const [previousRows] = await db.execute<UserAuditRow[]>(
+        `SELECT nama, email, nim, nip, no_telepon, fakultas, program_studi,
+                institusi, unit_organisasi, role, status_akun, avatar_url, jenis_kelamin
+         FROM users WHERE id = ? LIMIT 1`,
+        [id],
       );
+      previousUser = previousRows[0];
     }
 
-    const [rows] = await db.execute<UserDetailRow[]>(
-      `SELECT id, nama, email, nim, nip, no_telepon, fakultas, program_studi,
-              institusi, unit_organisasi, role, status_akun, avatar_url, jenis_kelamin, created_at
-       FROM users WHERE id = ? LIMIT 1`,
-      [id],
-    );
+    values.push(id);
+    const connection = auth.user.role === "admin" ? await db.getConnection() : null;
+    try {
+      if (connection) await connection.beginTransaction();
+      const executor = connection ?? db;
+      await executor.execute(`UPDATE users SET ${updates.join(", ")} WHERE id = ?`, values);
 
-    return NextResponse.json({ data: rows[0] ? mapUser(rows[0]) : null });
+      if (roleChangedTo) {
+        await executor.execute(
+          `INSERT INTO notifikasi (user_id, judul, pesan, tipe, dibaca, link)
+           VALUES (?, ?, ?, 'sistem', 0, '/login')`,
+          [
+            id,
+            "👤 Perubahan Role Akun",
+            `Role akun Anda telah diubah menjadi "${roleChangedTo}".`,
+          ],
+        );
+      }
+
+      const [rows] = await executor.execute<UserDetailRow[]>(
+        `SELECT id, nama, email, nim, nip, no_telepon, fakultas, program_studi,
+                institusi, unit_organisasi, role, status_akun, avatar_url, jenis_kelamin, created_at
+         FROM users WHERE id = ? LIMIT 1`,
+        [id],
+      );
+
+      if (connection && previousUser && rows[0]) {
+        const updatedUser = rows[0];
+        const changedFields = [
+          "nama",
+          "email",
+          "nim",
+          "nip",
+          "no_telepon",
+          "fakultas",
+          "program_studi",
+          "institusi",
+          "unit_organisasi",
+          "role",
+          "status_akun",
+          "avatar_url",
+          "jenis_kelamin",
+        ].filter((field) => {
+          const oldValue = previousUser?.[field as keyof UserAuditRow];
+          const newValue =
+            field === "status_akun"
+              ? record.status_akun ?? record.status ?? updatedUser.status_akun
+              : field in record
+                ? record[field]
+                : oldValue;
+          return String(oldValue ?? "") !== String(newValue ?? "");
+        });
+
+        if (changedFields.length > 0) {
+          const roleChanged = changedFields.includes("role");
+          const statusChanged = changedFields.includes("status_akun");
+          const title = roleChanged
+            ? `Mengubah peran pengguna "${previousUser.nama}"`
+            : statusChanged
+              ? `Mengubah status akun "${previousUser.nama}"`
+              : `Memperbarui profil pengguna "${previousUser.nama}"`;
+          const details = roleChanged
+            ? `Peran diubah dari ${previousUser.role} menjadi ${updatedUser.role}.`
+            : statusChanged
+              ? `Status akun diubah dari ${previousUser.status_akun} menjadi ${updatedUser.status_akun}.`
+              : `Kolom yang diperbarui: ${changedFields.join(", ")}.`;
+
+          await recordAdminActivity({
+            actorId: auth.user.id,
+            actorName: auth.user.nama,
+            type: "user_updated",
+            title,
+            details,
+          }, connection);
+        }
+      }
+
+      if (connection) await connection.commit();
+      return NextResponse.json({ data: rows[0] ? mapUser(rows[0]) : null });
+    } catch (error) {
+      if (connection) await connection.rollback();
+      throw error;
+    } finally {
+      connection?.release();
+    }
   } catch (error) {
     console.error("MySQL update user error:", error);
     return NextResponse.json({ error: "Profil pengguna gagal diperbarui." }, { status: 500 });

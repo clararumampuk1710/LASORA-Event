@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
+import { useLanguage } from '@/context/LanguageContext';
 import { 
   Search, 
   Bell, 
@@ -25,6 +26,7 @@ interface PanitiaNotification {
 
 export default function PanitiaNotifikasi() {
   const { user } = useAuth('panitia');
+  const { t, language } = useLanguage();
   const router = useRouter();
 
   // Sidebar collapse state
@@ -56,9 +58,9 @@ export default function PanitiaNotifikasi() {
       const data = response.ok && Array.isArray(payload?.data) ? payload.data : [];
       setNotifications(data.map((n: any) => ({
         id: String(n.id),
-        title: n.title || n.judul || 'Notifikasi',
+        title: n.title || n.judul || t('nav.notifications'),
         message: n.message || n.pesan || '',
-        time: n.created_at ? new Date(n.created_at).toLocaleString('id-ID') : 'Baru saja',
+        time: n.created_at ? new Date(n.created_at).toLocaleString(language === 'en' ? 'en-US' : 'id-ID') : t('pages.adminJustNow'),
         read: Boolean(n.is_read ?? n.dibaca ?? false),
         type: (n.type === 'pendaftaran' || n.type === 'peserta' || n.tipe === 'pendaftaran' || n.tipe === 'peserta') ? 'peserta' : 'kegiatan',
         link: n.link || null
@@ -75,7 +77,6 @@ export default function PanitiaNotifikasi() {
 
 
   const committeeName = user?.nama || "Raisa Marrie";
-  const committeeInfo = "Panitia FST";
   const committeeAvatar = user?.avatar_url || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80";
 
   const markAllAsRead = async () => {
@@ -121,7 +122,7 @@ export default function PanitiaNotifikasi() {
           <div className="relative w-full max-w-[220px] sm:max-w-md ml-12 lg:ml-0">
             <input 
               type="text" 
-              placeholder="Cari notifikasi..." 
+              placeholder={t('pages.panitiaNotificationSearch')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full rounded-full border border-gray-250 bg-gray-50/50 py-2.5 pl-10 pr-4 text-[11px] focus:border-[#062863] focus:bg-white focus:outline-none transition-all text-gray-800"
@@ -140,12 +141,12 @@ export default function PanitiaNotifikasi() {
             >
               <div className="text-right hidden sm:block">
                 <p className="text-xs font-black text-[#062863] font-display leading-tight">{committeeName}</p>
-                <p className="text-[8px] text-gray-400 font-extrabold uppercase tracking-wider">{committeeInfo}</p>
+                <p className="text-[8px] text-gray-400 font-extrabold uppercase tracking-wider">{t('pages.panitiaCommittee')}</p>
               </div>
               <div className="relative h-9 w-9 overflow-hidden rounded-full border border-gray-200 shadow-sm bg-slate-100">
                 <img 
                   src={committeeAvatar} 
-                  alt="Profile Avatar" 
+                  alt={t('pages.profileAvatar')}
                   className="w-full h-full object-cover"
                 />
               </div>
@@ -159,15 +160,15 @@ export default function PanitiaNotifikasi() {
           {/* TITLE & MARK READ */}
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-2xl font-extrabold text-[#062863] font-display tracking-tight">Notifikasi Panitia</h2>
-              <p className="text-gray-400 text-xs font-semibold mt-1">Pantau persetujuan kegiatan, pendaftaran peserta, dan log sistem UINova.</p>
+              <h2 className="text-2xl font-extrabold text-[#062863] font-display tracking-tight">{t('pages.panitiaNotificationsTitle')}</h2>
+              <p className="text-gray-400 text-xs font-semibold mt-1">{t('pages.panitiaNotificationsDescription')}</p>
             </div>
             
             <button 
               onClick={markAllAsRead}
               className="flex items-center gap-2 border border-gray-200 bg-white hover:bg-gray-50 text-[#062863] font-extrabold px-4 py-2.5 rounded-2xl text-xs transition-all shadow-sm cursor-pointer"
             >
-              <Check className="w-4 h-4" /> Tandai Semua Dibaca
+              <Check className="w-4 h-4" /> {t('pages.adminMarkAllRead')}
             </button>
           </div>
 
@@ -177,21 +178,21 @@ export default function PanitiaNotifikasi() {
               onClick={() => setActiveTab('semua')}
               className={`pb-3 text-xs font-bold transition-all cursor-pointer relative ${activeTab === 'semua' ? 'text-[#062863]' : 'text-gray-400'}`}
             >
-              Semua Notif
+              {t('pages.panitiaNotificationsAll')}
               {activeTab === 'semua' && <span className="absolute bottom-0 left-0 w-full h-0.5 bg-[#062863]"></span>}
             </button>
             <button 
               onClick={() => setActiveTab('kegiatan')}
               className={`pb-3 text-xs font-bold transition-all cursor-pointer relative ${activeTab === 'kegiatan' ? 'text-[#062863]' : 'text-gray-400'}`}
             >
-              Kegiatan
+              {t('pages.panitiaNotificationsEvents')}
               {activeTab === 'kegiatan' && <span className="absolute bottom-0 left-0 w-full h-0.5 bg-[#062863]"></span>}
             </button>
             <button 
               onClick={() => setActiveTab('peserta')}
               className={`pb-3 text-xs font-bold transition-all cursor-pointer relative ${activeTab === 'peserta' ? 'text-[#062863]' : 'text-gray-400'}`}
             >
-              Peserta
+              {t('pages.panitiaNotificationsParticipants')}
               {activeTab === 'peserta' && <span className="absolute bottom-0 left-0 w-full h-0.5 bg-[#062863]"></span>}
             </button>
           </div>
@@ -203,9 +204,9 @@ export default function PanitiaNotifikasi() {
                 <div className="w-16 h-16 bg-[#EEF2FF] rounded-2xl flex items-center justify-center mx-auto text-[#062863]">
                   <Bell className="w-8 h-8" />
                 </div>
-                <h3 className="font-extrabold text-base text-[#062863] font-display">Belum Ada Notifikasi</h3>
+                <h3 className="font-extrabold text-base text-[#062863] font-display">{t('pages.panitiaNotificationsEmpty')}</h3>
                 <p className="text-gray-400 text-xs max-w-sm mx-auto leading-relaxed">
-                  Semua bersih! Kamu tidak memiliki pemberitahuan baru saat ini.
+                  {t('pages.panitiaNotificationsEmptyDescription')}
                 </p>
               </div>
             ) : (
@@ -238,7 +239,7 @@ export default function PanitiaNotifikasi() {
                         onClick={() => markAsRead(item.id)}
                         className="text-[9px] font-black text-blue-600 uppercase tracking-wider pt-2 hover:underline cursor-pointer"
                       >
-                        Tandai dibaca
+                        {t('pages.adminMarkRead')}
                       </button>
                     )}
                   </div>

@@ -4,6 +4,7 @@ import { use, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import PanitiaSidebar from "@/components/PanitiaSidebar";
 import { useAuth } from "@/hooks/useAuth";
+import { useLanguage } from "@/context/LanguageContext";
 import { getKegiatanById, updateKegiatan } from "@/lib/dataStore";
 
 const KATEGORI = [
@@ -20,6 +21,7 @@ export default function EditSeminarPage({
 }) {
   const { id } = use(params);
   useAuth("panitia");
+  const { t } = useLanguage();
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -48,7 +50,7 @@ export default function EditSeminarPage({
       .then((kegiatan) => {
         if (!active) return;
         if (!kegiatan) {
-          setErrorMsg("Kegiatan tidak ditemukan atau Anda tidak memiliki akses.");
+          setErrorMsg(t('pages.seminarMissing'));
           return;
         }
         setForm({
@@ -72,7 +74,7 @@ export default function EditSeminarPage({
       })
       .catch((error: unknown) => {
         if (!active) return;
-        setErrorMsg(error instanceof Error ? error.message : "Kegiatan gagal dimuat.");
+        setErrorMsg(error instanceof Error ? error.message : t('pages.panitiaEventLoadFailed'));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -86,7 +88,7 @@ export default function EditSeminarPage({
   const handleSubmit = async (isDraft: boolean, event?: React.FormEvent) => {
     event?.preventDefault();
     if (!form.judul.trim() || !form.tanggal || !form.jam) {
-      setErrorMsg("Nama, tanggal, dan waktu kegiatan wajib diisi.");
+      setErrorMsg(t('pages.panitiaRequiredEventFields'));
       return;
     }
 
@@ -100,10 +102,10 @@ export default function EditSeminarPage({
         kuota: Number(form.kuota),
         is_draft: isDraft,
       });
-      setSuccessMsg(isDraft ? "Draft berhasil diperbarui." : "Perubahan kegiatan berhasil disimpan.");
+      setSuccessMsg(isDraft ? t('pages.panitiaDraftUpdated') : t('pages.panitiaChangesSaved'));
       setTimeout(() => router.push("/panitia/kelola-seminar"), 1200);
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Perubahan gagal disimpan.");
+      setErrorMsg(error instanceof Error ? error.message : t('pages.panitiaChangesSaveFailed'));
     } finally {
       setSaving(false);
     }
@@ -123,11 +125,11 @@ export default function EditSeminarPage({
             onClick={() => router.push("/panitia/kelola-seminar")}
             className="mb-6 text-sm font-semibold text-[#062863] hover:underline"
           >
-            ← Kembali ke Kelola Kegiatan
+            ← {t('pages.panitiaBackToManageEvents')}
           </button>
-          <h1 className="text-2xl font-bold text-[#062863]">Edit Kegiatan</h1>
+          <h1 className="text-2xl font-bold text-[#062863]">{t('pages.panitiaEditEventTitle')}</h1>
           <p className="mb-6 mt-2 text-sm text-gray-500">
-            Perbarui data kegiatan di database MySQL.
+            {t('pages.panitiaEditEventDescription')}
           </p>
 
           {errorMsg && (
@@ -143,7 +145,7 @@ export default function EditSeminarPage({
 
           {loading ? (
             <div className="rounded-xl bg-white p-8 text-center text-sm text-gray-500">
-              Memuat kegiatan...
+              {t('pages.panitiaLoadingEvents')}
             </div>
           ) : (
             <form
@@ -152,7 +154,7 @@ export default function EditSeminarPage({
             >
               <div className="grid gap-4 md:grid-cols-2">
                 <label className="space-y-2 text-sm font-semibold text-[#062863]">
-                  Nama kegiatan *
+                  {t('pages.panitiaEventName')} *
                   <input
                     required
                     maxLength={255}
@@ -162,7 +164,7 @@ export default function EditSeminarPage({
                   />
                 </label>
                 <label className="space-y-2 text-sm font-semibold text-[#062863]">
-                  Tema
+                  {t('pages.panitiaEventTheme')}
                   <input
                     maxLength={255}
                     value={form.tema}
@@ -171,19 +173,21 @@ export default function EditSeminarPage({
                   />
                 </label>
                 <label className="space-y-2 text-sm font-semibold text-[#062863]">
-                  Kategori *
+                  {t('pages.panitiaCategory')} *
                   <select
                     value={form.kategori}
                     onChange={(event) => setField("kategori", event.target.value)}
                     className="w-full rounded-lg border p-3 text-gray-800"
                   >
                     {KATEGORI.map((kategori) => (
-                      <option key={kategori} value={kategori}>{kategori}</option>
+                      <option key={kategori} value={kategori}>
+                        {kategori === 'Seminar' ? t('pages.categorySeminar') : kategori === 'Workshop' ? t('pages.categoryWorkshop') : kategori === 'Webinar' ? t('pages.categoryWebinar') : t('pages.categoryConference')}
+                      </option>
                     ))}
                   </select>
                 </label>
                 <label className="space-y-2 text-sm font-semibold text-[#062863]">
-                  Fakultas *
+                  {t('pages.panitiaFaculty')} *
                   <input
                     required
                     maxLength={150}
@@ -193,7 +197,7 @@ export default function EditSeminarPage({
                   />
                 </label>
                 <label className="space-y-2 text-sm font-semibold text-[#062863]">
-                  Program studi
+                  {t('pages.panitiaStudyProgram')}
                   <input
                     maxLength={150}
                     value={form.program_studi}
@@ -202,7 +206,7 @@ export default function EditSeminarPage({
                   />
                 </label>
                 <label className="space-y-2 text-sm font-semibold text-[#062863]">
-                  Tanggal *
+                  {t('pages.panitiaDate')} *
                   <input
                     required
                     type="date"
@@ -212,7 +216,7 @@ export default function EditSeminarPage({
                   />
                 </label>
                 <label className="space-y-2 text-sm font-semibold text-[#062863]">
-                  Waktu *
+                  {t('pages.panitiaStartTime')} *
                   <input
                     required
                     type="time"
@@ -222,7 +226,7 @@ export default function EditSeminarPage({
                   />
                 </label>
                 <label className="space-y-2 text-sm font-semibold text-[#062863]">
-                  Lokasi
+                  {t('pages.panitiaLocation')}
                   <input
                     maxLength={255}
                     value={form.lokasi}
@@ -231,7 +235,7 @@ export default function EditSeminarPage({
                   />
                 </label>
                 <label className="space-y-2 text-sm font-semibold text-[#062863]">
-                  Kuota
+                  {t('pages.panitiaParticipantQuota')}
                   <input
                     required
                     type="number"
@@ -242,7 +246,7 @@ export default function EditSeminarPage({
                   />
                 </label>
                 <label className="space-y-2 text-sm font-semibold text-[#062863]">
-                  Biaya pendaftaran
+                  {t('pages.panitiaRegistrationFee')}
                   <input
                     type="number"
                     min={0}
@@ -255,7 +259,7 @@ export default function EditSeminarPage({
               </div>
 
               <label className="block space-y-2 text-sm font-semibold text-[#062863]">
-                Deskripsi
+                {t('pages.panitiaEventDescription')}
                 <textarea
                   rows={5}
                   value={form.deskripsi}
@@ -265,7 +269,7 @@ export default function EditSeminarPage({
               </label>
 
               <label className="block space-y-2 text-sm font-semibold text-[#062863]">
-                URL poster
+                {t('pages.panitiaPosterImageLink')}
                 <input
                   type="text"
                   value={form.image_url}
@@ -280,11 +284,11 @@ export default function EditSeminarPage({
                   checked={form.pengumpulan_makalah}
                   onChange={(event) => setField("pengumpulan_makalah", event.target.checked)}
                 />
-                Membuka pengumpulan makalah
+                {t('pages.panitiaOpenPaperSubmission')}
               </label>
 
               <p className="rounded-lg bg-blue-50 p-3 text-sm text-[#062863]">
-                Narasumber tiap sesi dikelola di menu Rundown Acara.
+                {t('pages.panitiaRundownSpeakerNote')}
               </p>
 
               <div className="flex flex-wrap justify-end gap-3 border-t pt-5">
@@ -294,14 +298,14 @@ export default function EditSeminarPage({
                   onClick={() => void handleSubmit(true)}
                   className="rounded-lg border px-5 py-3 text-sm font-semibold text-[#062863] disabled:opacity-50"
                 >
-                  Simpan Draft
+                  {t('pages.panitiaSaveDraft')}
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
                   className="rounded-lg bg-[#062863] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
                 >
-                  {saving ? "Menyimpan..." : "Simpan Perubahan"}
+                  {saving ? t('common.saving') : t('profile.saveChanges')}
                 </button>
               </div>
             </form>

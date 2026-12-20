@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
+import { useLanguage } from '@/context/LanguageContext';
 import { 
   Search, 
   Bell, 
@@ -40,6 +41,7 @@ interface AttendanceRecord {
 
 export default function DataAbsensi() {
   const { user } = useAuth('panitia');
+  const { t } = useLanguage();
   const router = useRouter();
 
   // Sidebar collapse state
@@ -131,9 +133,9 @@ export default function DataAbsensi() {
     return {
       id: p.id,
       user_id: p.user_id,
-      nama: student?.nama || 'Nama Mahasiswa',
-      nim: student?.nim || 'NIM',
-      prodi: student?.program_studi || 'Prodi',
+      nama: student?.nama || t('pages.panitiaStudentNameFallback'),
+      nim: student?.nim || t('pages.panitiaStudentId'),
+      prodi: student?.program_studi || t('pages.panitiaStudyProgram'),
       waktuScan,
       statusKehadiran: presence ? 'Hadir' : 'Belum Hadir'
     };
@@ -176,7 +178,7 @@ export default function DataAbsensi() {
           <div className="relative w-full max-w-[220px] sm:max-w-md ml-12 lg:ml-0">
             <input 
               type="text" 
-              placeholder="Cari absensi..." 
+              placeholder={t('pages.panitiaSearchAttendance')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full rounded-full border border-gray-250 bg-gray-50/50 py-2.5 pl-10 pr-4 text-[11px] focus:border-[#062863] focus:bg-white focus:outline-none transition-all text-gray-800"
@@ -198,12 +200,12 @@ export default function DataAbsensi() {
             >
               <div className="text-right hidden sm:block">
                 <p className="text-xs font-black text-[#062863] font-display leading-tight">{committeeName}</p>
-                <p className="text-[8px] text-gray-400 font-extrabold uppercase tracking-wider">{committeeInfo}</p>
+                <p className="text-[8px] text-gray-400 font-extrabold uppercase tracking-wider">{t('pages.panitiaCommittee')}</p>
               </div>
               <div className="relative h-9 w-9 overflow-hidden rounded-full border border-gray-200 shadow-sm bg-slate-100">
                 <img 
                   src={committeeAvatar} 
-                  alt="Profile Avatar" 
+                  alt={t('pages.profileAvatar')}
                   className="w-full h-full object-cover"
                 />
               </div>
@@ -216,29 +218,29 @@ export default function DataAbsensi() {
           
           {/* TITLE & HEADER */}
           <div>
-            <h2 className="text-2xl font-extrabold text-[#062863] font-display tracking-tight font-bold">Data Absensi</h2>
-            <p className="text-gray-400 text-xs font-semibold mt-1">Daftar rekapan absensi kehadiran seluruh mahasiswa kegiatan akademik UINova.</p>
+            <h2 className="text-2xl font-extrabold text-[#062863] font-display tracking-tight font-bold">{t('pages.panitiaAttendanceDataTitle')}</h2>
+            <p className="text-gray-400 text-xs font-semibold mt-1">{t('pages.panitiaAttendanceDataDescription')}</p>
           </div>
 
           {/* SELECTION DROPDOWNS */}
           <div className="bg-white rounded-[24px] border border-gray-150 p-6 shadow-sm grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1">
-              <label className="text-[9px] font-extrabold text-gray-400 uppercase tracking-wider font-bold">Kategori Kegiatan</label>
+              <label className="text-[9px] font-extrabold text-gray-400 uppercase tracking-wider font-bold">{t('pages.panitiaEventCategory')}</label>
               <select
                 value={selectedCategory}
                 onChange={(e) => setSelectedCategory(e.target.value as any)}
                 className="w-full px-3 py-2 border border-gray-250 bg-white rounded-xl text-xs font-bold text-[#062863] focus:outline-none focus:border-[#062863] cursor-pointer"
               >
-                <option value="Semua">Semua Kategori</option>
-                <option value="Seminar">Seminar</option>
-                <option value="Webinar">Webinar</option>
-                <option value="Workshop">Workshop</option>
-                <option value="Kuliah Umum">Kuliah Umum</option>
+                <option value="Semua">{t('pages.panitiaCategoryAll')}</option>
+                <option value="Seminar">{t('pages.panitiaCategorySeminar')}</option>
+                <option value="Webinar">{t('pages.panitiaCategoryWebinar')}</option>
+                <option value="Workshop">{t('pages.panitiaCategoryWorkshop')}</option>
+                <option value="Kuliah Umum">{t('pages.panitiaCategoryLecture')}</option>
               </select>
             </div>
 
             <div className="space-y-1">
-              <label className="text-[9px] font-extrabold text-gray-400 uppercase tracking-wider font-bold font-bold">Pilih Kegiatan Akademik</label>
+              <label className="text-[9px] font-extrabold text-gray-400 uppercase tracking-wider font-bold font-bold">{t('pages.panitiaChooseAcademicEvent')}</label>
               <select
                 value={selectedEventId}
                 onChange={(e) => setSelectedEventId(e.target.value)}
@@ -248,7 +250,7 @@ export default function DataAbsensi() {
                   <option key={act.id} value={act.id}>{act.judul}</option>
                 ))}
                 {filteredActivities.length === 0 && (
-                  <option value="">Tidak ada kegiatan</option>
+                  <option value="">{t('pages.panitiaNoEvents')}</option>
                 )}
               </select>
             </div>
@@ -257,10 +259,10 @@ export default function DataAbsensi() {
           {/* STATS ROW */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
             {[
-              { num: activeRecords.length, label: 'TOTAL TERDAFTAR', color: 'text-[#062863]', bg: 'bg-[#EEF2FF]' },
-              { num: activeRecords.filter(r => r.statusKehadiran === 'Hadir').length, label: 'HADIR', color: 'text-emerald-600', bg: 'bg-emerald-50' },
-              { num: activeRecords.filter(r => r.statusKehadiran === 'Belum Hadir').length, label: 'BELUM HADIR', color: 'text-amber-600', bg: 'bg-amber-50' },
-              { num: activeRecords.length > 0 ? `${Math.round((activeRecords.filter(r => r.statusKehadiran === 'Hadir').length / activeRecords.length) * 100)}%` : '0%', label: 'TINGKAT KEHADIRAN', color: 'text-[#062863]', bg: 'bg-indigo-50' }
+              { num: activeRecords.length, label: t('pages.panitiaAttendanceRegisteredTotal'), color: 'text-[#062863]', bg: 'bg-[#EEF2FF]' },
+              { num: activeRecords.filter(r => r.statusKehadiran === 'Hadir').length, label: t('pages.panitiaPresent'), color: 'text-emerald-600', bg: 'bg-emerald-50' },
+              { num: activeRecords.filter(r => r.statusKehadiran === 'Belum Hadir').length, label: t('pages.panitiaNotPresent'), color: 'text-amber-600', bg: 'bg-amber-50' },
+              { num: activeRecords.length > 0 ? `${Math.round((activeRecords.filter(r => r.statusKehadiran === 'Hadir').length / activeRecords.length) * 100)}%` : '0%', label: t('pages.panitiaAttendanceRate'), color: 'text-[#062863]', bg: 'bg-indigo-50' }
             ].map((stat, idx) => (
               <div 
                 key={idx} 
@@ -277,8 +279,8 @@ export default function DataAbsensi() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-center justify-between w-full">
                 <div className="space-y-1">
-                  <h4 className="font-extrabold text-xs text-[#062863] leading-none">Absensi: {currentEventTitle || 'Tidak ada kegiatan dipilih'}</h4>
-                  <p className="text-[9px] text-gray-400 font-semibold">Tabel rekapan kehadiran terdaftar.</p>
+                  <h4 className="font-extrabold text-xs text-[#062863] leading-none">{t('pages.panitiaAttendanceForEvent')} {currentEventTitle || t('pages.panitiaNoEventSelected')}</h4>
+                  <p className="text-[9px] text-gray-400 font-semibold">{t('pages.panitiaAttendanceTableDescription')}</p>
                 </div>
                 <button
                   onClick={() => downloadCSV(
@@ -288,13 +290,13 @@ export default function DataAbsensi() {
                   )}
                   className="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-3 py-1.5 rounded-xl text-[9px] uppercase tracking-wider flex items-center gap-1 cursor-pointer shadow-sm font-bold"
                 >
-                  Ekspor CSV
+                  {t('pages.panitiaExportCsv')}
                 </button>
               </div>
 
               {/* Filter Tabs */}
               <div className="flex items-center gap-2 text-xs font-bold">
-                <span className="text-gray-400 font-bold">Filter:</span>
+                <span className="text-gray-400 font-bold">{t('pages.panitiaFilter')}</span>
                 {(['Semua', 'Hadir', 'Belum Hadir'] as const).map((pill) => (
                   <button
                     key={pill}
@@ -305,7 +307,7 @@ export default function DataAbsensi() {
                         : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
                     }`}
                   >
-                    {pill}
+                    {pill === 'Semua' ? t('pages.panitiaCategoryAll') : pill === 'Hadir' ? t('pages.panitiaPresent') : t('pages.panitiaNotPresent')}
                   </button>
                 ))}
               </div>
@@ -315,12 +317,12 @@ export default function DataAbsensi() {
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-gray-100 text-gray-400 font-bold uppercase tracking-wider text-[9px] pb-3">
-                    <th className="py-3">Nama</th>
-                    <th className="py-3">NIM</th>
-                    <th className="py-3">Program Studi</th>
-                    <th className="py-3">Waktu Scan</th>
-                    <th className="py-3">Kehadiran</th>
-                    <th className="py-3 text-right">Aksi</th>
+                    <th className="py-3">{t('pages.panitiaName')}</th>
+                    <th className="py-3">{t('pages.panitiaStudentId')}</th>
+                    <th className="py-3">{t('pages.panitiaStudyProgram')}</th>
+                    <th className="py-3">{t('pages.panitiaScanTime')}</th>
+                    <th className="py-3">{t('pages.panitiaAttendance')}</th>
+                    <th className="py-3 text-right">{t('pages.panitiaActions')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50 text-gray-600 font-medium">
@@ -336,7 +338,7 @@ export default function DataAbsensi() {
                             ? 'bg-blue-50 text-blue-700 border-blue-100' 
                             : 'bg-red-50 text-red-700 border-red-100'
                         }`}>
-                          {row.statusKehadiran}
+                          {row.statusKehadiran === 'Hadir' ? t('pages.panitiaPresent') : t('pages.panitiaNotPresent')}
                         </span>
                       </td>
                       <td className="py-4 text-right">
@@ -345,10 +347,10 @@ export default function DataAbsensi() {
                             onClick={() => handleMarkPresent(row.user_id)}
                             className="bg-[#2B6CB0] hover:bg-[#1B5C9D] text-white font-extrabold px-3 py-1.5 rounded-xl text-[9px] uppercase tracking-wider cursor-pointer font-bold"
                           >
-                            Hadir
+                            {t('pages.panitiaMarkPresent')}
                           </button>
                         ) : (
-                          <span className="text-[10px] text-gray-400 font-semibold">Tercatat</span>
+                          <span className="text-[10px] text-gray-400 font-semibold">{t('pages.panitiaPresentRecorded')}</span>
                         )}
                       </td>
                     </tr>
@@ -356,7 +358,7 @@ export default function DataAbsensi() {
                   {filtered.length === 0 && (
                     <tr>
                       <td colSpan={6} className="text-center py-8 text-xs text-gray-400 font-semibold italic">
-                        Tidak ada rekapan absensi pendaftar untuk kriteria ini.
+                        {t('pages.panitiaNoAttendance')}
                       </td>
                     </tr>
                   )}
@@ -366,7 +368,7 @@ export default function DataAbsensi() {
 
             {/* PAGINATION */}
             <div className="flex items-center justify-between border-t border-gray-100 pt-4">
-              <span className="text-[9px] text-gray-400 font-bold">Menampilkan {filtered.length} data</span>
+              <span className="text-[9px] text-gray-400 font-bold">{t('pages.panitiaShowingRecords').replace('{count}', String(filtered.length))}</span>
               <div className="flex items-center gap-1.5">
                 <button className="w-7 h-7 bg-[#062863] text-white text-[10px] font-extrabold rounded-lg flex items-center justify-center">1</button>
               </div>
