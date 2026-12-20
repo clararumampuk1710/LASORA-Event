@@ -53,6 +53,7 @@ export interface Pendaftaran {
   kegiatan_id: string;
   user_id: string;
   kode_registrasi: string;
+  status_pendaftaran: 'menunggu_verifikasi' | 'diterima' | 'ditolak';
   tanggal_daftar: string;
 }
 
@@ -106,6 +107,12 @@ export const KEY_NOTIFIKASI = 'uinova_notifikasi';
 export const KEY_USERS = 'uinova_registered_users';
 export const KEY_PEMBICARA = 'uinova_pembicara';
 export const KEY_RUNDOWN = 'uinova_rundown';
+
+function notifyKegiatanUpdate(): void {
+  if (typeof window === 'undefined') return;
+  localStorage.setItem('uinova_kegiatan_updated_at', String(Date.now()));
+  window.dispatchEvent(new Event('uinova_kegiatan_update'));
+}
 
 // Legacy fixtures retained for non-migrated registration/reporting flows.
 const DEFAULT_KEGIATAN_BASE: Array<
@@ -301,8 +308,8 @@ export function seedDefaultData(): void {
 }
 
 // ─── KEGIATAN ────────────────────────────────────────────────────────
-export async function getAllKegiatan(): Promise<Kegiatan[]> {
-  return managementApi<Kegiatan[]>("/api/kegiatan", { cache: "no-store" });
+export async function getAllKegiatan(scope: "all" | "own" = "all"): Promise<Kegiatan[]> {
+  return managementApi<Kegiatan[]>(`/api/kegiatan?scope=${scope}`, { cache: "no-store" });
 }
 
 export async function getKegiatanByStatus(
@@ -342,6 +349,8 @@ export async function createKegiatan(
     method: "POST",
     body: JSON.stringify(data),
   });
+
+  notifyKegiatanUpdate();
 
   try {
     const admins = (await getAllUsers()).filter((user) => user.role === "admin");
@@ -407,6 +416,8 @@ export async function updateKegiatanStatus(
     body: JSON.stringify(body),
   });
 
+  notifyKegiatanUpdate();
+
   if ((status === "approved" || status === "rejected") && panitiId) {
     const kegiatan = await getKegiatanById(id);
     if (!kegiatan) return;
@@ -428,7 +439,7 @@ export async function updateKegiatanStatus(
 }
 
 // ─── PENDAFTARAN ──────────────────────────────────────────────────────
-export async function daftarKegiatan(kegiatanId: string, userId: string, _userName: string, _kegiatanTitle: string): Promise<{ success: boolean; kode: string; error?: string }> {
+export async function daftarKegiatan(kegiatanId: string, userId: string, _userName: string, _kegiatanTitle: string): Promise<{ success: boolean; kode: string; status: Pendaftaran['status_pendaftaran']; error?: string }> {
   try {
     const data = await managementApi<Pendaftaran>('/api/pendaftaran', {
       method: 'POST',
@@ -437,18 +448,48 @@ export async function daftarKegiatan(kegiatanId: string, userId: string, _userNa
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new Event('uinova_notifications_update'));
     }
-    return { success: true, kode: data.kode_registrasi };
+
+    return { success: true, kode: data.kode_registrasi, status: data.status_pendaftaran };
   } catch (error) {
     return {
       success: false,
       kode: '',
+      status: 'ditolak',
       error: error instanceof Error ? error.message : 'Pendaftaran gagal.',
     };
   }
 }
 
+export async function updatePendaftaranStatus(
+  id: string,
+  status: Pendaftaran['status_pendaftaran'],
+): Promise<boolean> {
+  try {
+    await managementApi<Pendaftaran>('/api/pendaftaran', {
+      method: 'PATCH',
+      body: JSON.stringify({ id, status_pendaftaran: status }),
+    });
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('uinova_pendaftaran_update'));
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function getPendaftaranByUser(userId: string): Pendaftaran[] {
   return getLS<Pendaftaran[]>(KEY_PENDAFTARAN, []).filter(p => p.user_id === userId);
+}
+
+export async function getPendaftaranByUserApi(userId: string): Promise<Pendaftaran[]> {
+  try {
+    return await managementApi<Pendaftaran[]>(
+      `/api/pendaftaran?user_id=${encodeURIComponent(userId)}`,
+    );
+  } catch {
+    return [];
+  }
 }
 
 export function getPendaftaranByKegiatan(kegiatanId: string): Pendaftaran[] {
@@ -561,7 +602,12 @@ export async function getAbsensiStats(kegiatanId: string): Promise<{ hadir: numb
 }
 
 // ─── SERTIFIKAT ──────────────────────────────────────────────────────
-export async function generateSertifikat(kegiatanId: string, userId: string, kegiatanJudul: string): Promise<{ success: boolean; nomor: string; error?: string }> {
+export async function generateSertifikat(
+  kegiatanId: string,
+  userId: string,
+  kegiatanJudul: string,
+  templateUrl?: string,
+): Promise<{ success: boolean; nomor: string; error?: string }> {
   try {
     const sert = await managementApi<Sertifikat>('/api/sertifikat', {
       method: 'POST',
@@ -569,6 +615,7 @@ export async function generateSertifikat(kegiatanId: string, userId: string, keg
         kegiatan_id: kegiatanId,
         user_id: userId,
         kegiatan_judul: kegiatanJudul,
+        file_url: templateUrl,
       }),
     });
     if (typeof window !== 'undefined') {

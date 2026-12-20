@@ -191,7 +191,7 @@ export async function DELETE(
 
       await connection.execute<ResultSetHeader>("DELETE FROM pembicara WHERE id = ?", [id]);
       await connection.commit();
-      return NextResponse.json({ success: true });
+      return NextResponse.json({ data: { success: true } });
     } catch (error) {
       await connection.rollback();
       throw error;

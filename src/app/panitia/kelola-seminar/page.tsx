@@ -81,7 +81,7 @@ export default function KelolaSeminar() {
   const loadData = async () => {
     setLoadError('');
     try {
-      const all = await getAllKegiatan();
+      const all = await getAllKegiatan('own');
       const mapped: ActivityItem[] = all.map(k => {
         let statusText: 'Pendaftaran' | 'Berlangsung' | 'Selesai' = 'Pendaftaran';
         if (k.status_pelaksanaan === 'berlangsung') statusText = 'Berlangsung';

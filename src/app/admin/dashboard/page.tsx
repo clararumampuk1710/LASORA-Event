@@ -43,6 +43,7 @@ export default function AdminDashboard() {
 
   // Sidebar collapse state
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
 
   // Dynamic States initialized synchronously for 0ms instant load
   const [kegiatans, setKegiatans] = useState<Kegiatan[]>([]);
@@ -97,7 +98,13 @@ export default function AdminDashboard() {
 
 
   // Pending verification list
-  const pendingKegiatans = kegiatans.filter(k => k.status === 'pending');
+  const pendingKegiatans = kegiatans.filter(
+    k =>
+      k.status === 'pending' &&
+      `${k.judul} ${k.kategori} ${k.program_studi}`
+        .toLowerCase()
+        .includes(searchQuery.toLowerCase()),
+  );
 
   const totalMahasiswa = usersList.filter(u => u.role === 'mahasiswa').length;
   const totalPanitia = usersList.filter(u => u.role === 'panitia').length;
@@ -122,6 +129,8 @@ export default function AdminDashboard() {
           <div className="relative w-full max-w-[220px] sm:max-w-md ml-12 lg:ml-0">
             <input 
               type="text" 
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
               placeholder={t('dashboard.searchParticipants')}
               className="w-full rounded-full border border-gray-250 bg-gray-50/50 py-2.5 pl-10 pr-4 text-sm focus:border-[#062863] focus:bg-white focus:outline-none transition-all text-gray-800"
             />

@@ -60,6 +60,7 @@ export default function PanitiaSertifikat() {
   const [generateProgress, setGenerateProgress] = useState(85);
   const templateFileInputRef = useRef<HTMLInputElement>(null);
   const [uploadedTemplateName, setUploadedTemplateName] = useState('template_sertifikat_workshop.pdf');
+  const [uploadedTemplateUrl, setUploadedTemplateUrl] = useState('');
 
   const [distributing, setDistributing] = useState(false);
 
@@ -87,7 +88,12 @@ export default function PanitiaSertifikat() {
       
       // 2. Generate certificate for each eligible user
       for (const reg of eligibleUsers) {
-        await generateSertifikat(selectedActivityId, reg.user_id, selectedActivity?.title || 'Kegiatan');
+        await generateSertifikat(
+          selectedActivityId,
+          reg.user_id,
+          selectedActivity?.title || 'Kegiatan',
+          uploadedTemplateUrl || undefined,
+        );
       }
       
       // Reload lists
@@ -110,12 +116,21 @@ export default function PanitiaSertifikat() {
   const [absensis, setAbsensis] = useState<Absensi[]>(() => { try { seedDefaultData(); return getLS(KEY_ABSENSI, []); } catch { return []; } });
   const [sertifikats, setSertifikats] = useState<Sertifikat[]>(() => { try { seedDefaultData(); return getLS(KEY_SERTIFIKAT, []); } catch { return []; } });
   
-  const handleTemplateFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleTemplateFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      setUploadedTemplateName(file.name);
-      setUploadSuccess(true);
+    if (!file) return;
+    const formData = new FormData();
+    formData.append('folder', 'sertifikat');
+    formData.append('file', file);
+    const response = await fetch('/api/upload', { method: 'POST', body: formData });
+    const payload = await response.json() as { data?: { url?: string }; error?: string };
+    if (!response.ok || !payload.data?.url) {
+      alert(payload.error || 'Template sertifikat gagal diunggah.');
+      return;
     }
+    setUploadedTemplateName(file.name);
+    setUploadedTemplateUrl(payload.data.url);
+    setUploadSuccess(true);
   };
 
   useEffect(() => {

@@ -27,6 +27,7 @@ import {
   isUserRegistered,
   getAllPembicara,
   getRundownByKegiatan,
+  getPendaftaranByUserApi,
   type Pembicara,
   type RundownSesi,
 } from '@/lib/dataStore';
@@ -74,11 +75,13 @@ export default function SeminarDetailPage({ params: paramsPromise }: { params: P
 
   const [seminar, setSeminar] = useState<Seminar | null>(null);
   const [isRegistered, setIsRegistered] = useState(false);
+  const [registrationStatus, setRegistrationStatus] = useState<'menunggu_verifikasi' | 'diterima' | 'ditolak'>('ditolak');
   
   const [fetchLoading, setFetchLoading] = useState(true);
   const [registerLoading, setRegisterLoading] = useState(false);
   const [statusMsg, setStatusMsg] = useState({ type: '', text: '' });
   const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [registrationCode, setRegistrationCode] = useState('');
   const [rundown, setRundown] = useState<RundownSesi[]>([]);
   const [pembicara, setPembicara] = useState<Pembicara[]>([]);
@@ -115,7 +118,9 @@ export default function SeminarDetailPage({ params: paramsPromise }: { params: P
           quota: kegiatanData.kuota,
           fee: kegiatanData.biaya_pendaftaran,
           registered: kegiatanData.peserta_terdaftar,
-          image_url: kegiatanData.image_url,
+          image_url:
+            kegiatanData.image_url ||
+            'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800&auto=format&fit=crop&q=80',
           skpi_points: 0,
           speaker: kegiatanData.narasumber || t('common.noData'),
           status: kegiatanData.status_pelaksanaan,
@@ -123,6 +128,11 @@ export default function SeminarDetailPage({ params: paramsPromise }: { params: P
         if (user) {
           const reg = await isUserRegistered(id, user.id);
           if (active) setIsRegistered(reg);
+          const registrations = await getPendaftaranByUserApi(user.id);
+          const currentRegistration = registrations.find((item) => item.kegiatan_id === id);
+          if (active && currentRegistration) {
+            setRegistrationStatus(currentRegistration.status_pendaftaran);
+          }
         }
       } catch (err) {
         if (active) {
@@ -165,7 +175,7 @@ export default function SeminarDetailPage({ params: paramsPromise }: { params: P
     };
   }, [id, seminar?.id, t]);
 
-  const handleRegister = async () => {
+  const submitRegistration = async () => {
     if (!user) { router.push('/login'); return; }
     if (!seminar) return;
 
@@ -188,12 +198,19 @@ export default function SeminarDetailPage({ params: paramsPromise }: { params: P
       return;
     }
 
-    if (seminar) setSeminar({ ...seminar, registered: seminar.registered + 1 });
+    if (seminar && result.status === 'diterima') {
+      setSeminar({ ...seminar, registered: seminar.registered + 1 });
+    }
     setIsRegistered(true);
     setRegistrationCode(result.kode);
     setShowSuccessModal(true);
     setRegisterLoading(false);
-    setStatusMsg({ type: 'success', text: t('pages.registrationSuccess') });
+    setStatusMsg({
+      type: 'success',
+      text: result.status === 'menunggu_verifikasi'
+        ? 'Pembayaran menunggu verifikasi panitia/admin.'
+        : t('pages.registrationSuccess'),
+    });
 
     addNotification({
       type: 'pendaftaran',
@@ -212,6 +229,20 @@ export default function SeminarDetailPage({ params: paramsPromise }: { params: P
       `${t('pages.registrationSuccess')}: ${seminar?.title}`,
       `<p>${t('pages.registrationSuccess')} <strong>${user.nama}</strong>, <strong>"${seminar?.title}"</strong>. ${t('pages.registrationCode')}: <strong>${result.kode}</strong></p>`
     );
+  };
+
+  const handleRegister = async () => {
+    if (!seminar) return;
+    if (seminar.fee > 0) {
+      setShowPaymentModal(true);
+      return;
+    }
+    await submitRegistration();
+  };
+
+  const handlePaymentConfirm = async () => {
+    setShowPaymentModal(false);
+    await submitRegistration();
   };
 
 
@@ -433,7 +464,10 @@ export default function SeminarDetailPage({ params: paramsPromise }: { params: P
                     disabled 
                     className="w-full sm:w-auto bg-green-50 border border-green-200 text-green-700 font-extrabold px-10 py-4 rounded-2xl text-xs tracking-wider uppercase flex items-center justify-center gap-1 cursor-default"
                   >
-                    <UserCheck className="w-4 h-4" /> {t('pages.youAreRegistered')}
+                    <UserCheck className="w-4 h-4" />
+                    {registrationStatus === 'menunggu_verifikasi'
+                      ? 'Menunggu Verifikasi Pembayaran'
+                      : t('pages.youAreRegistered')}
                   </button>
                 ) : seminar.status === 'selesai' ? (
                   <button 
@@ -481,6 +515,44 @@ export default function SeminarDetailPage({ params: paramsPromise }: { params: P
         </main>
       </div>
 
+      {showPaymentModal && seminar && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+          <div className="w-full max-w-md rounded-[32px] border border-gray-100 bg-white p-8 text-center shadow-2xl">
+            <h3 className="text-xl font-black text-[#062863] font-display">Pembayaran Kegiatan</h3>
+            <p className="mt-2 text-xs leading-relaxed text-gray-500">
+              Scan QR berikut sebagai contoh pembayaran. Pendaftaran akan menunggu verifikasi panitia/admin.
+            </p>
+            <div className="mt-6 rounded-2xl border border-gray-100 bg-gray-50 p-4">
+              <img
+                src={`https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(`UINOVA|${seminar.id}|${seminar.fee}|${user?.id || ''}`)}`}
+                alt="QR pembayaran"
+                className="mx-auto h-56 w-56 object-contain"
+              />
+            </div>
+            <p className="mt-4 text-sm font-black text-[#C27D38]">
+              {new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(seminar.fee)}
+            </p>
+            <div className="mt-6 flex gap-3">
+              <button
+                type="button"
+                onClick={() => setShowPaymentModal(false)}
+                className="flex-1 rounded-2xl border border-gray-200 px-4 py-3 text-xs font-bold text-gray-500"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={handlePaymentConfirm}
+                disabled={registerLoading}
+                className="flex-1 rounded-2xl bg-[#062863] px-4 py-3 text-xs font-bold text-white disabled:opacity-50"
+              >
+                Saya Sudah Bayar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {showSuccessModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
           <div className="bg-white rounded-[32px] max-w-sm w-full p-8 text-center shadow-2xl border border-gray-100 flex flex-col items-center gap-5 transform scale-100 transition-all duration-300">
@@ -493,7 +565,11 @@ export default function SeminarDetailPage({ params: paramsPromise }: { params: P
             
             {/* Title */}
             <div className="space-y-1">
-              <h3 className="text-xl font-bold text-[#062863] font-display">{t('pages.registrationSuccess')}</h3>
+              <h3 className="text-xl font-bold text-[#062863] font-display">
+                {registrationStatus === 'menunggu_verifikasi'
+                  ? 'Menunggu Verifikasi Pembayaran'
+                  : t('pages.registrationSuccess')}
+              </h3>
               <p className="text-sm text-gray-400 font-semibold uppercase tracking-wider">{t('pages.ticketIssued')}</p>
             </div>
 

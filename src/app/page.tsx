@@ -83,6 +83,7 @@ export default function LandingPage() {
       img: 'https://images.unsplash.com/photo-1505373877841-8d25f7d46678?w=600&auto=format&fit=crop&q=80'
     },
   ];
+  const fstSeminars = seminars.filter((seminar) => seminar.fakultas.startsWith('FST'));
 
   return (
     <main className="min-h-screen flex flex-col bg-[#FAF8F5]">
@@ -323,7 +324,7 @@ export default function LandingPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {seminars.map((s, idx) => (
+          {fstSeminars.map((s, idx) => (
             <div 
               key={idx} 
               className="bg-white rounded-3xl border border-gray-100 overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col h-full"

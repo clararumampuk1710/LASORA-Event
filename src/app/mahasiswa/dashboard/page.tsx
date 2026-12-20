@@ -18,7 +18,13 @@ import LanguageSwitcher from '@/components/LanguageSwitcher';
 import { useLanguage } from '@/context/LanguageContext';
 import { useNotifications } from '@/hooks/useNotifications';
 import { requestNotificationPermission } from '@/lib/pushNotifications';
-import { getPendaftaranByUser, getAllSertifikatList } from '@/lib/dataStore';
+import {
+  getPendaftaranByUserApi,
+  getAllSertifikatList,
+  getAllKegiatan,
+  type Kegiatan,
+} from '@/lib/dataStore';
+import { localizeDefaultActivity } from '@/lib/localizeDefaultActivity';
 
 export default function MahasiswaDashboard() {
   const { user } = useAuth('mahasiswa');
@@ -27,6 +33,7 @@ export default function MahasiswaDashboard() {
   const { unreadCount } = useNotifications();
   const [searchQuery, setSearchQuery] = React.useState('');
   const [isSidebarCollapsed, setIsSidebarCollapsed] = React.useState(false);
+  const [activities, setActivities] = React.useState<Kegiatan[]>([]);
 
   const [stats, setStats] = React.useState({ terdaftar: 0, selesai: 0, sertifikat: 0, hariIni: 0 });
 
@@ -48,65 +55,90 @@ export default function MahasiswaDashboard() {
 
   React.useEffect(() => {
     if (user) {
-      const regs = getPendaftaranByUser(user.id);
-      getAllSertifikatList().then(sList => {
+      Promise.all([getPendaftaranByUserApi(user.id), getAllSertifikatList()]).then(([regs, sList]) => {
         const userSerts = sList.filter(s => s.user_id === user.id);
-        setStats({
+        setStats((previous) => ({
+          ...previous,
           terdaftar: regs.length,
           selesai: 0,
           sertifikat: userSerts.length,
-          hariIni: 0
-        });
+        }));
       }).catch(() => {
-        setStats({ terdaftar: regs.length, selesai: 0, sertifikat: 0, hariIni: 0 });
+        setStats((previous) => ({
+          ...previous,
+          terdaftar: 0,
+          selesai: 0,
+          sertifikat: 0,
+        }));
       });
     }
   }, [user]);
+
+  React.useEffect(() => {
+    let active = true;
+    const loadActivities = async () => {
+      try {
+        const items = await getAllKegiatan();
+        if (active) {
+          const approvedActivities = items.filter(
+              (item) =>
+                item.status === 'approved' &&
+                !item.is_draft &&
+                (item.fakultas === 'FST' || item.fakultas === 'Fakultas Sains dan Teknologi'),
+            );
+          setActivities(approvedActivities);
+          setStats((previous) => ({
+            ...previous,
+            hariIni: Math.min(approvedActivities.length, 6),
+          }));
+        }
+      } catch {
+        if (active) setActivities([]);
+      }
+    };
+    const handleUpdate = () => void loadActivities();
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === 'uinova_kegiatan_updated_at') handleUpdate();
+    };
+    void loadActivities();
+    window.addEventListener('uinova_kegiatan_update', handleUpdate);
+    window.addEventListener('storage', handleStorage);
+    return () => {
+      active = false;
+      window.removeEventListener('uinova_kegiatan_update', handleUpdate);
+      window.removeEventListener('storage', handleStorage);
+    };
+  }, []);
 
 
   const studentName = user?.nama || "Shofwatunnisa";
   const studentInfo = user?.program_studi ? `${user.program_studi} - ${user.fakultas}` : t('pages.defaultStudentInfo');
   const studentAvatar = user?.avatar_url || "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80";
 
-  // Dummy upcoming events
-  const upcomingEvents = [
-    {
-      id: 'evt-001',
-      title: t('pages.upcomingTitle1'),
-      type: t('pages.categoryWorkshop'),
-      faculty: "FST",
-      facultyBadge: "FST • Teknik Informatika",
-      facultyFull: "FST",
-      department: "Teknik Informatika",
-      date: new Date(2026, 6, 21).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' }),
-      location: t('pages.auditorium'),
-      img: "https://images.unsplash.com/photo-1531403009284-440f080d1e12?w=400&auto=format&fit=crop&q=80"
-    },
-    {
-      id: 'evt-002',
-      title: t('pages.upcomingTitle2'),
-      type: t('pages.categorySeminar'),
-      faculty: "FST",
-      facultyBadge: "FST • Sistem Informasi",
-      facultyFull: "FST",
-      department: "Sistem Informasi",
-      date: new Date(2026, 6, 21).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' }),
-      location: t('pages.theater'),
-      img: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=400&auto=format&fit=crop&q=80"
-    },
-    {
-      id: 'evt-003',
-      title: t('pages.upcomingTitle3'),
-      type: t('pages.categoryWebinar'),
-      faculty: "FST",
-      facultyBadge: "FST • Matematika",
-      facultyFull: "FST",
-      department: "Matematika",
-      date: new Date(2026, 6, 22).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' }),
-      location: t('pages.auditorium'),
-      img: "https://images.unsplash.com/photo-1527689368864-3a821dbccc34?w=400&auto=format&fit=crop&q=80"
-    }
-  ];
+  const upcomingEvents = activities
+    .filter((item) => !item.tanggal || new Date(`${item.tanggal}T00:00:00`) >= new Date())
+    .slice(0, 3)
+    .map((item) => {
+      const localized = localizeDefaultActivity(item, t);
+      return {
+        id: item.id,
+        title: localized.judul,
+        type: localized.kategori,
+        faculty: 'FST',
+        facultyBadge: `FST • ${item.program_studi}`,
+        facultyFull: 'FST',
+        department: item.program_studi,
+        date: item.tanggal
+          ? new Date(`${item.tanggal}T00:00:00`).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', {
+              day: 'numeric',
+              month: 'long',
+              year: 'numeric',
+            })
+          : 'TBD',
+        location: item.lokasi,
+        img: item.image_url || 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=400&auto=format&fit=crop&q=80',
+      };
+    });
 
   // Dynamic filter for search bar
   const filteredUpcoming = upcomingEvents.filter(e => 
@@ -115,42 +147,26 @@ export default function MahasiswaDashboard() {
     e.department.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  // Dummy recommendations
-  const recommendedEvents = [
-    {
-      id: 'evt-004',
-      type: t('pages.categoryLecture'),
-      fakultas: 'FST • Fisika', 
-      judul: t('pages.recommendationTitle1'),
-      desc: t('pages.recommendationDescription1'),
-      tanggal: `${new Date(2026, 6, 22).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}, 13.00 WIB`,
-      lokasi: t('pages.auditorium'),
-      peserta: `0/200 ${t('pages.participantsCount')}`,
-      img: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=400&auto=format&fit=crop&q=80'
-    },
-    {
-      id: 'evt-005',
-      type: t('pages.categoryWorkshop'),
-      fakultas: 'FST • Kimia', 
-      judul: t('pages.recommendationTitle2'),
-      desc: t('pages.recommendationDescription2'),
-      tanggal: `${new Date(2026, 6, 23).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}, 09.00 WIB`,
-      lokasi: t('pages.chemistryLab'),
-      peserta: `0/40 ${t('pages.participantsCount')}`,
-      img: 'https://images.unsplash.com/photo-1582719508461-905c673771fd?w=400&auto=format&fit=crop&q=80'
-    },
-    {
-      id: 'evt-006',
-      type: t('pages.categorySeminar'),
-      fakultas: 'FST • Biologi', 
-      judul: t('pages.recommendationTitle3'),
-      desc: t('pages.recommendationDescription3'),
-      tanggal: `${new Date(2026, 6, 23).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}, 13.00 WIB`,
-      lokasi: t('pages.theater'),
-      peserta: `0/150 ${t('pages.participantsCount')}`,
-      img: 'https://images.unsplash.com/photo-1532187643603-ba119ca4109e?w=400&auto=format&fit=crop&q=80'
-    }
-  ];
+  const recommendedEvents = activities.slice(3, 6).map((item) => {
+    const localized = localizeDefaultActivity(item, t);
+    return {
+      id: item.id,
+      type: localized.kategori,
+      fakultas: `FST • ${item.program_studi}`,
+      judul: localized.judul,
+      desc: localized.deskripsi,
+      tanggal: item.tanggal
+        ? new Date(`${item.tanggal}T00:00:00`).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', {
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+          })
+        : 'TBD',
+      lokasi: item.lokasi,
+      peserta: `${item.peserta_terdaftar}/${item.kuota} ${t('pages.participantsCount')}`,
+      img: item.image_url || 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=400&auto=format&fit=crop&q=80',
+    };
+  });
 
   const filteredRecommended = recommendedEvents.filter(s => 
     s.judul.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -251,7 +267,7 @@ export default function MahasiswaDashboard() {
               { num: stats.terdaftar, label: `${stats.terdaftar} ${t('dashboard.registeredEvents').toUpperCase()}`, sub: t('common.registered'), icon: CalendarCheck, color: 'text-[#9A7828] bg-[#FAF5EE] border-[#E9DFCE]' },
               { num: stats.selesai, label: `${stats.selesai} ${t('dashboard.completedEvents').toUpperCase()}`, sub: t('common.completed'), icon: ShieldCheck, color: 'text-[#9A7828] bg-[#FAF5EE] border-[#E9DFCE]' },
               { num: stats.sertifikat, label: `${stats.sertifikat} ${t('dashboard.totalCertificates').toUpperCase()}`, sub: t('dashboard.ownedCertificates'), icon: Award, color: 'text-[#9A7828] bg-[#FAF5EE] border-[#E9DFCE]' },
-              { num: stats.hariIni, label: `${stats.hariIni} ${t('dashboard.totalEvents').toUpperCase()}`, sub: t('dashboard.eventsToday'), icon: BookOpen, color: 'text-[#9A7828] bg-[#FAF5EE] border-[#E9DFCE]' }
+              { num: stats.hariIni, label: `${stats.hariIni} ${t('dashboard.totalEvents').toUpperCase()}`, sub: t('dashboard.availableEvents'), icon: BookOpen, color: 'text-[#9A7828] bg-[#FAF5EE] border-[#E9DFCE]' }
             ].map((stat, idx) => {
               const IconComp = stat.icon;
               return (

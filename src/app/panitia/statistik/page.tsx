@@ -68,15 +68,11 @@ export default function PanitiaStatistik() {
           getAllSertifikatList()
         ]);
 
-        // Filter activities created by this panitia
-        const panitiaId = user?.id || 'panitia-1';
-        const myKegiatan = allK.filter(k => k.dibuat_oleh === panitiaId || k.dibuat_oleh === 'panitia-1' || !k.dibuat_oleh);
-        const myIds = new Set(myKegiatan.map(k => k.id));
-
-        setKegiatans(myKegiatan);
-        setPendaftarans(allP.filter(p => myIds.has(p.kegiatan_id)));
-        setAbsensis(allA.filter(a => myIds.has(a.kegiatan_id)));
-        setSertifikats(allS.filter(s => myIds.has(s.kegiatan_id)));
+        const allIds = new Set(allK.map(k => k.id));
+        setKegiatans(allK);
+        setPendaftarans(allP.filter(p => allIds.has(p.kegiatan_id)));
+        setAbsensis(allA.filter(a => allIds.has(a.kegiatan_id)));
+        setSertifikats(allS.filter(s => allIds.has(s.kegiatan_id)));
       } catch (err) {
         console.error(err);
       }
