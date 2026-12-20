@@ -19,6 +19,7 @@ interface KegiatanQuotaRow extends RowDataPacket {
   judul: string;
   kuota: number;
   peserta_terdaftar: number;
+  biaya_pendaftaran: number;
   dibuat_oleh: string | number | bigint | null;
 }
 
@@ -109,7 +110,7 @@ export async function POST(request: Request) {
     await connection.beginTransaction();
 
     const [kegiatanRows] = await connection.execute<KegiatanQuotaRow[]>(
-      `SELECT id, judul, kuota, peserta_terdaftar, dibuat_oleh
+      `SELECT id, judul, kuota, peserta_terdaftar, biaya_pendaftaran, dibuat_oleh
        FROM kegiatan WHERE id = ? FOR UPDATE`,
       [kegiatanId],
     );
@@ -134,7 +135,8 @@ export async function POST(request: Request) {
     }
 
     const [countRows] = await connection.execute<RowDataPacket[]>(
-      `SELECT COUNT(*) AS total FROM pendaftaran WHERE kegiatan_id = ?`,
+      `SELECT COUNT(*) AS total FROM pendaftaran
+       WHERE kegiatan_id = ? AND status_pendaftaran = 'diterima'`,
       [kegiatanId],
     );
     const registeredCount = Number(countRows[0]?.total ?? 0);
@@ -145,22 +147,35 @@ export async function POST(request: Request) {
 
     const kodeRegistrasi = `UINOVA-${kegiatanId.substring(0, 3).toUpperCase()}-${Date.now().toString().slice(-6)}`;
 
+    const statusPendaftaran =
+      Number(kegiatan.biaya_pendaftaran) > 0 ? "menunggu_verifikasi" : "diterima";
+
     const [insertResult] = await connection.execute<ResultSetHeader>(
       `INSERT INTO pendaftaran (kegiatan_id, user_id, kode_registrasi, status_pendaftaran)
-       VALUES (?, ?, ?, 'diterima')`,
-      [kegiatanId, targetUserId, kodeRegistrasi],
+       VALUES (?, ?, ?, ?)`,
+      [kegiatanId, targetUserId, kodeRegistrasi, statusPendaftaran],
     );
 
-    await connection.execute(
-      `UPDATE kegiatan SET peserta_terdaftar = peserta_terdaftar + 1 WHERE id = ?`,
-      [kegiatanId],
-    );
+    if (statusPendaftaran === "diterima") {
+      await connection.execute(
+        `UPDATE kegiatan SET peserta_terdaftar = peserta_terdaftar + 1 WHERE id = ?`,
+        [kegiatanId],
+      );
+    }
 
     // Notify participant
     await connection.execute(
       `INSERT INTO notifikasi (user_id, judul, pesan, tipe, dibaca, link)
        VALUES (?, ?, ?, 'pendaftaran', 0, '/mahasiswa/event-saya')`,
-      [targetUserId, "🎉 Pendaftaran Berhasil!", `Berhasil mendaftar ${kegiatan.judul}`],
+      [
+        targetUserId,
+        statusPendaftaran === "diterima"
+          ? "🎉 Pendaftaran Berhasil!"
+          : "⏳ Menunggu Verifikasi Pembayaran",
+        statusPendaftaran === "diterima"
+          ? `Berhasil mendaftar ${kegiatan.judul}`
+          : `Pendaftaran ${kegiatan.judul} menunggu verifikasi pembayaran.`,
+      ],
     );
 
     // Notify event creator (panitia)
@@ -201,13 +216,102 @@ export async function POST(request: Request) {
     );
 
     return NextResponse.json(
-      { data: rows[0] ? mapPendaftaran(rows[0]) : { id: String(insertResult.insertId), kegiatan_id: kegiatanId, user_id: targetUserId, kode_registrasi: kodeRegistrasi, status_pendaftaran: "diterima", tanggal_daftar: new Date().toISOString() } },
+      { data: rows[0] ? mapPendaftaran(rows[0]) : { id: String(insertResult.insertId), kegiatan_id: kegiatanId, user_id: targetUserId, kode_registrasi: kodeRegistrasi, status_pendaftaran: statusPendaftaran, tanggal_daftar: new Date().toISOString() } },
       { status: 201 },
     );
   } catch (error) {
     await connection.rollback().catch(() => undefined);
     console.error("MySQL create pendaftaran error:", error);
     return NextResponse.json({ error: "Pendaftaran gagal diproses." }, { status: 500 });
+  } finally {
+    connection.release();
+  }
+}
+
+export async function PATCH(request: Request) {
+  const connection = await db.getConnection();
+  try {
+    const auth = await requireApiUser(["admin", "panitia"]);
+    if (auth.response) return auth.response;
+
+    const body: unknown = await request.json().catch(() => null);
+    if (typeof body !== "object" || body === null || Array.isArray(body)) {
+      return NextResponse.json({ error: "Data verifikasi pembayaran tidak valid." }, { status: 400 });
+    }
+
+    const record = body as Record<string, unknown>;
+    const id = typeof record.id === "string" || typeof record.id === "number"
+      ? String(record.id)
+      : "";
+    const status = record.status_pendaftaran;
+    if (!id || (status !== "diterima" && status !== "ditolak")) {
+      return NextResponse.json({ error: "Status pembayaran tidak valid." }, { status: 400 });
+    }
+
+    await connection.beginTransaction();
+    const [rows] = await connection.execute<
+      (PendaftaranRow & { dibuat_oleh: string | number | bigint | null })[]
+    >(
+      `SELECT p.id, p.kegiatan_id, p.user_id, p.kode_registrasi,
+              p.status_pendaftaran, p.tanggal_daftar, k.dibuat_oleh
+       FROM pendaftaran p
+       JOIN kegiatan k ON k.id = p.kegiatan_id
+       WHERE p.id = ? FOR UPDATE`,
+      [id],
+    );
+
+    if (rows.length === 0) {
+      await connection.rollback();
+      return NextResponse.json({ error: "Pendaftaran tidak ditemukan." }, { status: 404 });
+    }
+
+    const registration = rows[0];
+    if (
+      auth.user.role === "panitia" &&
+      String(registration.dibuat_oleh) !== auth.user.id
+    ) {
+      await connection.rollback();
+      return NextResponse.json({ error: "Anda tidak memiliki izin memverifikasi pendaftaran ini." }, { status: 403 });
+    }
+
+    const previousStatus = registration.status_pendaftaran;
+    if (previousStatus !== status) {
+      await connection.execute(
+        `UPDATE pendaftaran SET status_pendaftaran = ? WHERE id = ?`,
+        [status, id],
+      );
+
+      if (previousStatus !== "diterima" && status === "diterima") {
+        await connection.execute(
+          `UPDATE kegiatan SET peserta_terdaftar = peserta_terdaftar + 1 WHERE id = ?`,
+          [registration.kegiatan_id],
+        );
+      } else if (previousStatus === "diterima" && status === "ditolak") {
+        await connection.execute(
+          `UPDATE kegiatan SET peserta_terdaftar = GREATEST(peserta_terdaftar - 1, 0) WHERE id = ?`,
+          [registration.kegiatan_id],
+        );
+      }
+
+      await connection.execute(
+        `INSERT INTO notifikasi (user_id, judul, pesan, tipe, dibaca, link)
+         VALUES (?, ?, ?, 'pendaftaran', 0, '/mahasiswa/event-saya')`,
+        [
+          String(registration.user_id),
+          status === "diterima" ? "✅ Pembayaran Diterima" : "❌ Pembayaran Ditolak",
+          status === "diterima"
+            ? "Pembayaran Anda telah diverifikasi. Pendaftaran kini aktif."
+            : "Pembayaran Anda ditolak. Silakan periksa kembali atau hubungi panitia.",
+        ],
+      );
+    }
+
+    await connection.commit();
+    return NextResponse.json({ data: mapPendaftaran({ ...registration, status_pendaftaran: status }) });
+  } catch (error) {
+    await connection.rollback().catch(() => undefined);
+    console.error("MySQL payment verification error:", error);
+    return NextResponse.json({ error: "Verifikasi pembayaran gagal diproses." }, { status: 500 });
   } finally {
     connection.release();
   }

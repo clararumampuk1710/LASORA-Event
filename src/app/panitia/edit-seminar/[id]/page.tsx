@@ -266,7 +266,7 @@ export default function EditSeminarPage({
               <label className="block space-y-2 text-sm font-semibold text-[#062863]">
                 URL poster
                 <input
-                  type="url"
+                  type="text"
                   value={form.image_url}
                   onChange={(event) => setField("image_url", event.target.value)}
                   className="w-full rounded-lg border p-3 text-gray-800"

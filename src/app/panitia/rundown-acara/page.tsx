@@ -42,8 +42,16 @@ export default function RundownAcaraPage() {
         setKegiatan(daftar);
         setPembicara(speakers);
         if (daftar.length > 0) {
-          setKegiatanId(daftar[0].id);
-          setRundown(await getRundownByKegiatan(daftar[0].id));
+          const rundownList = await Promise.all(
+            daftar.map(async (item) => ({
+              id: item.id,
+              sessions: await getRundownByKegiatan(item.id),
+            })),
+          );
+          const withSessions = rundownList.find((item) => item.sessions.length > 0);
+          const selected = withSessions || rundownList[0];
+          setKegiatanId(selected.id);
+          setRundown(selected.sessions);
         }
       } catch (error) {
         alert(error instanceof Error ? error.message : "Data rundown gagal dimuat.");

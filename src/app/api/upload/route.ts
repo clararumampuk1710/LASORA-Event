@@ -55,7 +55,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "Ukuran poster maksimal 5 MB." }, { status: 400 });
       }
     } else {
-      if (fileEntry.type !== "application/pdf") {
+      if (fileEntry.type !== "application/pdf" && !IMAGE_EXTENSIONS[fileEntry.type]) {
         return NextResponse.json(
           { error: "Format file sertifikat harus berupa PDF." },
           { status: 400 },
@@ -66,7 +66,12 @@ export async function POST(request: Request) {
       }
     }
 
-    const ext = folder === "poster" ? IMAGE_EXTENSIONS[fileEntry.type] : ".pdf";
+    const ext =
+      folder === "poster"
+        ? IMAGE_EXTENSIONS[fileEntry.type]
+        : fileEntry.type === "application/pdf"
+          ? ".pdf"
+          : IMAGE_EXTENSIONS[fileEntry.type];
     const safeName = `${Date.now()}-${randomBytes(4).toString("hex")}-${sanitizeBaseName(fileEntry.name)}${ext}`;
     const targetDir = path.join(process.cwd(), "public", "uploads", folder);
     await mkdir(targetDir, { recursive: true });

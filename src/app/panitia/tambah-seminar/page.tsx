@@ -16,8 +16,14 @@ import {
 import PanitiaSidebar from '@/components/PanitiaSidebar';
 
 export default function TambahSeminar() {
-  const { user } = useAuth('panitia');
+  const { user } = useAuth();
   const router = useRouter();
+
+  useEffect(() => {
+    if (user && user.role !== 'panitia' && user.role !== 'admin') {
+      router.replace('/unauthorized');
+    }
+  }, [router, user]);
 
   // Sidebar collapse state
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);

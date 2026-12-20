@@ -301,11 +301,11 @@ export const id: TranslationDictionary = {
     committeePortal: "Portal Panitia Fakultas",
   },
   landing: {
-    badge: "AKADEMIK UIN JAKARTA",
+    badge: "AKADEMIK FAKULTAS SAINS DAN TEKNOLOGI",
     heroTitle1: "Pusat Informasi",
     heroTitle2: "Seminar dan Kegiatan",
     heroTitleHighlight: "Akademik",
-    heroTitleSuffix: "UIN Jakarta",
+    heroTitleSuffix: "Fakultas Sains dan Teknologi",
     heroSubtitle:
       "Temukan seminar, seminar daring, lokakarya, kuliah umum, dan berbagai kesempatan akademik dari seluruh fakultas UIN Jakarta dalam satu platform terpadu.",
     registerNow: "Daftar Sekarang",
@@ -434,6 +434,7 @@ export const id: TranslationDictionary = {
     completedEvents: "Kegiatan Selesai",
     ownedCertificates: "Sertifikat Dimiliki",
     eventsToday: "Kegiatan Hari Ini",
+    availableEvents: "Kegiatan Tersedia",
     upcomingDescription: "Jangan lewatkan agenda penting untuk pengembangan diri Anda.",
     recommendationsTitle: "Rekomendasi Kegiatan",
     recommendationsDescription: "Kegiatan pilihan yang disesuaikan dengan minat dan fakultas Anda.",

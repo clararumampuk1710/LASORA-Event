@@ -55,11 +55,13 @@ export default function PanitiaSertifikat() {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4 | 5>(1);
   const [selectedActivityId, setSelectedActivityId] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [uploadSuccess, setUploadSuccess] = useState(false);
   const [generateProgress, setGenerateProgress] = useState(85);
   const templateFileInputRef = useRef<HTMLInputElement>(null);
   const [uploadedTemplateName, setUploadedTemplateName] = useState('template_sertifikat_workshop.pdf');
+  const [uploadedTemplateUrl, setUploadedTemplateUrl] = useState('');
 
   const [distributing, setDistributing] = useState(false);
 
@@ -87,7 +89,12 @@ export default function PanitiaSertifikat() {
       
       // 2. Generate certificate for each eligible user
       for (const reg of eligibleUsers) {
-        await generateSertifikat(selectedActivityId, reg.user_id, selectedActivity?.title || 'Kegiatan');
+        await generateSertifikat(
+          selectedActivityId,
+          reg.user_id,
+          selectedActivity?.title || 'Kegiatan',
+          uploadedTemplateUrl || undefined,
+        );
       }
       
       // Reload lists
@@ -110,12 +117,21 @@ export default function PanitiaSertifikat() {
   const [absensis, setAbsensis] = useState<Absensi[]>(() => { try { seedDefaultData(); return getLS(KEY_ABSENSI, []); } catch { return []; } });
   const [sertifikats, setSertifikats] = useState<Sertifikat[]>(() => { try { seedDefaultData(); return getLS(KEY_SERTIFIKAT, []); } catch { return []; } });
   
-  const handleTemplateFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleTemplateFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      setUploadedTemplateName(file.name);
-      setUploadSuccess(true);
+    if (!file) return;
+    const formData = new FormData();
+    formData.append('folder', 'sertifikat');
+    formData.append('file', file);
+    const response = await fetch('/api/upload', { method: 'POST', body: formData });
+    const payload = await response.json() as { data?: { url?: string }; error?: string };
+    if (!response.ok || !payload.data?.url) {
+      alert(payload.error || 'Template sertifikat gagal diunggah.');
+      return;
     }
+    setUploadedTemplateName(file.name);
+    setUploadedTemplateUrl(payload.data.url);
+    setUploadSuccess(true);
   };
 
   useEffect(() => {
@@ -173,6 +189,11 @@ export default function PanitiaSertifikat() {
   }, []);
 
   const selectedActivity = activities.find(a => a.id === selectedActivityId) || activities[0];
+  const filteredActivities = activities.filter((activity) =>
+    `${activity.title} ${activity.category} ${activity.location}`
+      .toLowerCase()
+      .includes(searchQuery.toLowerCase()),
+  );
 
 
   const committeeName = user?.nama || "Raisa Marrie";
@@ -193,6 +214,8 @@ export default function PanitiaSertifikat() {
           <div className="relative w-full max-w-[220px] sm:max-w-md ml-12 lg:ml-0">
             <input 
               type="text" 
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
               placeholder="Cari kegiatan..." 
               className="w-full rounded-full border border-gray-250 bg-gray-50/50 py-2.5 pl-10 pr-4 text-[11px] focus:border-[#062863] focus:bg-white focus:outline-none transition-all text-gray-800"
             />
@@ -309,7 +332,7 @@ export default function PanitiaSertifikat() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-50 text-gray-600 font-medium">
-                      {activities.map((act) => (
+                      {filteredActivities.map((act) => (
                         <tr key={act.id} className={`hover:bg-gray-50/50 transition-all ${selectedActivityId === act.id ? 'bg-indigo-50/30' : ''}`}>
                           <td className="py-4 font-bold text-[#062863]">{act.title}</td>
                           <td className="py-4">

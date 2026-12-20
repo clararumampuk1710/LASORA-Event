@@ -28,7 +28,7 @@ import {
   type Pendaftaran, 
   KEY_ABSENSI, 
   KEY_SERTIFIKAT, 
-  getPendaftaranByUser
+  updatePendaftaranStatus
 } from '@/lib/dataStore';
 
 interface ParticipantRecord {
@@ -40,6 +40,7 @@ interface ParticipantRecord {
   prodi: string;
   tanggalReg: string;
   kegiatanJudul: string;
+  statusPendaftaran: Pendaftaran['status_pendaftaran'];
 }
 
 export default function DataPeserta() {
@@ -88,12 +89,7 @@ export default function DataPeserta() {
       ]);
       setUsersList(u);
       
-      // Filter kegiatan created by this panitia
-      if (user) {
-        setKegiatanList(k.filter(item => item.dibuat_oleh === user.id || item.dibuat_oleh === 'panitia-1'));
-      } else {
-        setKegiatanList(k);
-      }
+      setKegiatanList(k);
       setPendaftaranList(p);
     } catch (e) {
       console.error(e);
@@ -135,7 +131,8 @@ export default function DataPeserta() {
         telp: matchedUser ? (matchedUser.no_telepon || '-') : '081234567801',
         prodi: matchedUser ? (matchedUser.program_studi || 'Teknik Informatika') : 'Teknik Informatika',
         tanggalReg: regDate,
-        kegiatanJudul: matchedKegiatan.judul
+        kegiatanJudul: matchedKegiatan.judul,
+        statusPendaftaran: p.status_pendaftaran,
       };
     })
     .filter((p): p is ParticipantRecord => p !== null);
@@ -167,6 +164,14 @@ export default function DataPeserta() {
     : filteredParticipants.length;
 
   const sisaKuota = Math.max(0, totalKuota - terdaftarCount);
+
+  const handlePaymentStatus = async (
+    id: string,
+    status: Pendaftaran['status_pendaftaran'],
+  ) => {
+    const saved = await updatePendaftaranStatus(id, status);
+    if (saved) await loadData();
+  };
 
 
   const committeeName = user?.nama || "Raisa Marrie";
@@ -295,7 +300,11 @@ export default function DataPeserta() {
                     type="text" 
                     placeholder="Nama atau NIM..." 
                     value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
+                    onChange={(e) => {
+                      setSearchQuery(e.target.value);
+                      setCurrentQuery(e.target.value);
+                      setCurrentPage(1);
+                    }}
                     className="w-full text-xs px-4 py-3.5 border border-gray-255 bg-gray-50/50 rounded-xl focus:border-[#062863] focus:bg-white focus:outline-none transition-all text-gray-800"
                   />
                   <Search className="absolute right-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" />
@@ -359,6 +368,7 @@ export default function DataPeserta() {
                       <th className="py-3.5">NIM</th>
                       <th className="py-3.5">Program Studi</th>
                       <th className="py-3.5">Nama Kegiatan</th>
+                      <th className="py-3.5">Status Pembayaran</th>
                       <th className="py-3.5 text-right pr-4">Waktu Pendaftaran</th>
                     </tr>
                   </thead>
@@ -370,12 +380,34 @@ export default function DataPeserta() {
                         <td className="py-5 text-[#062863]">{row.nim}</td>
                         <td className="py-5 text-[#062863] font-bold">{row.prodi}</td>
                         <td className="py-5 text-gray-500 font-medium truncate max-w-xs">{row.kegiatanJudul}</td>
+                        <td className="py-5">
+                          {row.statusPendaftaran === 'menunggu_verifikasi' ? (
+                            <div className="flex gap-2">
+                              <button
+                                onClick={() => void handlePaymentStatus(row.id, 'diterima')}
+                                className="rounded-lg bg-emerald-50 px-2 py-1 text-[9px] font-bold text-emerald-700"
+                              >
+                                Terima
+                              </button>
+                              <button
+                                onClick={() => void handlePaymentStatus(row.id, 'ditolak')}
+                                className="rounded-lg bg-red-50 px-2 py-1 text-[9px] font-bold text-red-700"
+                              >
+                                Tolak
+                              </button>
+                            </div>
+                          ) : (
+                            <span className={row.statusPendaftaran === 'diterima' ? 'text-emerald-700' : 'text-red-700'}>
+                              {row.statusPendaftaran === 'diterima' ? 'Diterima' : 'Ditolak'}
+                            </span>
+                          )}
+                        </td>
                         <td className="py-5 text-right pr-4 text-[#062863] font-medium">{row.tanggalReg}</td>
                       </tr>
                     ))}
                     {paginatedParticipants.length === 0 && (
                       <tr>
-                        <td colSpan={6} className="py-16 text-center font-bold text-gray-400 italic">
+                        <td colSpan={7} className="py-16 text-center font-bold text-gray-400 italic">
                           Belum ada peserta yang mendaftar untuk kegiatan terpilih.
                         </td>
                       </tr>

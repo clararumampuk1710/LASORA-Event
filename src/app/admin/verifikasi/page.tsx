@@ -18,8 +18,13 @@ import LanguageSwitcher from '@/components/LanguageSwitcher';
 import { useLanguage } from '@/context/LanguageContext';
 import { 
   getAllKegiatan, 
+  getAllPendaftaran,
+  getAllUsers,
   updateKegiatanStatus, 
-  type Kegiatan
+  updatePendaftaranStatus,
+  type Kegiatan,
+  type Pendaftaran,
+  type UserProfile,
 } from '@/lib/dataStore';
 
 export default function AdminVerifikasi() {
@@ -31,6 +36,8 @@ export default function AdminVerifikasi() {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   
   const [records, setRecords] = useState<Kegiatan[]>([]);
+  const [payments, setPayments] = useState<Pendaftaran[]>([]);
+  const [users, setUsers] = useState<UserProfile[]>([]);
   const [selectedId, setSelectedId] = useState(() => records[0]?.id || '');
   const [toast, setToast] = useState('');
 
@@ -60,8 +67,14 @@ export default function AdminVerifikasi() {
 
   const loadData = async () => {
     try {
-      const all = await getAllKegiatan();
+      const [all, allPayments, allUsers] = await Promise.all([
+        getAllKegiatan(),
+        getAllPendaftaran(),
+        getAllUsers(),
+      ]);
       setRecords(all);
+      setPayments(allPayments);
+      setUsers(allUsers);
       if (all.length > 0 && !all.some((item) => item.id === selectedId)) {
         setSelectedId(all[0].id);
       }
@@ -72,6 +85,19 @@ export default function AdminVerifikasi() {
 
   useEffect(() => {
     loadData();
+  }, []);
+
+  useEffect(() => {
+    const handleUpdate = () => void loadData();
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === 'uinova_kegiatan_updated_at') handleUpdate();
+    };
+    window.addEventListener('uinova_kegiatan_update', handleUpdate);
+    window.addEventListener('storage', handleStorage);
+    return () => {
+      window.removeEventListener('uinova_kegiatan_update', handleUpdate);
+      window.removeEventListener('storage', handleStorage);
+    };
   }, []);
 
   const handleApprove = async (id: string) => {
@@ -94,6 +120,14 @@ export default function AdminVerifikasi() {
     } catch (error) {
       showToast(error instanceof Error ? error.message : 'Kegiatan gagal ditolak.');
     }
+  };
+
+  const handlePaymentStatus = async (
+    id: string,
+    status: Pendaftaran['status_pendaftaran'],
+  ) => {
+    const saved = await updatePendaftaranStatus(id, status);
+    if (saved) await loadData();
   };
 
 
@@ -133,6 +167,7 @@ export default function AdminVerifikasi() {
   });
 
   const activeRecord = records.find(r => r.id === selectedId) || filteredRecords[0] || records[0];
+  const pendingPayments = payments.filter((payment) => payment.status_pendaftaran === 'menunggu_verifikasi');
 
   const adminName = user?.nama || "Keifer Watson";
   const adminInfo = "Admin";
@@ -218,6 +253,44 @@ export default function AdminVerifikasi() {
               </div>
             ))}
           </div>
+
+          {/* PAYMENT VERIFICATION */}
+          {pendingPayments.length > 0 && (
+            <div className="rounded-[32px] border border-amber-100 bg-white p-6 shadow-sm">
+              <h2 className="text-sm font-black text-[#062863]">Verifikasi Pembayaran</h2>
+              <p className="mt-1 text-[10px] text-gray-400">
+                Pendaftaran berbayar menunggu persetujuan admin.
+              </p>
+              <div className="mt-5 space-y-3">
+                {pendingPayments.map((payment) => {
+                  const activity = records.find((item) => item.id === payment.kegiatan_id);
+                  const participant = users.find((item) => item.id === payment.user_id);
+                  return (
+                    <div key={payment.id} className="flex flex-col gap-3 rounded-2xl border border-gray-100 p-4 md:flex-row md:items-center md:justify-between">
+                      <div>
+                        <p className="text-xs font-bold text-[#062863]">{participant?.nama || payment.user_id}</p>
+                        <p className="text-[10px] text-gray-400">{activity?.judul || payment.kegiatan_id}</p>
+                      </div>
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => void handlePaymentStatus(payment.id, 'diterima')}
+                          className="rounded-xl bg-emerald-50 px-4 py-2 text-[10px] font-bold text-emerald-700"
+                        >
+                          Terima
+                        </button>
+                        <button
+                          onClick={() => void handlePaymentStatus(payment.id, 'ditolak')}
+                          className="rounded-xl bg-red-50 px-4 py-2 text-[10px] font-bold text-red-700"
+                        >
+                          Tolak
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           {/* FILTER ROW */}
           <div className="bg-white rounded-[32px] border border-gray-150 p-6 md:p-8 shadow-sm">

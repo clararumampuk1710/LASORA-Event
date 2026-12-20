@@ -222,6 +222,7 @@ export interface TranslationDictionary {
     completedEvents: string;
     ownedCertificates: string;
     eventsToday: string;
+    availableEvents: string;
     upcomingDescription: string;
     recommendationsTitle: string;
     recommendationsDescription: string;

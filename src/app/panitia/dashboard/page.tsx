@@ -43,6 +43,7 @@ export default function PanitiaDashboard() {
   
   // Sidebar state
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
 
   // Dynamic States initialized synchronously for 0ms instant load
   const [kegiatans, setKegiatans] = useState<Kegiatan[]>([]);
@@ -96,7 +97,13 @@ export default function PanitiaDashboard() {
 
   // Upcoming kegiatan: status approved and date is upcoming or recently created
   const upcomingKegiatans = kegiatans
-    .filter(k => k.status === 'approved')
+    .filter(
+      k =>
+        k.status === 'approved' &&
+        `${k.judul} ${k.kategori} ${k.program_studi}`
+          .toLowerCase()
+          .includes(searchQuery.toLowerCase()),
+    )
     .map(k => {
       const regsCount = pendaftarans.filter(p => p.kegiatan_id === k.id).length;
       return {
@@ -143,6 +150,8 @@ export default function PanitiaDashboard() {
           <div className="relative w-full max-w-[220px] sm:max-w-md ml-12 lg:ml-0">
             <input 
               type="text" 
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
               placeholder={t('dashboard.searchParticipants')}
               className="w-full rounded-full border border-gray-200 bg-gray-50/50 py-2.5 pl-10 pr-4 text-sm focus:border-[#062863] focus:bg-white focus:outline-none transition-all text-gray-800"
             />

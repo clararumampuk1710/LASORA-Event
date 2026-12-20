@@ -100,6 +100,7 @@ export async function PATCH(
 
     const stringFields = [
       "nama",
+      "email",
       "nim",
       "nip",
       "no_telepon",
@@ -114,8 +115,11 @@ export async function PATCH(
     for (const field of stringFields) {
       if (field in record) {
         const val = record[field];
-        if (field === "nama" && (typeof val !== "string" || !val.trim())) {
-          return NextResponse.json({ error: "Nama tidak boleh kosong." }, { status: 400 });
+        if ((field === "nama" || field === "email") && (typeof val !== "string" || !val.trim())) {
+          return NextResponse.json({ error: `${field === "nama" ? "Nama" : "Email"} tidak boleh kosong.` }, { status: 400 });
+        }
+        if (field === "email" && typeof val === "string" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val.trim())) {
+          return NextResponse.json({ error: "Format email tidak valid." }, { status: 400 });
         }
         updates.push(`${field} = ?`);
         values.push(typeof val === "string" ? val.trim() || null : null);
