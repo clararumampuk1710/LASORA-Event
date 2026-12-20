@@ -116,7 +116,6 @@ export default function MahasiswaDashboard() {
   const studentAvatar = user?.avatar_url || "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80";
 
   const upcomingEvents = activities
-    .filter((item) => !item.tanggal || new Date(`${item.tanggal}T00:00:00`) >= new Date())
     .slice(0, 3)
     .map((item) => {
       const localized = localizeDefaultActivity(item, t);

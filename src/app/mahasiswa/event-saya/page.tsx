@@ -9,7 +9,8 @@ import {
   Bell,
   Clock,
   CheckCircle2,
-  RefreshCw
+  RefreshCw,
+  QrCode
 } from 'lucide-react';
 import MahasiswaSidebar from '@/components/MahasiswaSidebar';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
@@ -20,6 +21,7 @@ import {
   getPendaftaranByUserApi,
   getAllKegiatan, 
   getAllAbsensi, 
+  getQrTokenForStudent,
   type Kegiatan, 
   type Absensi,
 } from '@/lib/dataStore';
@@ -205,6 +207,15 @@ export default function EventSaya() {
   const studentInfo = user?.program_studi ? `${user.program_studi} - ${user.fakultas}` : t('pages.defaultStudentInfo');
   const studentAvatar = user?.avatar_url || "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80";
 
+  const handleAbsenQr = async (kegiatanId: string) => {
+    try {
+      const token = await getQrTokenForStudent(kegiatanId);
+      router.push(`/absen/${kegiatanId}?token=${encodeURIComponent(token)}`);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "Token QR gagal dibuat.");
+    }
+  };
+
   return (
     <div className="flex min-h-screen bg-[#FAF8F5] font-sans text-[#0A2540]">
       
@@ -372,6 +383,16 @@ export default function EventSaya() {
                             >
                               {t('dashboard.viewDetails')}
                             </button>
+
+                            {event.status !== 'Selesai' && (
+                              <button
+                                onClick={() => void handleAbsenQr(event.id)}
+                                className="px-5 py-2.5 rounded-xl bg-[#062863] hover:bg-[#1B2D5B] text-white text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+                              >
+                                <QrCode className="w-3.5 h-3.5" />
+                                Absen QR
+                              </button>
+                            )}
                           </div>
                         </div>
                       </div>

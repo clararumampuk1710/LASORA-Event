@@ -300,7 +300,11 @@ export default function DataPeserta() {
                     type="text" 
                     placeholder="Nama atau NIM..." 
                     value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
+                    onChange={(e) => {
+                      setSearchQuery(e.target.value);
+                      setCurrentQuery(e.target.value);
+                      setCurrentPage(1);
+                    }}
                     className="w-full text-xs px-4 py-3.5 border border-gray-255 bg-gray-50/50 rounded-xl focus:border-[#062863] focus:bg-white focus:outline-none transition-all text-gray-800"
                   />
                   <Search className="absolute right-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" />

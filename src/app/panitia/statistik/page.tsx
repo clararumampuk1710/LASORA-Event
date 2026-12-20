@@ -45,6 +45,7 @@ export default function PanitiaStatistik() {
   const [sertifikats, setSertifikats] = useState<Sertifikat[]>(() => { try { seedDefaultData(); return getLS(KEY_SERTIFIKAT, []); } catch { return []; } });
   
   const [selectedCategory, setSelectedCategory] = useState('Semua Kategori');
+  const [searchQuery, setSearchQuery] = useState('');
   const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
@@ -84,6 +85,7 @@ export default function PanitiaStatistik() {
   // ── Filter ──────────────────────────────────────────────
   const filteredKegiatans = kegiatans.filter(k => {
     if (selectedCategory !== 'Semua Kategori' && k.kategori?.toLowerCase() !== selectedCategory.toLowerCase()) return false;
+    if (searchQuery && !`${k.judul} ${k.kategori} ${k.program_studi}`.toLowerCase().includes(searchQuery.toLowerCase())) return false;
     return true;
   });
 
@@ -220,6 +222,8 @@ export default function PanitiaStatistik() {
           <div className="relative w-full max-w-[220px] sm:max-w-md ml-12 lg:ml-0">
             <input 
               type="text" 
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
               placeholder="Cari analisis statistik..." 
               className="w-full rounded-full border border-gray-250 bg-gray-50/50 py-2.5 pl-10 pr-4 text-[11px] focus:border-[#062863] focus:bg-white focus:outline-none transition-all text-gray-800"
             />

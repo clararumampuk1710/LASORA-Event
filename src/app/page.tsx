@@ -184,17 +184,16 @@ export default function LandingPage() {
             >
               {t('landing.registerNow')}
             </Link>
-            <Link 
-              href="/login" 
+            <div
               className="border-2 border-[#9A7828] text-[#9A7828] px-8 py-4 rounded-full text-xs font-bold hover:bg-[#9A7828] hover:text-white transition-all"
             >
               {t('landing.exploreCatalog')}
-            </Link>
+            </div>
           </div>
         </div>
 
         {/* Slanted navy background block for the right side of the hero section */}
-        <div 
+        <div
           className="absolute right-0 top-0 bottom-0 w-[42%] lg:w-[48%] bg-[#062863] z-0 pointer-events-none hidden md:block" 
           style={{ clipPath: 'polygon(18% 0, 100% 0, 100% 100%, 0 100%)' }}
         ></div>
@@ -205,7 +204,7 @@ export default function LandingPage() {
           {/* Main Auditorium Presentation Image (Top Center/Right, Wide Almost-Square Portrait) */}
           <div className="absolute right-[5%] top-[10px] w-[310px] h-[270px] md:w-[360px] md:h-[310px] rounded-[32px] overflow-hidden shadow-xl border-4 border-white transition-all duration-300 z-10 bg-slate-100">
             <img 
-              src="https://images.unsplash.com/photo-1505373877841-8d25f7d46678?w=800&auto=format&fit=crop&q=80" 
+              src="/uploads/landing/fst-building.jpg"
               alt={t('pages.auditoriumImageAlt')}
               className="w-full h-full object-cover"
             />
@@ -214,7 +213,7 @@ export default function LandingPage() {
           {/* Tilted Left Classroom Presentation (Bottom Left, overlapping main image, wide portrait) */}
           <div className="absolute left-[2%] top-[140px] md:top-[160px] w-[195px] h-[225px] md:w-[225px] md:h-[255px] rounded-[28px] overflow-hidden shadow-2xl border-4 border-white transform -rotate-8 hover:rotate-0 hover:scale-105 transition-all duration-300 z-30 bg-slate-100">
             <img 
-              src="https://images.unsplash.com/photo-1475721027785-f74eccf877e2?w=600&auto=format&fit=crop&q=80" 
+              src="/uploads/landing/fst-seminar.jpg"
               alt={t('pages.presentationSlideAlt')}
               className="w-full h-full object-cover"
             />
@@ -223,7 +222,7 @@ export default function LandingPage() {
           {/* Tilted Right Lecture Hall (Bottom Right, overlapping main image, wide portrait) */}
           <div className="absolute right-[2%] top-[155px] md:top-[180px] w-[195px] h-[225px] md:w-[225px] md:h-[255px] rounded-[28px] overflow-hidden shadow-2xl border-4 border-white transform rotate-3 hover:rotate-0 hover:scale-105 transition-all duration-300 z-20 bg-slate-100">
             <img 
-              src="https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=600&auto=format&fit=crop&q=80" 
+              src="/uploads/landing/fst-building.jpg"
               alt={t('pages.lectureHallImageAlt')}
               className="w-full h-full object-cover"
             />
@@ -277,7 +276,7 @@ export default function LandingPage() {
               desc: t('landing.feature3Desc') 
             },
           ].map((item, idx) => (
-            <div 
+            <div
               key={idx} 
               className="p-8 bg-white border border-gray-100 rounded-3xl shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
             >
@@ -321,11 +320,12 @@ export default function LandingPage() {
           >
             {t('landing.viewAllEvents')} <ArrowRight className="w-4 h-4" />
           </Link>
-        </div>
+          </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {fstSeminars.map((s, idx) => (
-            <div 
+            <Link
+              href="/login"
               key={idx} 
               className="bg-white rounded-3xl border border-gray-100 overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col h-full"
             >
@@ -371,7 +371,7 @@ export default function LandingPage() {
                   </div>
                 </div>
               </div>
-            </div>
+            </Link>
           ))}
         </div>
       </section>

@@ -132,6 +132,7 @@ export default function AbsenPage({ params: paramsPromise }: { params: Promise<{
   const router = useRouter();
   
   const token = searchParams.get('token');
+  const [tokenInput, setTokenInput] = useState('');
 
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -260,6 +261,27 @@ export default function AbsenPage({ params: paramsPromise }: { params: Promise<{
               {t('absen.invalidDesc')}
             </p>
           </div>
+          {!token && (
+            <div className="space-y-3">
+              <input
+                type="text"
+                value={tokenInput}
+                onChange={(event) => setTokenInput(event.target.value)}
+                placeholder="Masukkan token QR"
+                className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm"
+              />
+              <button
+                onClick={() => {
+                  if (tokenInput.trim()) {
+                    router.replace(`/absen/${kegiatanId}?token=${encodeURIComponent(tokenInput.trim())}`);
+                  }
+                }}
+                className="w-full rounded-xl bg-[#062863] py-3 text-xs font-bold text-white"
+              >
+                Validasi Token
+              </button>
+            </div>
+          )}
           <button
             onClick={() => router.push('/')}
             className="w-full py-3 bg-[#1B2A63] hover:bg-[#111C44] text-white font-extrabold text-xs uppercase rounded-xl transition-all shadow-md cursor-pointer flex items-center justify-center gap-2"

@@ -55,6 +55,7 @@ export default function PanitiaSertifikat() {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4 | 5>(1);
   const [selectedActivityId, setSelectedActivityId] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [uploadSuccess, setUploadSuccess] = useState(false);
   const [generateProgress, setGenerateProgress] = useState(85);
@@ -188,6 +189,11 @@ export default function PanitiaSertifikat() {
   }, []);
 
   const selectedActivity = activities.find(a => a.id === selectedActivityId) || activities[0];
+  const filteredActivities = activities.filter((activity) =>
+    `${activity.title} ${activity.category} ${activity.location}`
+      .toLowerCase()
+      .includes(searchQuery.toLowerCase()),
+  );
 
 
   const committeeName = user?.nama || "Raisa Marrie";
@@ -208,6 +214,8 @@ export default function PanitiaSertifikat() {
           <div className="relative w-full max-w-[220px] sm:max-w-md ml-12 lg:ml-0">
             <input 
               type="text" 
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
               placeholder="Cari kegiatan..." 
               className="w-full rounded-full border border-gray-250 bg-gray-50/50 py-2.5 pl-10 pr-4 text-[11px] focus:border-[#062863] focus:bg-white focus:outline-none transition-all text-gray-800"
             />
@@ -324,7 +332,7 @@ export default function PanitiaSertifikat() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-50 text-gray-600 font-medium">
-                      {activities.map((act) => (
+                      {filteredActivities.map((act) => (
                         <tr key={act.id} className={`hover:bg-gray-50/50 transition-all ${selectedActivityId === act.id ? 'bg-indigo-50/30' : ''}`}>
                           <td className="py-4 font-bold text-[#062863]">{act.title}</td>
                           <td className="py-4">

@@ -505,6 +505,15 @@ export async function isUserRegistered(kegiatanId: string, userId: string): Prom
   } catch {
     return false;
   }
+
+}
+
+export async function getQrTokenForStudent(kegiatanId: string): Promise<string> {
+  const data = await managementApi<{ valid: boolean; token?: string }>(
+    `/api/absensi/qr?kegiatan_id=${encodeURIComponent(kegiatanId)}`,
+  );
+  if (!data.token) throw new Error("Token QR kegiatan tidak tersedia.");
+  return data.token;
 }
 
 // ─── QR TOKENS ───────────────────────────────────────────────────────

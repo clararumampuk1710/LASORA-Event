@@ -3,7 +3,6 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
 import { 
-  Search, 
   Bell, 
   User, 
   Shield, 
@@ -20,6 +19,7 @@ import {
 } from 'lucide-react';
 import AdminSidebar from '@/components/AdminSidebar';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
+import { updateUser } from '@/lib/dataStore';
 
 export default function AdminProfil() {
   const { user, setUser } = useAuth('admin');
@@ -32,6 +32,7 @@ export default function AdminProfil() {
   const [name, setName] = useState('Keifer Watson');
   const [email, setEmail] = useState('admin@uinova.ac.id');
   const [phone, setPhone] = useState('+62 812-3456-7890');
+  const [avatarUrl, setAvatarUrl] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
@@ -56,17 +57,33 @@ export default function AdminProfil() {
       if (user.no_telepon) {
         setPhone(user.no_telepon);
       }
+      setAvatarUrl(user.avatar_url || '');
     }
   }, [user]);
 
 
-  const handleSave = () => {
-    if (user) {
-      const updatedProfile = { ...user, nama: name, email: email, no_telepon: phone };
-      localStorage.setItem('uinova_demo_user', JSON.stringify(updatedProfile));
-      setUser(updatedProfile);
+  const handleSave = async () => {
+    if (!user) return;
+    const saved = await updateUser(user.id, {
+      nama: name,
+      email,
+      no_telepon: phone,
+      avatar_url: avatarUrl,
+    });
+    if (!saved) {
+      alert('Profil gagal diperbarui.');
+      return;
     }
+    setUser({ ...user, nama: name, email, no_telepon: phone, avatar_url: avatarUrl });
     alert('Informasi profil berhasil diperbarui!');
+  };
+
+  const handleAvatarChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onloadend = () => setAvatarUrl(String(reader.result));
+    reader.readAsDataURL(file);
   };
 
   const handleUpdatePassword = () => {
@@ -90,7 +107,7 @@ export default function AdminProfil() {
 
   const adminName = user?.nama || "Keifer Watson";
   const adminInfo = "Admin";
-  const adminAvatar = user?.avatar_url || "https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=150&auto=format&fit=crop&q=80";
+  const adminAvatar = avatarUrl || user?.avatar_url || "https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=150&auto=format&fit=crop&q=80";
 
   return (
     <div className="flex min-h-screen bg-[#FAF8F5] font-sans text-[#0A2540]">
@@ -103,15 +120,6 @@ export default function AdminProfil() {
         
         {/* TOP BAR */}
         <header className="sticky top-0 z-20 flex h-20 items-center justify-between border-b border-gray-100 bg-white px-4 md:px-10 shadow-sm">
-          <div className="relative w-full max-w-[220px] sm:max-w-md ml-12 lg:ml-0">
-            <input 
-              type="text" 
-              placeholder="Cari laporan, pengguna, atau kegiatan..." 
-              className="w-full rounded-full border border-gray-250 bg-gray-50/50 py-2.5 pl-10 pr-4 text-[11px] focus:border-[#062863] focus:bg-white focus:outline-none transition-all text-gray-800"
-            />
-            <Search className="absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
-          </div>
-
           <div className="flex items-center gap-3 sm:gap-4">
             <LanguageSwitcher />
             <button 
@@ -164,9 +172,10 @@ export default function AdminProfil() {
                   <div className="w-full h-full rounded-full overflow-hidden border-4 border-slate-100 shadow-inner">
                     <img src={adminAvatar} alt="admin photo" className="w-full h-full object-cover" />
                   </div>
-                  <button className="absolute bottom-1 right-1 w-7 h-7 bg-[#2B6CB0] text-white rounded-full flex items-center justify-center border border-white text-xs shadow-md cursor-pointer hover:bg-[#1B5C9D] transition-colors">
+                  <label className="absolute bottom-1 right-1 w-7 h-7 bg-[#2B6CB0] text-white rounded-full flex items-center justify-center border border-white text-xs shadow-md cursor-pointer hover:bg-[#1B5C9D] transition-colors">
                     Edit
-                  </button>
+                    <input type="file" accept="image/*" className="hidden" onChange={handleAvatarChange} />
+                  </label>
                 </div>
 
                 <div className="space-y-1.5 mt-4">
@@ -307,7 +316,12 @@ export default function AdminProfil() {
                   <h3 className="font-extrabold text-xs text-[#062863] tracking-wide uppercase">
                     Riwayat Aktivitas Terbaru
                   </h3>
-                  <span className="text-[10px] font-bold text-[#2B6CB0] hover:underline cursor-pointer">Lihat Semua</span>
+                  <button
+                    onClick={() => router.push('/admin/verifikasi')}
+                    className="text-[10px] font-bold text-[#2B6CB0] hover:underline cursor-pointer"
+                  >
+                    Lihat Semua
+                  </button>
                 </div>
 
                 <div className="space-y-6 pt-2">
