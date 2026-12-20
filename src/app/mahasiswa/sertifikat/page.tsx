@@ -1,6 +1,5 @@
 "use client";
 import React, { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/hooks/useAuth';
 import { 
@@ -17,16 +16,23 @@ import MahasiswaSidebar from '@/components/MahasiswaSidebar';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
 import { useLanguage } from '@/context/LanguageContext';
 import { useNotifications } from '@/hooks/useNotifications';
-import { downloadCertificatePDF } from '@/lib/exportHelpers';
-import { getSertifikatByUser, seedDefaultData } from '@/lib/dataStore';
+import { getSertifikatByUser, type Sertifikat } from '@/lib/dataStore';
+
+type CertificateCard = Sertifikat & {
+  title: string;
+  number: string;
+  date: string;
+  image_url: string;
+};
 
 export default function SertifikatSaya() {
   const { user } = useAuth('mahasiswa');
   const { t, language } = useLanguage();
   const { unreadCount } = useNotifications();
-  const router = useRouter();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
-  const [certificates, setCertificates] = useState<any[]>([]);
+  const [certificates, setCertificates] = useState<CertificateCard[]>([]);
+  const [loadError, setLoadError] = useState('');
+  const [downloadError, setDownloadError] = useState('');
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -44,20 +50,26 @@ export default function SertifikatSaya() {
   useEffect(() => {
     async function fetchCertificates() {
       if (!user) return;
-      seedDefaultData();
+      setLoadError('');
       try {
         const data = await getSertifikatByUser(user.id);
-        const formatted = data.map((cert) => ({
+        const formatted: CertificateCard[] = data.map((cert) => ({
           id: cert.id,
+          kegiatan_id: cert.kegiatan_id,
+          user_id: cert.user_id,
+          nomor_sertifikat: cert.nomor_sertifikat,
+          tanggal_terbit: cert.tanggal_terbit,
           title: cert.kegiatan_judul || t('pages.certificateTitle'),
-          number: cert.nomor_sertifikat || "UINOVA-CERT-2026",
-          date: cert.tanggal_terbit ? new Date(cert.tanggal_terbit).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', {day:'numeric',month:'long',year:'numeric'}) : "2026",
-          image_url: "https://images.unsplash.com/photo-1589330694653-ded6df53f7ec?w=400&auto=format&fit=crop&q=80",
+          number: cert.nomor_sertifikat,
+          date: cert.tanggal_terbit ? new Date(cert.tanggal_terbit).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', {day:'numeric',month:'long',year:'numeric'}) : "",
+          image_url: cert.kegiatan_image_url || "/uploads/landing/fst-seminar.jpg",
+          kegiatan_image_url: cert.kegiatan_image_url,
           file_url: cert.file_url || null,
         }));
         setCertificates(formatted);
       } catch (err) {
         console.error(err);
+        setLoadError(err instanceof Error ? err.message : "Data sertifikat gagal dimuat.");
       }
     }
 
@@ -76,33 +88,47 @@ export default function SertifikatSaya() {
     const cert = certificates.find(c => c.id === id);
     if (!cert) return;
     setDownloadingId(id);
+    setDownloadError('');
     try {
-      if (cert.file_url && (cert.file_url.startsWith('/') || cert.file_url.startsWith('http'))) {
-        // Download from local /uploads/sertifikat or remote URL
-        const response = await fetch(cert.file_url);
-        const blob = await response.blob();
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `Sertifikat_${cert.title.replace(/\s+/g, '_')}.pdf`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-      } else {
-        // Fallback: generate PDF locally
-        downloadCertificatePDF(
-          studentName,
-          user?.nim || '1123012345',
-          user?.program_studi || 'Teknik Informatika',
-          cert.title,
-          `Sertifikat_${cert.title.replace(/\s+/g, '_')}.pdf`
-        );
+      const response = await fetch(`/api/sertifikat/${encodeURIComponent(id)}/download`, {
+        cache: "no-store",
+      });
+      if (!response.ok) {
+        const payload = await response.json().catch(() => null) as { error?: string } | null;
+        throw new Error(payload?.error || "Sertifikat gagal diunduh.");
       }
+
+      if (response.headers.get("content-type")?.split(";")[0] !== "application/pdf") {
+        throw new Error("Server tidak mengirimkan file PDF sertifikat.");
+      }
+
+      const blob = await response.blob();
+      if (blob.size === 0 || (await blob.slice(0, 5).text()) !== "%PDF-") {
+        throw new Error("File PDF sertifikat kosong atau tidak valid.");
+      }
+
+      const disposition = response.headers.get("content-disposition") || "";
+      const encodedFilename = disposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
+      let filename = `Sertifikat_${cert.number}.pdf`;
+      if (encodedFilename) {
+        try {
+          filename = decodeURIComponent(encodedFilename);
+        } catch {
+          filename = `Sertifikat_${cert.number}.pdf`;
+        }
+      }
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (err) {
       console.error("Download error:", err);
-      // Final fallback
-      downloadCertificatePDF(studentName, user?.nim || '1123012345', user?.program_studi || 'Teknik Informatika', cert.title, `Sertifikat_${cert.title.replace(/\s+/g, '_')}.pdf`);
+      setDownloadError(err instanceof Error ? err.message : "Sertifikat gagal diunduh.");
     } finally {
       setDownloadingId(null);
     }
@@ -182,6 +208,12 @@ export default function SertifikatSaya() {
             </p>
           </div>
 
+          {(loadError || downloadError) && (
+            <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-600">
+              {downloadError || loadError}
+            </p>
+          )}
+
           {filteredCertificates.length === 0 ? (
             <div className="text-center bg-white p-12 rounded-[24px] border border-gray-155 shadow-sm space-y-4">
               <div className="w-16 h-16 bg-[#EEF2FF] rounded-2xl flex items-center justify-center mx-auto text-[#062863]">
@@ -205,6 +237,11 @@ export default function SertifikatSaya() {
                       src={cert.image_url} 
                       alt={cert.title} 
                       className="w-full h-full object-cover"
+                      onError={(event) => {
+                        if (!event.currentTarget.src.endsWith("/uploads/landing/fst-seminar.jpg")) {
+                          event.currentTarget.src = "/uploads/landing/fst-seminar.jpg";
+                        }
+                      }}
                     />
                   </div>
 
@@ -239,17 +276,11 @@ export default function SertifikatSaya() {
                     </div>
 
                     {/* Actions */}
-                    <div className="flex items-center gap-3 pt-2">
-                      <button 
-                        onClick={() => alert(t('pages.previewCertificate'))}
-                        className="flex-1 px-4 py-2.5 rounded-xl border border-[#9A7828] bg-white text-[#9A7828] hover:bg-[#9A7828]/5 text-[11px] font-bold transition-all cursor-pointer text-center"
-                      >
-                        {t('pages.viewCertificate')}
-                      </button>
+                    <div className="pt-2">
                       <button 
                         onClick={() => handleDownload(cert.id)}
                         disabled={downloadingId === cert.id}
-                        className="flex-1 px-4 py-2.5 rounded-xl bg-[#062863] hover:bg-[#1B2D5B] text-white text-[11px] font-bold transition-all flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
+                        className="w-full px-4 py-2.5 rounded-xl bg-[#062863] hover:bg-[#1B2D5B] text-white text-[11px] font-bold transition-all flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
                       >
                         <Download className="w-3.5 h-3.5" />
                         <span>{downloadingId === cert.id ? t('pages.loading') : t('pages.downloadPdf')}</span>

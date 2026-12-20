@@ -1,9 +1,8 @@
-import { mkdir, writeFile } from "node:fs/promises";
-import path from "node:path";
 import { NextResponse } from "next/server";
 import type { ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import { db } from "@/lib/db";
 import { requireApiUser } from "@/lib/apiAuth";
+import { CertificateTemplateError, validateCertificateTemplate } from "@/lib/certificatePdf";
 
 export const runtime = "nodejs";
 
@@ -17,6 +16,7 @@ interface SertifikatRow extends RowDataPacket {
   kegiatan_judul: string | null;
   kegiatan_kategori: string | null;
   kegiatan_tanggal: Date | string | null;
+  kegiatan_image_url: string | null;
 }
 
 function mapSertifikat(row: SertifikatRow) {
@@ -38,47 +38,8 @@ function mapSertifikat(row: SertifikatRow) {
         : row.kegiatan_tanggal
           ? String(row.kegiatan_tanggal)
           : "",
+    kegiatan_image_url: row.kegiatan_image_url,
   };
-}
-
-function escapePdfText(text: string): string {
-  return text.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
-}
-
-function buildSimplePdf(lines: string[]): Buffer {
-  const streamLines = [
-    "BT",
-    "/F1 18 Tf",
-    "50 760 Td",
-    `(${escapePdfText(lines[0] ?? "LASORA Certificate")}) Tj`,
-    "/F1 12 Tf",
-    ...lines.slice(1).flatMap((line) => ["0 -24 Td", `(${escapePdfText(line)}) Tj`]),
-    "ET",
-  ].join("\n");
-
-  const objects = [
-    "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n",
-    "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n",
-    "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj\n",
-    `4 0 obj << /Length ${Buffer.byteLength(streamLines, "utf8")} >> stream\n${streamLines}\nendstream endobj\n`,
-    "5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n",
-  ];
-
-  let pdf = "%PDF-1.4\n";
-  const offsets: number[] = [0];
-  for (const obj of objects) {
-    offsets.push(Buffer.byteLength(pdf, "utf8"));
-    pdf += obj;
-  }
-
-  const xrefOffset = Buffer.byteLength(pdf, "utf8");
-  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
-  for (let i = 1; i <= objects.length; i += 1) {
-    pdf += `${String(offsets[i]).padStart(10, "0")} 00000 n \n`;
-  }
-  pdf += `trailer << /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
-
-  return Buffer.from(pdf, "utf8");
 }
 
 export async function GET(request: Request) {
@@ -109,7 +70,8 @@ export async function GET(request: Request) {
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
     const [rows] = await db.execute<SertifikatRow[]>(
       `SELECT s.id, s.kegiatan_id, s.user_id, s.nomor_sertifikat, s.file_url, s.tanggal_terbit,
-              k.judul AS kegiatan_judul, k.kategori AS kegiatan_kategori, k.tanggal AS kegiatan_tanggal
+              k.judul AS kegiatan_judul, k.kategori AS kegiatan_kategori,
+              k.tanggal AS kegiatan_tanggal, k.image_url AS kegiatan_image_url
        FROM sertifikat s
        LEFT JOIN kegiatan k ON k.id = s.kegiatan_id
        ${whereClause}
@@ -151,7 +113,8 @@ export async function POST(request: Request) {
 
     const [existingRows] = await db.execute<SertifikatRow[]>(
       `SELECT s.id, s.kegiatan_id, s.user_id, s.nomor_sertifikat, s.file_url, s.tanggal_terbit,
-              k.judul AS kegiatan_judul, k.kategori AS kegiatan_kategori, k.tanggal AS kegiatan_tanggal
+              k.judul AS kegiatan_judul, k.kategori AS kegiatan_kategori,
+              k.tanggal AS kegiatan_tanggal, k.image_url AS kegiatan_image_url
        FROM sertifikat s
        LEFT JOIN kegiatan k ON k.id = s.kegiatan_id
        WHERE s.kegiatan_id = ? AND s.user_id = ?
@@ -163,42 +126,32 @@ export async function POST(request: Request) {
       return NextResponse.json({ data: mapSertifikat(existingRows[0]) });
     }
 
+    const fileUrl =
+      typeof record.file_url === "string" ? record.file_url.trim() : "";
+    if (!fileUrl) {
+      return NextResponse.json(
+        { error: "Unggah atau pilih template sertifikat sebelum menerbitkan sertifikat." },
+        { status: 400 },
+      );
+    }
+    try {
+      await validateCertificateTemplate(fileUrl);
+    } catch (error) {
+      if (error instanceof CertificateTemplateError) {
+        return NextResponse.json({ error: error.message }, { status: error.statusCode });
+      }
+      throw error;
+    }
+
     const [kRows] = await db.execute<RowDataPacket[]>(
       "SELECT judul FROM kegiatan WHERE id = ? LIMIT 1",
       [kegiatanId],
     );
-    const [uRows] = await db.execute<RowDataPacket[]>(
-      "SELECT nama FROM users WHERE id = ? LIMIT 1",
-      [targetUserId],
-    );
-
-    const kegiatanJudul =
-      typeof kRows[0]?.judul === "string"
-        ? kRows[0].judul
-        : typeof record.kegiatan_judul === "string"
-          ? record.kegiatan_judul
-          : "Kegiatan Akademik";
-    const userName = typeof uRows[0]?.nama === "string" ? uRows[0].nama : `User ${targetUserId}`;
-    const nomor = `CERT-FST-${new Date().getFullYear()}-${Date.now().toString().slice(-6)}`;
-
-    let fileUrl =
-      typeof record.file_url === "string" && record.file_url.trim()
-        ? record.file_url.trim()
-        : "";
-
-    if (!fileUrl) {
-      const targetDir = path.join(process.cwd(), "public", "uploads", "sertifikat");
-      await mkdir(targetDir, { recursive: true });
-      const pdfBuffer = buildSimplePdf([
-        "UINova FST Academic Certificate",
-        `Nomor: ${nomor}`,
-        `Diberikan kepada: ${userName}`,
-        `Atas Kehadiran dalam: ${kegiatanJudul}`,
-        `Tanggal Terbit: ${new Date().toLocaleDateString("id-ID")}`,
-      ]);
-      await writeFile(path.join(targetDir, `${nomor}.pdf`), pdfBuffer);
-      fileUrl = `/uploads/sertifikat/${nomor}.pdf`;
+    if (!kRows[0] || typeof kRows[0].judul !== "string") {
+      return NextResponse.json({ error: "Kegiatan tidak ditemukan." }, { status: 404 });
     }
+    const kegiatanJudul = kRows[0].judul;
+    const nomor = `CERT-FST-${new Date().getFullYear()}-${Date.now().toString().slice(-6)}`;
 
     const [insertResult] = await db.execute<ResultSetHeader>(
       `INSERT INTO sertifikat (kegiatan_id, user_id, nomor_sertifikat, file_url)
@@ -214,7 +167,8 @@ export async function POST(request: Request) {
 
     const [rows] = await db.execute<SertifikatRow[]>(
       `SELECT s.id, s.kegiatan_id, s.user_id, s.nomor_sertifikat, s.file_url, s.tanggal_terbit,
-              k.judul AS kegiatan_judul, k.kategori AS kegiatan_kategori, k.tanggal AS kegiatan_tanggal
+              k.judul AS kegiatan_judul, k.kategori AS kegiatan_kategori,
+              k.tanggal AS kegiatan_tanggal, k.image_url AS kegiatan_image_url
        FROM sertifikat s
        LEFT JOIN kegiatan k ON k.id = s.kegiatan_id
        WHERE s.id = ? LIMIT 1`,

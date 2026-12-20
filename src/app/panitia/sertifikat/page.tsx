@@ -47,6 +47,20 @@ interface Activity {
   organizer: string;
 }
 
+function getStoredTemplateUrl(
+  certificates: Sertifikat[],
+  activityId: string,
+): string {
+  return certificates.find(
+    (certificate) =>
+      certificate.kegiatan_id === activityId &&
+      typeof certificate.file_url === "string" &&
+      /^\/uploads\/sertifikat\/\d+-[a-f0-9]{8}-[\w-]+\.(?:pdf|png|jpe?g|webp|gif)$/i.test(
+        certificate.file_url,
+      ),
+  )?.file_url ?? "";
+}
+
 export default function PanitiaSertifikat() {
   const { user } = useAuth('panitia');
   const router = useRouter();
@@ -57,16 +71,27 @@ export default function PanitiaSertifikat() {
   const [selectedActivityId, setSelectedActivityId] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [showSuccessModal, setShowSuccessModal] = useState(false);
-  const [uploadSuccess, setUploadSuccess] = useState(false);
   const [generateProgress, setGenerateProgress] = useState(85);
   const templateFileInputRef = useRef<HTMLInputElement>(null);
-  const [uploadedTemplateName, setUploadedTemplateName] = useState('template_sertifikat_workshop.pdf');
-  const [uploadedTemplateUrl, setUploadedTemplateUrl] = useState('');
+  const [uploadedTemplate, setUploadedTemplate] = useState<{
+    activityId: string;
+    name: string;
+    url: string;
+  } | null>(null);
 
   const [distributing, setDistributing] = useState(false);
 
   const handleDistributeCertificates = async () => {
     if (!selectedActivityId) return;
+    const templateUrl =
+      uploadedTemplate?.activityId === selectedActivityId
+        ? uploadedTemplate.url
+        : getStoredTemplateUrl(sertifikats, selectedActivityId);
+    if (!templateUrl) {
+      alert("Unggah template sertifikat untuk kegiatan ini sebelum menerbitkan sertifikat.");
+      return;
+    }
+
     setDistributing(true);
     try {
       // 1. Fetch fresh registrations & check-ins
@@ -89,12 +114,15 @@ export default function PanitiaSertifikat() {
       
       // 2. Generate certificate for each eligible user
       for (const reg of eligibleUsers) {
-        await generateSertifikat(
+        const result = await generateSertifikat(
           selectedActivityId,
           reg.user_id,
           selectedActivity?.title || 'Kegiatan',
-          uploadedTemplateUrl || undefined,
+          templateUrl,
         );
+        if (!result.success) {
+          throw new Error(result.error || "Sertifikat gagal diterbitkan.");
+        }
       }
       
       // Reload lists
@@ -104,7 +132,7 @@ export default function PanitiaSertifikat() {
       setShowSuccessModal(true);
     } catch (err) {
       console.error("Gagal mendistribusikan sertifikat:", err);
-      alert("Terjadi kesalahan saat membuat sertifikat.");
+      alert(err instanceof Error ? err.message : "Terjadi kesalahan saat membuat sertifikat.");
     } finally {
       setDistributing(false);
     }
@@ -129,9 +157,11 @@ export default function PanitiaSertifikat() {
       alert(payload.error || 'Template sertifikat gagal diunggah.');
       return;
     }
-    setUploadedTemplateName(file.name);
-    setUploadedTemplateUrl(payload.data.url);
-    setUploadSuccess(true);
+    setUploadedTemplate({
+      activityId: selectedActivityId,
+      name: file.name,
+      url: payload.data.url,
+    });
   };
 
   useEffect(() => {
@@ -189,6 +219,19 @@ export default function PanitiaSertifikat() {
   }, []);
 
   const selectedActivity = activities.find(a => a.id === selectedActivityId) || activities[0];
+  const storedTemplateUrl = selectedActivityId
+    ? getStoredTemplateUrl(sertifikats, selectedActivityId)
+    : "";
+  const selectedTemplate =
+    uploadedTemplate?.activityId === selectedActivityId
+      ? uploadedTemplate
+      : storedTemplateUrl
+        ? {
+            activityId: selectedActivityId,
+            name: storedTemplateUrl.split("/").pop() || "Template sertifikat",
+            url: storedTemplateUrl,
+          }
+        : null;
   const filteredActivities = activities.filter((activity) =>
     `${activity.title} ${activity.category} ${activity.location}`
       .toLowerCase()
@@ -452,11 +495,11 @@ export default function PanitiaSertifikat() {
                     <h3 className="font-extrabold text-sm text-[#062863] tracking-wide uppercase">Preview Template</h3>
                     
                     <div className="border border-gray-150 rounded-2xl h-48 mt-4 flex items-center justify-center bg-slate-50/50 text-center p-6">
-                      {uploadSuccess ? (
+                      {selectedTemplate ? (
                         <div className="space-y-2">
                           <span className="text-3xl">📄</span>
-                          <p className="text-xs font-bold text-[#062863]">{uploadedTemplateName}</p>
-                          <p className="text-[9px] text-emerald-600 font-extrabold uppercase">Berhasil Diunggah ✓</p>
+                          <p className="text-xs font-bold text-[#062863]">{selectedTemplate.name}</p>
+                          <p className="text-[9px] text-emerald-600 font-extrabold uppercase">Template siap digunakan ✓</p>
                         </div>
                       ) : (
                         <div className="text-gray-400 text-xs font-bold space-y-1">

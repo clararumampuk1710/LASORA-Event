@@ -83,7 +83,8 @@ export interface Sertifikat {
   kegiatan_judul?: string;
   kegiatan_kategori?: string;
   kegiatan_tanggal?: string;
-  file_url?: string;
+  kegiatan_image_url?: string | null;
+  file_url?: string | null;
 }
 
 export interface Notifikasi {
@@ -641,13 +642,9 @@ export async function generateSertifikat(
 }
 
 export async function getSertifikatByUser(userId: string): Promise<Sertifikat[]> {
-  try {
-    return await managementApi<Sertifikat[]>(
-      `/api/sertifikat?user_id=${encodeURIComponent(userId)}`,
-    );
-  } catch {
-    return [];
-  }
+  return managementApi<Sertifikat[]>(
+    `/api/sertifikat?user_id=${encodeURIComponent(userId)}`,
+  );
 }
 
 export async function getAllPendaftaran(): Promise<Pendaftaran[]> {
