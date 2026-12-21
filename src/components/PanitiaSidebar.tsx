@@ -1,5 +1,6 @@
 "use client";
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useAuth } from '@/hooks/useAuth';
 import { useLanguage } from '@/context/LanguageContext';
@@ -33,8 +34,10 @@ export default function PanitiaSidebar({ activeTab }: SidebarProps) {
   const { t, language } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
+    setMounted(true);
     if (typeof window !== 'undefined') {
       const stored = localStorage.getItem('uinova_panitia_sidebar_collapsed');
       setIsCollapsed(stored === 'true');
@@ -119,6 +122,11 @@ export default function PanitiaSidebar({ activeTab }: SidebarProps) {
 
   return (
     <>
+      {mounted &&
+        createPortal(
+          <LanguageSwitcher className="fixed top-4 right-44 z-[60] max-sm:right-24" />,
+          document.body,
+        )}
       {/* Mobile Hamburger Toggle */}
       <button
         onClick={() => setIsOpen(!isOpen)}
@@ -193,7 +201,6 @@ export default function PanitiaSidebar({ activeTab }: SidebarProps) {
 
             {/* Logout Collapsed */}
             <div className="flex flex-col items-center gap-3 border-t border-white/5 pt-4">
-              <LanguageSwitcher className="scale-[0.62] origin-center" />
               <div className="relative group w-full flex justify-center">
               <button
                 onClick={logout}
@@ -272,7 +279,6 @@ export default function PanitiaSidebar({ activeTab }: SidebarProps) {
                 <LogOut className="w-4 h-4 text-white/70" />
                 <span>{t('common.logout')}</span>
               </button>
-              <LanguageSwitcher />
             </div>
           </div>
         )}

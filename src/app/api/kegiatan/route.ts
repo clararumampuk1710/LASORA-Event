@@ -135,6 +135,8 @@ export async function POST(request: Request) {
     const finalDeskripsi = typeof deskripsi === "string" ? deskripsi.trim() : "";
     const finalLokasi = typeof lokasi === "string" ? lokasi.trim() : "";
     const finalImageUrl = typeof image_url === "string" ? image_url : "";
+    const normalizedKategori =
+      kategori === "Seminar" ? "Seminar Nasional" : kategori;
     const finalFee = biaya_pendaftaran === undefined ? 0 : Number(biaya_pendaftaran);
     const finalQuota = kuota === undefined ? 100 : Number(kuota);
 
@@ -174,7 +176,7 @@ export async function POST(request: Request) {
           judul.trim(),
           finalTema,
           finalDeskripsi || null,
-          kategori,
+          normalizedKategori,
           fakultas.trim(),
           finalProgramStudi || null,
           tanggal,
